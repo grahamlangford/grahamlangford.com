@@ -499,7 +499,4 @@ initPostPage();
 document.addEventListener("astro:before-swap", () => {
   cleanup?.();
 });
-document.addEventListener("astro:after-swap", () => {
-  window.scrollTo({ left: 0, top: 0, behavior: "instant" });
-  initPostPage();
-});
+document.addEventListener("astro:after-swap", initPostPage);
