@@ -10,7 +10,7 @@ on:
   workflow_call:
 
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -43,6 +43,9 @@ jobs:
 
       - name: "🚀 Type check and build"
         run: pnpm run build
+
+      - name: "🧪 Test scripts"
+        run: pnpm test
 
       - name: "🔗 Check internal links"
         run: pnpm run check:links

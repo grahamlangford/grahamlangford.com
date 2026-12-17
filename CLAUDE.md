@@ -10,9 +10,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
 - `pnpm lint` and `pnpm format:check`; `pnpm format` fixes formatting.
-- `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, social-card image) a file missing from `dist/`.
+- `pnpm test`: unit tests for the scripts in `scripts/`.
+- `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI runs `lint`, `format:check`, `build` and `check:links`, plus `wrangler deploy --dry-run`; all must pass before a PR can merge.
+CI runs `lint`, `format:check`, `test`, `build` and `check:links`, plus `wrangler deploy --dry-run`; all must pass before a PR can merge.
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 
