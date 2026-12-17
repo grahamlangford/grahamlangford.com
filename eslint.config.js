@@ -60,6 +60,11 @@ export default defineConfig(
           message:
             "Raw HTML bypasses React's escaping. Render elements instead.",
         },
+        {
+          selector: "Property[key.name='dangerouslySetInnerHTML']",
+          message:
+            "Raw HTML bypasses React's escaping. Render elements instead.",
+        },
       ],
       complexity: ["error", 15],
       "max-depth": ["error", 4],
@@ -69,8 +74,12 @@ export default defineConfig(
     },
   },
   // Astro reads a component's props from a type named Props, unused or not.
+  // astro-eslint-parser takes `project`, not `projectService`.
   {
     files: ["**/*.astro"],
+    languageOptions: {
+      parserOptions: { projectService: false, project: true },
+    },
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -80,17 +89,10 @@ export default defineConfig(
   },
   // CLI scripts report their results on stdout and stderr.
   { files: ["scripts/**/*.mjs"], rules: { "no-console": "off" } },
-  // Plain JS has no types to check. Last, so it also turns off the
-  // type-aware rules configured above.
+  // No types for plain JS or .astro <script> blocks, which lint as virtual
+  // files outside the TS project. Last, so it overrides the type-aware rules.
   {
-    files: ["**/*.{js,mjs}"],
-    extends: [tseslint.configs.disableTypeChecked],
-  },
-  // Same for an .astro file's <script> blocks: the processor lints each as a
-  // virtual file the TypeScript project can't see, and the parse error that
-  // causes is swallowed, so the whole block would go unlinted.
-  {
-    files: ["**/*.astro/*.{js,ts}"],
+    files: ["**/*.{js,mjs}", "**/*.astro/*.{js,ts}"],
     extends: [tseslint.configs.disableTypeChecked],
   }
 );
