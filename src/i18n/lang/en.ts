@@ -54,7 +54,6 @@ export default {
     skipTableOfContents: "Skip table of contents",
     openMenu: "Open menu",
     closeMenu: "Close menu",
-    toggleTheme: "Toggle theme",
     darkTheme: "Dark theme",
     searchLabel: "Search posts",
     searchPlaceholder: "Search posts...",
