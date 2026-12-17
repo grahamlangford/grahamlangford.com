@@ -1,6 +1,5 @@
-// Shiki themes for code blocks, built from the palettes in src/styles/theme.css:
-// Abyss for dark mode, Sand for light mode. Every token is at least 7:1 (WCAG AAA)
-// against its background; re-check contrast before changing a color.
+// Every token is at least 7:1 (WCAG AAA) against its background, matching
+// src/styles/theme.css; re-check contrast before changing a color.
 export const abyssCodeTheme = {
   name: "abyss",
   type: "dark" as const,
