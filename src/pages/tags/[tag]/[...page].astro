@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import type { GetStaticPathsOptions } from "astro";
+import type { GetStaticPathsOptions, InferGetStaticPropsType } from "astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Main from "@/components/Main.astro";
@@ -30,6 +30,8 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
     });
   });
 }
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { page, tagName } = Astro.props;
 

@@ -1,0 +1,33 @@
+name: Build
+
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, links & Cloudflare config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Type check and build
+        run: pnpm run build
+      - name: Check internal links
+        run: pnpm run check:links
+      - name: Validate Cloudflare config
+        run: pnpm wrangler deploy --dry-run
+        env:
+          WRANGLER_SEND_METRICS: "false"

@@ -1,3 +1,4 @@
+import en from "./lang/en";
 import type { UIStrings } from "./types";
 
 export { tplStr } from "./format";
@@ -19,7 +20,7 @@ type ResolvedStrings = { [K in keyof UIStrings]: Required<UIStrings[K]> };
  * are optional until v8 fall back one by one.
  */
 export function useTranslations(locale: string = "en"): ResolvedStrings {
-  const t = translations[locale] ?? translations["en"];
+  const t = translations[locale] ?? en;
   return {
     ...t,
     post: { tableOfContents: "Table of contents", ...t.post },

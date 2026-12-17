@@ -68,7 +68,7 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
 
     <script
       type="application/ld+json"
-      is:inline
+      is:inline /* eslint-disable-next-line astro/no-set-html-directive -- JSON-LD from our own frontmatter, with < escaped above */
       set:html={structuredDataJson}
     />
   </Fragment>

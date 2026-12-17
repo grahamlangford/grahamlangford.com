@@ -27,9 +27,7 @@ export function getPostSlugPath(
 ): string {
   const pathSegments = getPostPathSegments(filePath);
   const slug = getIdSlug(id);
-  return pathSegments.length > 0
-    ? [...pathSegments, slug].join("/")
-    : String(slug);
+  return pathSegments.length > 0 ? [...pathSegments, slug].join("/") : slug;
 }
 
 /**

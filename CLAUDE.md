@@ -9,11 +9,34 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
-- `pnpm lint` and `pnpm format:check`; `pnpm format` fixes formatting.
+- `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
+- `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI runs `lint`, `format:check`, `test`, `build` and `check:links`, plus `wrangler deploy --dry-run`; all must pass before a PR can merge.
+CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
+actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`) and Build (`build`, then
+`check:links` and `wrangler deploy --dry-run`). Jobs share `.github/actions/setup`. Don't
+path-filter a workflow: a required check that never runs blocks the PR.
+
+## Guardrails
+
+Fix the code, not the guardrail. If a rule is wrong for one line, disable it for that line only,
+naming the rule and the reason: `// eslint-disable-next-line <rule> -- <why>`. A disable with no
+reason, or one that no longer suppresses anything, fails lint.
+
+- **ESLint**: type-aware `typescript-eslint` (strict), `regexp` (including ReDoS), accessibility
+  (`jsx-a11y` strict), `no-unsanitized` and bans on `set:html` and `dangerouslySetInnerHTML`
+  for XSS, and size limits. `<script>` blocks in `.astro` files get every rule but the type-aware ones.
+- **TypeScript**: Astro's `strictest` config, except `exactOptionalPropertyTypes`.
+- **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
+  can't be downgraded; transitive dependencies come from the registry only; only packages in
+  `allowBuilds` run install scripts. Linters and formatters are pinned exactly.
+  Dependabot's cooldown matches. A security fix that can't wait gets an exact
+  `minimumReleaseAgeExclude` entry with the date it clears.
+- **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
+  `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
+  `main` ruleset's required checks.
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 
@@ -60,6 +83,7 @@ defaults; don't edit it.
 
 `main` only changes through pull requests: a ruleset blocks direct pushes and allows only
 squash merges. Work on a branch, open a PR, and leave merging to Graham.
+Open PRs ready for review, never as drafts, even from a background session.
 
 Each merge to `main` deploys via Cloudflare Workers Builds (build `pnpm build`, deploy
 `npx wrangler deploy`, config in `wrangler.jsonc`). PR branches get preview URLs.
