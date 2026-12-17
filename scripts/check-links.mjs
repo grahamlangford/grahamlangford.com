@@ -1,6 +1,6 @@
 // External URLs are skipped so CI doesn't fail when someone else's site is down.
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const SOCIAL_IMAGE_META = /\s(?:property|name)="(?:og|twitter):image"/;
 
@@ -32,9 +32,7 @@ export function checkLinks(dist) {
     readdirSync(dist, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile())
       .map(entry =>
-        join(entry.parentPath, entry.name)
-          .slice(dist.length + 1)
-          .replaceAll("\\", "/")
+        relative(dist, join(entry.parentPath, entry.name)).replaceAll("\\", "/")
       )
   );
 
