@@ -23,7 +23,8 @@ naming the rule and the reason: `// eslint-disable-next-line <rule> -- <why>`. A
 reason, or one that no longer suppresses anything, fails lint.
 
 - **ESLint**: type-aware `typescript-eslint` (strict), `regexp` (including ReDoS), accessibility
-  (`jsx-a11y` strict), `no-unsanitized` and a `set:html` ban for XSS, and size limits.
+  (`jsx-a11y` strict), `no-unsanitized` and bans on `set:html` and `dangerouslySetInnerHTML`
+  for XSS, and size limits. `<script>` blocks in `.astro` files get every rule but the type-aware ones.
 - **TypeScript**: Astro's `strictest` config, except `exactOptionalPropertyTypes`.
 - **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
   can't be downgraded; transitive dependencies come from the registry only; only packages in

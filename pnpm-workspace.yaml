@@ -17,9 +17,8 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: true
 # A package not listed in allowBuilds fails the install instead of being skipped.
 strictDepBuilds: true
-# Exact versions only. These were already locked when the cooldown was added,
-# and the last of them clears on 2026-12-23: delete the list then. After that,
-# an entry here is for a security fix that can't wait, with the date it clears.
+# Versions locked before the cooldown; all clear 2026-12-23, then delete them.
+# New entries: see CLAUDE.md#guardrails.
 minimumReleaseAgeExclude:
   - "@astrojs/sitemap@3.7.8"
   - "@astrojs/vite-plugin-astro@0.1.6"

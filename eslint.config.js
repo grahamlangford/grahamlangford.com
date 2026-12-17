@@ -1,5 +1,6 @@
 import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
 import eslintPluginAstro from "eslint-plugin-astro";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import regexp from "eslint-plugin-regexp";
 import { defineConfig } from "eslint/config";
@@ -28,6 +29,8 @@ export default defineConfig(
   },
   eslintPluginAstro.configs.recommended,
   eslintPluginAstro.configs["jsx-a11y-strict"],
+  // The astro/jsx-a11y rules above only run on .astro files.
+  { files: ["**/*.{jsx,tsx}"], ...jsxA11y.flatConfigs.strict },
 
   comments.recommended,
   regexp.configs["flat/recommended"],
@@ -36,12 +39,28 @@ export default defineConfig(
   {
     rules: {
       "@eslint-community/eslint-comments/require-description": "error",
+      // Options replace strict's rather than merge, so restate them all.
       "@typescript-eslint/restrict-template-expressions": [
         "error",
-        { allowNumber: true },
+        {
+          allowAny: false,
+          allowBoolean: false,
+          allowNever: false,
+          allowNullish: false,
+          allowNumber: true,
+          allowRegExp: false,
+        },
       ],
       "astro/no-set-html-directive": "error",
       "no-console": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Raw HTML bypasses React's escaping. Render elements instead.",
+        },
+      ],
       complexity: ["error", 15],
       "max-depth": ["error", 4],
       "max-lines": ["error", 800],
@@ -65,6 +84,13 @@ export default defineConfig(
   // type-aware rules configured above.
   {
     files: ["**/*.{js,mjs}"],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  // Same for an .astro file's <script> blocks: the processor lints each as a
+  // virtual file the TypeScript project can't see, and the parse error that
+  // causes is swallowed, so the whole block would go unlinted.
+  {
+    files: ["**/*.astro/*.{js,ts}"],
     extends: [tseslint.configs.disableTypeChecked],
   }
 );

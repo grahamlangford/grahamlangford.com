@@ -1,6 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Components that posts import from MDX. Knip doesn't read MDX imports
-  // until a post uses them, so they'd show as unused in between.
+  // For MDX posts; none imports it yet, so knip would report it unused.
   "entry": ["src/components/ResponsiveTable.astro"]
 }

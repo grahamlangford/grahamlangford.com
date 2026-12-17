@@ -104,7 +104,7 @@ const ATX_HEADING = /^ {0,3}#{1,6}[ \t](.*)$/;
 // The lookaheads stop a fence run giving characters back to `(.*)`.
 const FENCE = /^ {0,3}(`{3,}(?!`)|~{3,}(?!~))(.*)$/;
 
-// The heading's text, without the optional closing run of `#`s.
+// CommonMark: a closing run of `#`s is not part of the heading text.
 const atxHeadingText = line => {
   const text = ATX_HEADING.exec(line)?.[1] ?? "";
   return text.replace(/(?:^|[ \t])#+[ \t]*$/, "").trim();
@@ -112,7 +112,7 @@ const atxHeadingText = line => {
 
 const usesTocHeading = source => {
   let fence = "";
-  for (const line of source.split("\n")) {
+  for (const line of source.split(/\r?\n/)) {
     const [, marks, rest] = FENCE.exec(line) ?? [];
     if (fence) {
       const closes =

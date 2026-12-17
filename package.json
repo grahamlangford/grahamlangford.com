@@ -56,7 +56,7 @@
     "pagefind": "^1.6.0",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
-    "prettier-plugin-tailwindcss": "^0.8.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "8.76.0",
     "wrangler": "4.174.0"

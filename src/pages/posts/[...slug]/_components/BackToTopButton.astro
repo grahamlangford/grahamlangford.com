@@ -101,24 +101,25 @@ const items = withToc ? buildTocTree(headings) : [];
 
     let lastVisible: boolean | null = null;
     let frame = 0;
-    function update() {
+    // An arrow, not a declaration, so TypeScript keeps the null checks above.
+    const update = () => {
       frame = 0;
       // CSS hides a side TOC with no room, but can't tell the button from there.
-      fab!.toggleAttribute("data-side-toc-hidden", sideToc?.offsetWidth === 0);
+      fab.toggleAttribute("data-side-toc-hidden", sideToc?.offsetWidth === 0);
       // A popover left open would outlive the button that closes it.
-      if (fab!.offsetWidth === 0) closePopover();
+      if (fab.offsetWidth === 0) closePopover();
 
       const scrollTotal = root.scrollHeight - root.clientHeight;
       const ratio = scrollTotal > 0 ? root.scrollTop / scrollTotal : 0;
-      progress!.style.setProperty("--progress", `${ratio * 100}%`);
+      progress.style.setProperty("--progress", `${ratio * 100}%`);
 
       // A TOC button is useful from the start; back to top only once scrolled.
       const isVisible = opensToc || ratio > 0.3;
       if (isVisible !== lastVisible) {
-        fab!.toggleAttribute("data-visible", isVisible);
+        fab.toggleAttribute("data-visible", isVisible);
         lastVisible = isVisible;
       }
-    }
+    };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
