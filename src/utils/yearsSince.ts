@@ -1,4 +1,4 @@
-const MONTH = /^(\d{4})-(\d{2})$/;
+const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /** Full years from the first day of a `YYYY-MM` month to `now`, in local time. */
 export function yearsSince(since: string, now: Date = new Date()): number {
