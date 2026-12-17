@@ -81,7 +81,7 @@ test("blanked MDX causes no lints, and real errors beside it still count", async
   );
 });
 
-test("leaves the Oxford comma out, and keeps errors touching blanked MDX", async () => {
+test("leaves the Oxford comma out, and keeps errors that abut blanked MDX", async () => {
   const linter = await makeLinter();
   const list = "We packed apples, oranges and pears.\n";
   assert.deepEqual(await lintText(linter, list, false), []);
@@ -97,12 +97,11 @@ test("reads front matter with CRLF line endings", () => {
   assert.equal(proseBlocks(crlf, true).length, proseBlocks(MDX, true).length);
 });
 
-test("an ignore comment must be alone on its line", () => {
-  const md =
-    "Intro.\n\n```md\n<!-- grammar-ignore-next -->\nsample\n```\n\nStill checked.\n";
+test("a comment with more than the directive skips nothing", () => {
+  const md = "One.\n\n<!-- grammar-ignore-next --> trailing\n\nTwo.\n";
   assert.deepEqual(
     proseBlocks(md, false).map(({ source }) => source),
-    ["Intro.", "Still checked."]
+    ["One.", "Two."]
   );
 });
 
@@ -114,4 +113,32 @@ test("a directive shown in a code fence skips nothing", async () => {
     lints.map(lint => lint.text),
     ["to to"]
   );
+});
+
+test("checks prose inside lists, quotes and block-level JSX", () => {
+  const mdx = "> Quoted.\n\n- Listed.\n\n<Aside>\n  Inside.\n</Aside>\n";
+  assert.deepEqual(
+    proseBlocks(mdx, true).map(({ source }) => source.trim()),
+    ["Quoted.", "Listed.", "Inside."]
+  );
+});
+
+test("the directive skips the very next block, whatever it is", () => {
+  const fence = "<!-- grammar-ignore-next -->\n\n```js\ncode\n```\n\nKept.\n";
+  assert.deepEqual(
+    proseBlocks(fence, false).map(({ source }) => source),
+    ["Kept."]
+  );
+  const list = "<!-- grammar-ignore-next -->\n\n- Skipped.\n";
+  assert.deepEqual(proseBlocks(list, false), []);
+});
+
+test("a callout marker isn't linted as a sentence", async () => {
+  const linter = await makeLinter();
+  for (const md of [
+    "> [!note]\n> Body text here.\n",
+    "> [!tip]- Use the flag.\n",
+  ]) {
+    assert.deepEqual(await lintText(linter, md, false), [], md);
+  }
 });

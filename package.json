@@ -18,7 +18,7 @@
     "lint": "astro sync && eslint .",
     "check:links": "node scripts/check-links.mjs",
     "check:grammar": "node scripts/check-grammar.mjs",
-    "check:spelling": "git ls-files -z | xargs -0 codespell",
+    "check:spelling": "git ls-files -z | xargs -0 codespell --",
     "test": "node --test \"scripts/*.test.mjs\"",
     "knip": "knip"
   },

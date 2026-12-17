@@ -9,7 +9,7 @@ import { mdxFromMarkdown } from "mdast-util-mdx";
 import { mdxjs } from "micromark-extension-mdxjs";
 
 const CONTENT = "src/content";
-// Node types linted as one unit; any other node is descended into.
+// Node types linted as one unit.
 const PROSE = new Set(["paragraph", "heading"]);
 // MDX syntax inside a prose block, blanked before linting.
 const SYNTAX = new Set(["mdxTextExpression"]);
@@ -28,9 +28,7 @@ const endOf = node => node.position?.end.offset ?? 0;
 
 /**
  * The prose blocks of a Markdown or MDX file, each as its offset and its
- * source with inline MDX syntax blanked to spaces. A block right after a
- * `{/* grammar-ignore-next *\/}` (MDX) or `<!-- grammar-ignore-next -->`
- * comment is skipped.
+ * source with inline MDX syntax blanked to spaces.
  * @param {string} text
  * @param {boolean} mdx
  * @returns {{ offset: number, source: string, blanks: [number, number][] }[]}
@@ -115,6 +113,9 @@ function blockOf(body, node) {
     }
   };
   strip(node);
+  // A callout marker (rehype-callouts' `> [!note]`) is syntax, not a sentence.
+  const marker = /^\[![\w-]+\][-+]?/.exec(source);
+  if (marker) blank(offset, offset + marker[0].length);
   // Leading blanks from a stripped tag would read as an indented code block.
   const lead = source.length - source.trimStart().length;
   return {
@@ -144,7 +145,6 @@ function contentFiles(dir) {
     .sort();
 }
 
-/** Harper, with the rules this site turns off. */
 export async function makeLinter() {
   const linter = new LocalLinter({ binary });
   await linter.setLintConfig({
