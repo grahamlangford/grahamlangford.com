@@ -1,5 +1,4 @@
 ---
-import IconCalendar from "@/assets/icons/IconCalendar.svg";
 import { useTranslations } from "@/i18n";
 import { getDisplayDate } from "@/utils/getDisplayDate";
 
@@ -21,7 +20,7 @@ const {
 
 const t = useTranslations(Astro.currentLocale);
 
-const { datetime, isModified, date } = getDisplayDate({
+const { datetime, isModified } = getDisplayDate({
   pubDatetime,
   modDatetime,
   timezone: postTimezone,
@@ -29,14 +28,11 @@ const { datetime, isModified, date } = getDisplayDate({
 ---
 
 <div
-  class:list={["text-muted-foreground flex items-center gap-x-2", className]}
+  class:list={[
+    "text-muted-foreground flex items-center gap-x-2 font-mono",
+    className,
+  ]}
 >
-  <IconCalendar
-    class:list={[
-      "inline-block size-6 min-w-5.5",
-      { "scale-90": size === "sm" },
-    ]}
-  />
   {isModified && (
     <span class:list={["text-sm", { "sm:text-base": size === "lg" }]}>
       {t.post.updatedAt}:
@@ -46,6 +42,6 @@ const { datetime, isModified, date } = getDisplayDate({
     class:list={["text-sm", { "sm:text-base": size === "lg" }]}
     datetime={datetime.toISOString()}
   >
-    {date}
+    {datetime.format("YYYY-MM-DD")}
   </time>
 </div>

@@ -34,6 +34,13 @@
   --code-remove-bg: #f7e1d9;
   --code-remove-marker: #881337;
   --code-highlight-bg: #ece6d4;
+  /* Callout title colors keep 7:1 against --muted (WCAG AAA). */
+  --callout-note: #0d4a5e;
+  --callout-tip: #14532d;
+  --callout-warn: #6b2f0c;
+  --callout-danger: #881337;
+  --callout-example: #4c1d95;
+  --callout-quote: #434e50;
 }
 
 /* Dark theme values */
@@ -53,4 +60,10 @@
   --code-remove-bg: #2a1418;
   --code-remove-marker: #fda4af;
   --code-highlight-bg: #11232a;
+  --callout-note: #22d3ee;
+  --callout-tip: #4ade80;
+  --callout-warn: #facc15;
+  --callout-danger: #fda4af;
+  --callout-example: #c4b5fd;
+  --callout-quote: #8fb3b5;
 }

@@ -13,6 +13,9 @@ import config from "@/config";
 
 const { site, features } = config;
 
+// Shown as a shell path, ~/graham; the link's accessible name is the site title.
+const wordmark = "graham";
+
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 
@@ -49,9 +52,13 @@ const ariaCurrent = (path: string) =>
   <div class="border-border bg-background relative flex w-full items-baseline justify-between border-b py-4 sm:items-center sm:py-6">
     <a
       href={getRelativeLocaleUrl(locale, "")}
-      class="absolute py-1 text-xl leading-8 font-semibold whitespace-nowrap sm:static sm:my-auto sm:text-2xl sm:leading-none"
+      class="absolute py-1 font-mono text-xl leading-8 font-bold whitespace-nowrap no-underline sm:static sm:my-auto sm:text-2xl sm:leading-none"
     >
-      {site.title}
+      <span aria-hidden="true">
+        <span class="text-accent-2">~/</span>
+        {wordmark}
+      </span>
+      <span class="sr-only">{site.title}, home</span>
     </a>
     <nav
       id="nav-menu"
@@ -80,15 +87,6 @@ const ariaCurrent = (path: string) =>
             aria-current={ariaCurrent("/posts")}
           >
             {t.nav.posts}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "tags")}
-            class:list={{ "active-nav": isActive("/tags") }}
-            aria-current={ariaCurrent("/tags")}
-          >
-            {t.nav.tags}
           </a>
         </li>
         <li class="col-span-2">
