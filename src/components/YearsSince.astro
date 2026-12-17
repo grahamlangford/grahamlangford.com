@@ -1,0 +1,23 @@
+---
+import { yearsSince } from "@/utils/yearsSince";
+
+type Props = { since: string };
+
+const { since } = Astro.props;
+---
+
+<span data-years-since={since}>{yearsSince(since)}</span>
+
+<script>
+  import { yearsSince } from "@/utils/yearsSince";
+
+  // The build-time number goes stale between deploys, so recount on each visit.
+  document.addEventListener("astro:page-load", () => {
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "[data-years-since]"
+    )) {
+      const since = el.dataset["yearsSince"];
+      if (since) el.textContent = String(yearsSince(since));
+    }
+  });
+</script>

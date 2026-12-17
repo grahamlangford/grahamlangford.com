@@ -5,6 +5,7 @@ description: "About Graham Langford and this blog."
 
 import { Image } from "astro:assets";
 import headshot from "@/assets/images/graham-langford.jpg";
+import YearsSince from "@/components/YearsSince.astro";
 
 <Image
   src={headshot}
@@ -15,6 +16,40 @@ import headshot from "@/assets/images/graham-langford.jpg";
   class="float-right mt-0 mb-4 ml-6 rounded-full"
 />
 
-I'm Graham Langford, a software engineer. This blog is where I write up what I learn about agentic programming: the guardrails, hooks, skills and routines that make coding agents useful and safe to work with.
+I'm Graham Langford (they/them), a tech lead and staff software engineer in St. Louis. This blog is *Still in the Loop*: what's left for the engineer when AI agents write the code.
+
+## Why I started it
+
+In my current role, about half of our commits were AI-assisted in the spring of 2026. By November, 99% of our merged pull requests came from an AI agent.
+
+Comparing July through September 2026 with the same months in 2025, the team went from five engineers to three, and we merged 4.5 times as many pull requests. Despite that, our bug rate is down 63%.
+
+Engineers keep asking me how I made agentic coding work on my team. This blog is my answer.
+
+## What I write about
+
+I write about two things.
+
+The first is the setup I use every day: the guardrails, hooks, skills, routines and reviewer agents that keep an agent's work safe to merge. I show the real configuration, and what broke before it worked.
+
+The second is what the job is becoming. As agents write more of the code, some of an engineer's work moves to them, some stays, and some is new, like writing guardrails and deciding what to hand off. I don't know where that ends up, so I write down what I see.
+
+## Where I'm coming from
+
+I've been a software engineer for <YearsSince since="2014-03" /> years. I got my start in the Air Force, as a lead developer in its in-house software squadron, and I coached teams on Agile best practices and test-driven development.
+
+Since then I've been a full-stack developer, a software architect and a tech lead. Today I lead engineering at PixieBrix, and I set how the team works with AI agents.
+
+Teaching runs through all of it. I like the moment an idea clicks for someone, and I mentor engineers at every level. This blog is the same habit, in public.
+
+## How I write here
+
+Missteps get as much space as what worked. Any code I show is code I've actually run. When something is a guess, I say so.
 
 The site is built with [Astro](https://astro.build/) and the [AstroPaper](https://github.com/satnaing/astro-paper) theme. Its source, including the `CLAUDE.md` and tooling I use to write it, is [on GitHub](https://github.com/grahamlangford/grahamlangford.com).
+
+## Get in touch
+
+- GitHub: [grahamlangford](https://github.com/grahamlangford)
+- LinkedIn: [graham-langford](https://www.linkedin.com/in/graham-langford/)
+- Email: [hello@grahamlangford.com](mailto:hello@grahamlangford.com)
