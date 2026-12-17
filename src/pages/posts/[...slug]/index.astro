@@ -221,17 +221,34 @@ const ogImage = ogImageUrl
       document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
     );
     for (const heading of headings) {
-      heading.classList.add("group");
+      if (heading.classList.contains("sr-only") || !heading.id) continue;
+      // Beside the heading, not inside, so the link stays out of its accessible name.
+      const style = getComputedStyle(heading);
+      const wrapper = document.createElement("div");
+      wrapper.className = "heading-wrapper group flex items-baseline";
+      wrapper.style.marginTop = style.marginTop;
+      wrapper.style.marginBottom = style.marginBottom;
+      heading.style.margin = "0";
+      heading.style.minWidth = "0";
+
       const link = document.createElement("a");
       link.className =
         "heading-link ms-2 no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100";
       link.href = "#" + heading.id;
+      link.setAttribute(
+        "aria-label",
+        `Link to section: ${heading.textContent?.trim()}`
+      );
+      link.style.fontSize = style.fontSize;
+      link.style.fontWeight = style.fontWeight;
+      link.style.lineHeight = style.lineHeight;
 
       const span = document.createElement("span");
       span.ariaHidden = "true";
       span.innerText = "#";
       link.appendChild(span);
-      heading.appendChild(link);
+      heading.before(wrapper);
+      wrapper.append(heading, link);
     }
   }
   addHeadingLinks();
