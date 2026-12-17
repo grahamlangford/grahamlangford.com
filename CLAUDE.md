@@ -11,7 +11,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports and dependencies.
-- `pnpm test`: unit tests for the scripts in `scripts/`.
+- `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
 CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
