@@ -23,10 +23,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Drafts too, so a post is checked before it publishes.
-      - name: Build, drafts included
-        run: pnpm astro build
+      # Unpublished posts too, so a post is checked before it publishes.
+      - name: Build, unpublished posts included
+        run: pnpm run build
         env:
-          INCLUDE_DRAFTS: "true"
+          INCLUDE_UNPUBLISHED: "true"
       - name: Check accessibility in light and dark themes
         run: pnpm run check:a11y

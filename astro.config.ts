@@ -94,6 +94,13 @@ export default defineConfig({
         context: "client",
         optional: true,
       }),
+      // Build-time switch: list drafts and future posts too. The
+      // accessibility check sets it, so posts are checked before they publish.
+      INCLUDE_UNPUBLISHED: envField.boolean({
+        access: "public",
+        context: "server",
+        default: false,
+      }),
     },
   },
   experimental: {
