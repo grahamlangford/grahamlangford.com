@@ -15,7 +15,7 @@ import {
   transformerNotationWordHighlight,
 } from "@shikijs/transformers";
 import { transformerFileName } from "./src/utils/transformers/fileName";
-import { abyssCodeTheme } from "./src/utils/abyssCodeTheme";
+import { abyssCodeTheme, sandCodeTheme } from "./src/utils/codeThemes";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
 import {
   inlineTocDeprecation,
@@ -56,7 +56,7 @@ export default defineConfig({
       ],
     }),
     shikiConfig: {
-      themes: { light: "min-light", dark: abyssCodeTheme },
+      themes: { light: sandCodeTheme, dark: abyssCodeTheme },
       defaultColor: false,
       wrap: false,
       transformers: [
