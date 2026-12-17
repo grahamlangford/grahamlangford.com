@@ -69,13 +69,16 @@ function gitPath(root, name) {
 
 /**
  * The tree of the working copy, untracked files included, built in a scratch
- * index so the real one is untouched. The same tree gets the same results.
+ * index so the real one is untouched.
  * @param {string} root
  */
 function workingTree(root) {
   const index = gitPath(root, "index");
   if (!index || !existsSync(index)) return undefined;
-  const scratch = gitPath(root, "claude-stop-check-index");
+  const scratch = gitPath(
+    root,
+    `claude-stop-check-index-${String(process.pid)}`
+  );
   if (!scratch) return undefined;
   copyFileSync(index, scratch);
   const env = { ...process.env, GIT_INDEX_FILE: scratch };
@@ -85,6 +88,7 @@ function workingTree(root) {
       : git(["write-tree"], root, env);
   } finally {
     rmSync(scratch, { force: true });
+    rmSync(`${scratch}.lock`, { force: true });
   }
 }
 
@@ -164,6 +168,11 @@ async function main() {
 
   const root = git(["rev-parse", "--show-toplevel"], input.cwd);
   if (!root) process.exit(0);
+  // Only this project's checkouts: never run a nested repo's own tools.
+  const project = process.env["CLAUDE_PROJECT_DIR"];
+  const commonDir = (/** @type {string} */ dir) =>
+    git(["rev-parse", "--path-format=absolute", "--git-common-dir"], dir);
+  if (project && commonDir(root) !== commonDir(project)) process.exit(0);
 
   const bin = join(root, "node_modules", ".bin");
   const tools = ["astro", "eslint", "prettier"];
@@ -174,7 +183,7 @@ async function main() {
   }
 
   // State lives in the git directory, private to this checkout. The stamp is
-  // shared by every session: a tree that passed once needs no second check.
+  // shared by every session on it.
   const stamp = gitPath(root, "claude-stop-check-passed");
   const counter = gitPath(root, `claude-stop-check-blocks-${input.session}`);
   if (!stamp || !counter) process.exit(0);

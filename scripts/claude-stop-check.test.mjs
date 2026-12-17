@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import {
   MAX_BLOCKS,
   decide,
@@ -64,26 +64,37 @@ test("reads the Stop payload defensively", () => {
   });
 });
 
-// End to end: the real script against a throwaway repo whose astro, ESLint
-// and Prettier are stubs that log each call and fail while STUB_FAIL is set.
+// End to end: the real hook against a throwaway repo with stub tools.
 const HOOK = join(import.meta.dirname, "claude-stop-check.mjs");
+/** @type {string[]} */
+const roots = [];
+after(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ */
+function git(cwd, ...args) {
+  return spawnSync("git", args, { cwd, encoding: "utf8" }).stdout;
+}
 
 function makeRepo() {
   const root = mkdtempSync(join(tmpdir(), "stop-check-"));
-  const git = (/** @type {string[]} */ ...args) =>
-    spawnSync("git", args, { cwd: root, encoding: "utf8" });
-  git("init", "-q");
+  roots.push(root);
+  git(root, "init", "-q");
   writeFileSync(join(root, ".gitignore"), "node_modules/\ncalls.log\n");
   writeFileSync(join(root, "a.ts"), "export {};\n");
-  git("add", "--all");
-  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init");
+  git(root, "add", "--all");
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "i");
   const bin = join(root, "node_modules", ".bin");
   mkdirSync(bin, { recursive: true });
   for (const tool of ["astro", "eslint", "prettier"]) {
     const stub = join(bin, tool);
     writeFileSync(
       stub,
-      `#!/bin/sh\necho ${tool} >> "${join(root, "calls.log")}"\n[ -n "$STUB_FAIL" ] && { echo "${tool} broke"; exit 1; }\nexit 0\n`
+      `#!/bin/sh\necho ${tool} >> "${join(root, "calls.log")}"\ncase "$STUB_FAIL" in *${tool}*) echo "${tool} broke"; exit 1;; esac\nexit 0\n`
     );
     chmodSync(stub, 0o755);
   }
@@ -92,25 +103,32 @@ function makeRepo() {
 
 /**
  * @param {string} root
- * @param {{ retry?: boolean, fail?: boolean, stdin?: string }} [options]
+ * @param {{ retry?: boolean, fail?: boolean | string, stdin?: string, session?: string, cwd?: string }} [options]
+ *   `fail` is true for every tool, or the names of the tools that fail.
  */
-function stop(root, { retry = false, fail = false, stdin } = {}) {
+function stop(
+  root,
+  { retry = false, fail = false, stdin, session = "s1", cwd = root } = {}
+) {
   rmSync(join(root, "calls.log"), { force: true });
   const payload = JSON.stringify({
-    session_id: "s1",
-    cwd: root,
+    session_id: session,
+    cwd,
     stop_hook_active: retry,
   });
   const result = spawnSync("node", [HOOK], {
     input: stdin ?? payload,
     encoding: "utf8",
-    env: { ...process.env, STUB_FAIL: fail ? "1" : "" },
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: root,
+      STUB_FAIL: fail === true ? "astro eslint prettier" : fail || "",
+    },
   });
-  let calls = 0;
+  /** @type {string[]} */
+  let order = [];
   try {
-    calls = readFileSync(join(root, "calls.log"), "utf8")
-      .trim()
-      .split("\n").length;
+    order = readFileSync(join(root, "calls.log"), "utf8").trim().split("\n");
   } catch {
     // No stub ran.
   }
@@ -118,7 +136,8 @@ function stop(root, { retry = false, fail = false, stdin } = {}) {
     code: result.status,
     stdout: result.stdout,
     stderr: result.stderr,
-    calls,
+    calls: order.length,
+    order,
   };
 }
 
@@ -163,4 +182,53 @@ test("fails open when it can't run the checks", () => {
   const missing = stop(root, { fail: true });
   assert.equal(missing.code, 0);
   assert.match(missing.stdout, /dependencies aren't installed/);
+});
+
+test("each tool blocks on its own, and ESLint runs after astro check", () => {
+  /** @type {[string, string][]} */
+  const cases = [
+    ["astro", "astro check failed"],
+    ["eslint", "ESLint failed"],
+    ["prettier", "Prettier (fix with pnpm format) failed"],
+  ];
+  for (const [tool, header] of cases) {
+    const result = stop(makeRepo(), { fail: tool });
+    assert.equal(result.code, 2, tool);
+    assert.equal(result.stderr.split(" failed:").length - 1, 1, tool);
+    assert.ok(result.stderr.includes(header), tool);
+    assert.ok(
+      result.order.indexOf("astro") < result.order.indexOf("eslint"),
+      "ESLint reads the types astro check generates"
+    );
+  }
+});
+
+test("leaves the real index alone", () => {
+  const root = makeRepo();
+  writeFileSync(join(root, "b.ts"), "export const b = 1;\n");
+  stop(root);
+  assert.equal(git(root, "diff", "--cached", "--name-only"), "");
+  assert.match(git(root, "status", "--porcelain"), /^\?\? b\.ts$/m);
+});
+
+test("shares the pass stamp across sessions, but not the retry count", () => {
+  const root = makeRepo();
+  assert.equal(stop(root, { session: "s1" }).code, 0);
+  assert.equal(stop(root, { session: "s2" }).calls, 0);
+  writeFileSync(join(root, "b.ts"), "export const b = 1;\n");
+  stop(root, { fail: true, session: "s1" });
+  stop(root, { fail: true, session: "s1", retry: true });
+  stop(root, { fail: true, session: "s1", retry: true });
+  assert.equal(stop(root, { fail: true, session: "s2", retry: true }).code, 2);
+});
+
+test("stays out of directories that aren't this project's repo", () => {
+  const root = makeRepo();
+  const outside = mkdtempSync(join(tmpdir(), "no-git-"));
+  roots.push(outside);
+  const result = stop(root, { fail: true, cwd: outside });
+  assert.deepEqual([result.code, result.stderr, result.calls], [0, "", 0]);
+  const nested = makeRepo();
+  const foreign = stop(root, { fail: true, cwd: nested });
+  assert.deepEqual([foreign.code, foreign.calls], [0, 0]);
 });
