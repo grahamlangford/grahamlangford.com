@@ -14,7 +14,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm test`: unit tests for the scripts in `scripts/`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI runs zizmor and actionlint on the workflows, then `lint`, `format:check`, `knip`, `build`, `test` and `check:links`, plus `wrangler deploy --dry-run`; all must pass before a PR can merge.
+CI is four workflows whose jobs run in parallel, each a required check: Workflows (zizmor,
+actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`) and Build (`build`, then
+`check:links` and `wrangler deploy --dry-run`). Jobs share `.github/actions/setup`. Don't
+path-filter a workflow: a required check that never runs blocks the PR.
 
 ## Guardrails
 
@@ -32,7 +35,8 @@ reason, or one that no longer suppresses anything, fails lint.
   Dependabot's cooldown matches. A security fix that can't wait gets an exact
   `minimumReleaseAgeExclude` entry with the date it clears.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
-  `permissions: {}`, no persisted checkout credentials.
+  `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
+  `main` ruleset's required checks.
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 
