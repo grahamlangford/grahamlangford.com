@@ -10,10 +10,10 @@ type ShikiTransformer = NonNullable<ShikiConfig["transformers"]>[number];
  * styling options and can optionally hide the green dot indicator.
  *
  * @param options - Configuration options for the transformer
- * @param options.style - The styling variant to use (default `"v2"`)
+ * @param options.style - The styling variant to use
  *   - `"v1"`: Tab-style with rounded top corners, positioned at top-left
  *   - `"v2"`: Badge-style with border, positioned at top-left with offset
- * @param options.hideDot - Whether to hide the green dot indicator (default `false`)
+ * @param options.hideDot - Whether to hide the green dot indicator
  */
 export const transformerFileName = ({
   style = "v2",

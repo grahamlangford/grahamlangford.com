@@ -266,7 +266,6 @@ function initLightbox(article: HTMLElement) {
             Math.max(1, initialScale * (dist / initialDist))
           );
 
-          // Zoom to the geometric center of the two fingers
           const midX = (a.clientX + b.clientX) / 2;
           const midY = (a.clientY + b.clientY) / 2;
           const ox = dialog.clientWidth / 2;
@@ -329,7 +328,7 @@ function initLightbox(article: HTMLElement) {
           resetTransform();
         } else {
           image.setAttribute("data-zoom", "in");
-          // Zoom to cursor: adjust translate so the point under cursor stays fixed
+          // Keep the point under the cursor fixed while zooming
           const ox = dialog.clientWidth / 2;
           const oy = dialog.clientHeight / 2;
           translateX =
@@ -479,7 +478,7 @@ function initPostPage() {
   cleanup?.();
   cleanup = undefined;
 
-  // Loaded once, then runs on every navigation: do nothing off a post page.
+  // Astro runs this module once, then this reruns on every navigation: do nothing off a post page.
   const article = document.getElementById("article");
   if (!article) return;
 
@@ -495,10 +494,12 @@ function initPostPage() {
   };
 }
 
-document.addEventListener("astro:page-load", initPostPage);
+// Not astro:page-load, which waits for every image on a first visit.
+initPostPage();
 document.addEventListener("astro:before-swap", () => {
   cleanup?.();
 });
 document.addEventListener("astro:after-swap", () => {
   window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+  initPostPage();
 });

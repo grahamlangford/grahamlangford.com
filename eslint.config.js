@@ -53,6 +53,19 @@ export default defineConfig(
       ],
       "astro/no-set-html-directive": "error",
       "no-console": "error",
+      // node:test awaits the promises its test functions return.
+      "@typescript-eslint/no-floating-promises": [
+        "error",
+        {
+          allowForKnownSafeCalls: [
+            {
+              from: "package",
+              package: "node:test",
+              name: ["test", "describe"],
+            },
+          ],
+        },
+      ],
       "no-restricted-syntax": [
         "error",
         // Match the name wherever it appears, not one node shape per bypass.
@@ -86,10 +99,10 @@ export default defineConfig(
   },
   // CLI scripts report their results on stdout and stderr.
   { files: ["scripts/**/*.mjs"], rules: { "no-console": "off" } },
-  // No types for plain JS or .astro <script> blocks, which lint as virtual
-  // files outside the TS project. Last, so it overrides the type-aware rules.
+  // No types for .astro <script> blocks, which lint as virtual files outside
+  // the TS project. Last, so it overrides the type-aware rules.
   {
-    files: ["**/*.{js,mjs}", "**/*.astro/*.{js,ts}"],
+    files: ["**/*.astro/*.{js,ts}"],
     extends: [tseslint.configs.disableTypeChecked],
   }
 );

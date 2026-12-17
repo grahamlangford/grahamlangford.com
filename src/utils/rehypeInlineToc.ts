@@ -78,7 +78,11 @@ export const rehypeInlineToc: RehypePlugin<[{ maxDepth?: number }?]> =
             text,
             id: typeof id === "string" ? id : undefined,
           };
-        } else if (target && typeof node.properties.id === "string") {
+        } else if (
+          target &&
+          typeof node.properties.id === "string" &&
+          node.properties.id !== ""
+        ) {
           headings.push({
             depth: Number(level),
             slug: node.properties.id,
