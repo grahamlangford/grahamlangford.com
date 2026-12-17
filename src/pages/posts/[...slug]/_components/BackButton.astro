@@ -10,7 +10,10 @@ const t = useTranslations(locale);
 ---
 
 {config.features.showBackButton && (
-  <div class="app-layout flex items-center justify-start">
+  <nav
+    class="app-layout flex items-center justify-start"
+    aria-label={t.post.goBack}
+  >
     <LinkButton
       id="back-button"
       href={getRelativeLocaleUrl(locale, "")}
@@ -19,7 +22,7 @@ const t = useTranslations(locale);
       <IconChevronLeft class="inline-block size-6 rtl:rotate-180" />
       <span>{t.post.goBack}</span>
     </LinkButton>
-  </div>
+  </nav>
 )}
 
 <script>

@@ -17,6 +17,7 @@ import {
 import { transformerFileName } from "./src/utils/transformers/fileName";
 import { abyssCodeTheme, sandCodeTheme } from "./src/utils/codeThemes";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
+import { calloutIcons } from "./src/utils/calloutIcons";
 import {
   inlineTocDeprecation,
   rehypeInlineToc,
@@ -48,7 +49,7 @@ export default defineConfig({
       rehypePlugins: [
         rehypeHeadingIds,
         rehypeInlineToc,
-        rehypeCallouts,
+        [rehypeCallouts, { callouts: calloutIcons }],
         rehypeTableWrapper,
       ],
     }),
@@ -93,6 +94,12 @@ export default defineConfig({
         access: "public",
         context: "client",
         optional: true,
+      }),
+      // Never in production: builds drafts and future posts so the accessibility check covers them.
+      INCLUDE_UNPUBLISHED: envField.boolean({
+        access: "public",
+        context: "server",
+        default: false,
       }),
     },
   },

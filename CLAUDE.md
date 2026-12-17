@@ -11,7 +11,12 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports and dependencies.
-- `pnpm test`: unit tests for the scripts in `scripts/`.
+- `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
+- `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose and meta-refresh rules) on every page in the
+  sitemap and the 404, in light and dark themes, with the mobile menu open, and a post's
+  lightbox once a post has an image it opens.
+  Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
+  set it as a Cloudflare build variable: Workers Builds applies those to production as well.
 - `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
   Needs codespell at the version `.github/codespell/requirements.txt` pins (`uv tool install`).
   Accepted spellings go in `.codespellrc`.
@@ -21,9 +26,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   site-wide, with reasons, are in `scripts/check-grammar.mjs`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
-actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test (`test`) and Build (`build`, then
-`check:links` and `wrangler deploy --dry-run`). Jobs share `.github/actions/setup`. Don't
+CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
+actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
+(`test`), Build (`build`, then `check:links` and `wrangler deploy --dry-run`) and Accessibility (a
+build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
 ## Guardrails
@@ -46,6 +52,10 @@ reason, or one that no longer suppresses anything, fails lint.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
   `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
   `main` ruleset's required checks.
+- **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
+  `astro check`, ESLint and Prettier before a turn ends and sends any errors back to fix. A tree
+  that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
+  when dependencies aren't installed.
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 
