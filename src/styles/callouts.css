@@ -1,5 +1,4 @@
-/* rehype-callouts markup, styled with the theme tokens. Its bundled themes key
-   dark mode off a .dark class, which this site doesn't use. */
+/* rehype-callouts' bundled palettes miss 4.5:1 (obsidian's tip title is about 2:1), so titles use theme tokens. */
 .callout {
   --callout-color: var(--accent);
 
