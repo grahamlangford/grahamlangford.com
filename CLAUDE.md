@@ -79,6 +79,7 @@ defaults; don't edit it.
 
 `main` only changes through pull requests: a ruleset blocks direct pushes and allows only
 squash merges. Work on a branch, open a PR, and leave merging to Graham.
+Open PRs ready for review, never as drafts, even from a background session.
 
 Each merge to `main` deploys via Cloudflare Workers Builds (build `pnpm build`, deploy
 `npx wrangler deploy`, config in `wrangler.jsonc`). PR branches get preview URLs.
