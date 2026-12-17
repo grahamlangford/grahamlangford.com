@@ -12,6 +12,7 @@ type Props = {
   title?: string;
   description?: string;
   ogImage?: string;
+  ogImageAlt?: string;
   canonicalURL?: string;
 };
 
@@ -23,6 +24,14 @@ const {
   ogImage = resolveDefaultOgImagePath(config),
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
 } = Astro.props;
+
+// Only the generated site card has known text to describe; a custom image
+// must bring its own alt text.
+const ogImageAlt =
+  Astro.props.ogImageAlt ??
+  (Astro.props.ogImage === undefined && ogImage === getAssetPath("og.png")
+    ? `${site.title}: ${site.description}`
+    : undefined);
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
 const rssHref = getAssetPath("rss.xml");
@@ -43,9 +52,10 @@ const rssHref = getAssetPath("rss.xml");
 
     <!-- Font -->
     <Font
-      cssVariable="--font-google-sans-code"
+      cssVariable="--font-mona-sans"
       preload={[{ subset: "latin", weight: 400, style: "normal" }]}
     />
+    <Font cssVariable="--font-monaspace-neon" />
 
     <!-- Primary meta -->
     <title>{title}</title>
@@ -61,6 +71,7 @@ const rssHref = getAssetPath("rss.xml");
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
+    {ogImageAlt && <meta property="og:image:alt" content={ogImageAlt} />}
 
     <!-- Twitter / X -->
     <meta property="twitter:card" content="summary_large_image" />
@@ -68,6 +79,7 @@ const rssHref = getAssetPath("rss.xml");
     <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={socialImageURL} />
+    {ogImageAlt && <meta name="twitter:image:alt" content={ogImageAlt} />}
 
     <!-- RSS autodiscovery -->
     <link
@@ -110,7 +122,7 @@ const rssHref = getAssetPath("rss.xml");
 
     <CustomHead {title} {description} />
   </head>
-  <body class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col">
+  <body class="bg-background font-app text-foreground selection:bg-selection selection:text-selection-foreground flex min-h-svh flex-col">
     <slot />
     <script>
       import "@/scripts/theme";

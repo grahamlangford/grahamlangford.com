@@ -140,11 +140,24 @@ const t = useTranslations(locale);
 
     input {
       font-weight: 400;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
+    }
+
+    .pagefind-ui__button {
+      border-color: var(--control-border);
+    }
+
+    .pagefind-ui__button:hover {
+      border-color: var(--accent);
+    }
+
+    input::placeholder {
+      opacity: 1;
+      color: var(--muted-foreground);
     }
 
     input:focus-visible {
-      outline: 1px solid var(--accent);
+      outline: 2px solid var(--accent);
     }
 
     .pagefind-ui__result-title a {

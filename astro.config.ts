@@ -15,6 +15,7 @@ import {
   transformerNotationWordHighlight,
 } from "@shikijs/transformers";
 import { transformerFileName } from "./src/utils/transformers/fileName";
+import { abyssCodeTheme, sandCodeTheme } from "./src/utils/codeThemes";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
 import {
   inlineTocDeprecation,
@@ -55,7 +56,7 @@ export default defineConfig({
       ],
     }),
     shikiConfig: {
-      themes: { light: "min-light", dark: "night-owl" },
+      themes: { light: sandCodeTheme, dark: abyssCodeTheme },
       defaultColor: false,
       wrap: false,
       transformers: [
@@ -71,13 +72,22 @@ export default defineConfig({
   },
   fonts: [
     {
-      name: "Google Sans Code",
-      cssVariable: "--font-google-sans-code",
-      provider: fontProviders.google(),
-      fallbacks: ["monospace"],
-      weights: [300, 400, 500, 600, 700],
+      name: "Mona Sans",
+      cssVariable: "--font-mona-sans",
+      provider: fontProviders.fontsource(),
+      fallbacks: ["sans-serif"],
+      weights: [400, 500, 600, 700],
       styles: ["normal", "italic"],
-      formats: ["woff", "ttf"],
+      formats: ["woff2", "woff"],
+    },
+    {
+      name: "Monaspace Neon",
+      cssVariable: "--font-monaspace-neon",
+      provider: fontProviders.fontsource(),
+      fallbacks: ["monospace"],
+      weights: [400, 700],
+      styles: ["normal", "italic"],
+      formats: ["woff2", "woff"],
     },
   ],
   env: {

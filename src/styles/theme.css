@@ -3,32 +3,54 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-2: var(--accent-2);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: var(--font-google-sans-code);
+  --color-control-border: var(--control-border);
+  --color-selection: var(--selection);
+  --color-selection-foreground: var(--selection-foreground);
+  --font-app: var(--font-mona-sans);
+  --font-mono: var(--font-monaspace-neon);
 }
 
 /* Light theme values */
 :root,
 [data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
-  --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
+  --background: #fbf8ef;
+  --foreground: #1d2a2c;
+  --accent: #0d4a5e;
+  --accent-2: #6b2f0c;
+  --muted: #f0ebdb;
+  --muted-foreground: #434e50;
+  --border: #e7e0cc;
+  /* Edges of controls such as inputs need 3:1 against the background (WCAG 1.4.11). */
+  --control-border: #8a8572;
+  --selection: #fde047;
+  --selection-foreground: #1d2a2c;
+  /* Code line backgrounds keep every token at 7:1 (WCAG AAA). */
+  --code-add-bg: #e3eed3;
+  --code-add-marker: #14532d;
+  --code-remove-bg: #f7e1d9;
+  --code-remove-marker: #881337;
+  --code-highlight-bg: #ece6d4;
 }
 
 /* Dark theme values */
 [data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
-  --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #ab4b08;
+  --background: #071316;
+  --foreground: #e3f1f1;
+  --accent: #22d3ee;
+  --accent-2: #facc15;
+  --muted: #0e2126;
+  --muted-foreground: #8fb3b5;
+  --border: #173039;
+  --control-border: #4a7480;
+  --selection: #22d3ee;
+  --selection-foreground: #071316;
+  --code-add-bg: #0c2618;
+  --code-add-marker: #4ade80;
+  --code-remove-bg: #2a1418;
+  --code-remove-marker: #fda4af;
+  --code-highlight-bg: #11232a;
 }

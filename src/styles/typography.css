@@ -28,7 +28,7 @@
     }
 
     a {
-      @apply text-foreground hover:text-accent wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
+      @apply text-accent hover:text-accent-2 wrap-break-word decoration-dashed underline-offset-4 hover:decoration-solid focus-visible:no-underline;
     }
 
     ul {
@@ -56,7 +56,7 @@
     }
 
     figcaption {
-      @apply opacity-75;
+      @apply text-muted-foreground;
     }
 
     table {
@@ -102,7 +102,7 @@
     }
 
     blockquote {
-      @apply border-s-accent/80 wrap-break-word opacity-80;
+      @apply border-s-accent/80 [&_p]:text-muted-foreground wrap-break-word;
     }
 
     details:not(.callout) {
@@ -131,16 +131,16 @@
   /* https://shiki.style/packages/transformers */
   .astro-code {
     .line.diff.add {
-      @apply relative inline-block w-full bg-green-400/20 before:absolute before:-left-3 before:text-green-500 before:content-['+'];
+      @apply relative inline-block w-full bg-(--code-add-bg) before:absolute before:-left-3 before:text-(--code-add-marker) before:content-['+'];
     }
     .line.diff.remove {
-      @apply relative inline-block w-full bg-red-500/20 before:absolute before:-left-3 before:text-red-500 before:content-['-'];
+      @apply relative inline-block w-full bg-(--code-remove-bg) before:absolute before:-left-3 before:text-(--code-remove-marker) before:content-['-'];
     }
     .line.highlighted {
-      @apply inline-block w-full bg-slate-400/20;
+      @apply inline-block w-full bg-(--code-highlight-bg);
     }
     .highlighted-word {
-      @apply border-border rounded-sm border px-0.5 py-px;
+      @apply border-muted-foreground rounded-sm border px-0.5 py-px;
     }
   }
 }
