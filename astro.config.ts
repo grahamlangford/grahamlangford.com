@@ -95,6 +95,12 @@ export default defineConfig({
         context: "client",
         optional: true,
       }),
+      // Never in production: builds drafts and future posts so the accessibility check covers them.
+      INCLUDE_UNPUBLISHED: envField.boolean({
+        access: "public",
+        context: "server",
+        default: false,
+      }),
     },
   },
   experimental: {

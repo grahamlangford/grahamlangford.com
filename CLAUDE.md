@@ -12,12 +12,18 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
+- `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose and meta-refresh rules) on every page in the
+  sitemap and the 404, in light and dark themes, with the mobile menu open, and a post's
+  lightbox once a post has an image it opens.
+  Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
+  set it as a Cloudflare build variable: Workers Builds applies those to production as well.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
-actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`) and Build (`build`, then
-`check:links` and `wrangler deploy --dry-run`). Jobs share `.github/actions/setup`. Don't
-path-filter a workflow: a required check that never runs blocks the PR.
+CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
+actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`), Build (`build`, then
+`check:links` and `wrangler deploy --dry-run`) and Accessibility (a build that includes unpublished
+posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't path-filter a workflow: a
+required check that never runs blocks the PR.
 
 ## Guardrails
 
