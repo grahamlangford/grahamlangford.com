@@ -74,10 +74,15 @@ function gitPath(root, name) {
  * @param {string} project
  */
 function checkouts(project) {
-  return (git(["worktree", "list", "--porcelain"], project) ?? "")
-    .split("\n")
-    .filter(line => line.startsWith("worktree "))
-    .map(line => realpathSync(line.slice("worktree ".length)));
+  return (
+    (git(["worktree", "list", "--porcelain"], project) ?? "")
+      .split("\n")
+      .filter(line => line.startsWith("worktree "))
+      .map(line => line.slice("worktree ".length))
+      // A worktree deleted without `git worktree prune` is still listed.
+      .filter(path => existsSync(path))
+      .map(path => realpathSync(path))
+  );
 }
 
 /**

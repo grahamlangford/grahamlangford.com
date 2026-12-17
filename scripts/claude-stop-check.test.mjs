@@ -290,6 +290,11 @@ test("checks a linked worktree of the project", () => {
   cpSync(join(root, "node_modules"), join(worktree, "node_modules"), {
     recursive: true,
   });
+  // A second worktree, deleted without pruning, must not break the check.
+  const gone = join(mkdtempSync(join(tmpdir(), "stop-wt-")), "gone");
+  roots.push(gone);
+  git(root, "worktree", "add", "-q", gone);
+  rmSync(gone, { recursive: true });
   const result = spawnSync("node", [HOOK], {
     input: JSON.stringify({ session_id: "w", cwd: worktree }),
     encoding: "utf8",
