@@ -94,7 +94,7 @@ if (!ogImageUrl && config.features.dynamicOgImage) {
     ""
   );
   ogImageUrl = `${postUrl}/index.png`;
-  ogImageAlt = `${title}, by ${config.site.author}. ${new URL(config.site.url).hostname}`;
+  ogImageAlt = `${title}, by ${post.data.author}`;
 }
 
 const ogImage = ogImageUrl

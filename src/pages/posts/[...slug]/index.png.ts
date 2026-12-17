@@ -36,6 +36,7 @@ export const GET: APIRoute = async ({ props, url }) => {
       title,
       slug: props.slugPath,
       tags,
+      author: props.data.author,
       date: isModified ? `${t.post.updatedAt} ${date}` : date,
     }),
     url

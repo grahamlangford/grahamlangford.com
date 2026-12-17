@@ -102,7 +102,7 @@
     }
 
     blockquote {
-      @apply border-s-accent/80 wrap-break-word opacity-80;
+      @apply border-s-accent/80 text-muted-foreground wrap-break-word;
     }
 
     details:not(.callout) {
@@ -140,7 +140,7 @@
       @apply inline-block w-full bg-(--code-highlight-bg);
     }
     .highlighted-word {
-      @apply border-border rounded-sm border px-0.5 py-px;
+      @apply border-muted-foreground rounded-sm border px-0.5 py-px;
     }
   }
 }

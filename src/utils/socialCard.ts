@@ -46,6 +46,7 @@ async function loadFont(
     throw new Error(`Cannot find ${cssVariable} ${weight} woff font.`);
   }
   const res = await fetch(experimental_getFontFileURL(path, url));
+  if (!res.ok) throw new Error(`Font fetch failed (${res.status}): ${path}`);
   return res.arrayBuffer();
 }
 
@@ -53,7 +54,12 @@ function truncate(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-function card(path: string, middle: Node, footerEnd: Node): Node {
+function card(
+  path: string,
+  middle: Node,
+  author: string,
+  footerEnd: Node
+): Node {
   return el(
     "div",
     {
@@ -81,11 +87,7 @@ function card(path: string, middle: Node, footerEnd: Node): Node {
         borderTop: `2px solid ${color.border}`,
         paddingTop: 24,
       },
-      el(
-        "span",
-        { fontWeight: 700, color: color.foreground },
-        config.site.author
-      ),
+      el("span", { fontWeight: 700, color: color.foreground }, author),
       footerEnd
     )
   );
@@ -114,6 +116,7 @@ export function siteCard(): Node {
         config.site.description
       )
     ),
+    config.site.author,
     el("span", { color: color.accent2 }, new URL(config.site.url).hostname)
   );
 }
@@ -122,6 +125,7 @@ export function postCard(post: {
   title: string;
   slug: string;
   tags: string[];
+  author: string;
   date: string;
 }): Node {
   const titleSize =
@@ -147,7 +151,7 @@ export function postCard(post: {
       ),
       el(
         "div",
-        { gap: 12 },
+        { gap: 12, flexWrap: "wrap" },
         ...post.tags.slice(0, 3).map(tag =>
           el(
             "span",
@@ -163,6 +167,7 @@ export function postCard(post: {
         )
       )
     ),
+    post.author,
     el("span", { color: color.muted }, post.date)
   );
 }
@@ -175,6 +180,9 @@ export async function renderCard(node: Node, url: URL): Promise<Response> {
     loadFont("--font-mona-sans", 700, url),
     loadFont("--font-monaspace-neon", 400, url),
   ]);
+  fontsPromise.catch(() => {
+    fontsPromise = undefined;
+  });
   const [regular, bold, mono] = await fontsPromise;
 
   const svg = await satori(node, {

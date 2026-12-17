@@ -29,7 +29,7 @@ const {
 // must bring its own alt text.
 const ogImageAlt =
   Astro.props.ogImageAlt ??
-  (Astro.props.ogImage === undefined && ogImage.endsWith("og.png")
+  (Astro.props.ogImage === undefined && ogImage === getAssetPath("og.png")
     ? `${site.title}: ${site.description}`
     : undefined);
 
