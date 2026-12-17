@@ -25,7 +25,7 @@ Front matter is validated by the Zod schema in `src/content.config.ts`. A bad fi
 ---
 title: "Plain, specific title"
 description: "One or two sentences. Used for SEO, RSS and the social card."
-pubDatetime: 2026-12-17T15:00:00Z # ISO 8601, unquoted
+pubDatetime: 2026-12-17T09:00:00-06:00 # ISO 8601 with offset, unquoted; dates read in America/Chicago
 draft: true # keep true until Graham says to publish
 tags:
   - hooks # lowercase, reuse existing tags before inventing new ones
@@ -54,6 +54,8 @@ defaults; don't edit it.
 
 ## Deploy
 
-Pushing to `main` deploys via Cloudflare's Git integration (build `pnpm build`, output
-`dist/`, config in `wrangler.jsonc`). PRs get preview URLs. Don't push to `main` without
-Graham asking.
+`main` only changes through pull requests: a ruleset blocks direct pushes and allows only
+squash merges. Work on a branch, open a PR, and leave merging to Graham.
+
+Each merge to `main` deploys via Cloudflare Workers Builds (build `pnpm build`, deploy
+`npx wrangler deploy`, config in `wrangler.jsonc`). PR branches get preview URLs.

@@ -9,7 +9,7 @@ export default defineAstroPaperConfig({
     profile: "https://grahamlangford.com/about/",
     ogImage: "default-og.jpg",
     lang: "en",
-    timezone: "UTC",
+    timezone: "America/Chicago",
     dir: "ltr",
   },
   posts: {
