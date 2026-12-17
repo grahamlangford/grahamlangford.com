@@ -17,6 +17,7 @@ import {
 import { transformerFileName } from "./src/utils/transformers/fileName";
 import { abyssCodeTheme, sandCodeTheme } from "./src/utils/codeThemes";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
+import { calloutIcons } from "./src/utils/calloutIcons";
 import {
   inlineTocDeprecation,
   rehypeInlineToc,
@@ -48,7 +49,7 @@ export default defineConfig({
       rehypePlugins: [
         rehypeHeadingIds,
         rehypeInlineToc,
-        rehypeCallouts,
+        [rehypeCallouts, { callouts: calloutIcons }],
         rehypeTableWrapper,
       ],
     }),
