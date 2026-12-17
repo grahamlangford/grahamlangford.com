@@ -65,6 +65,10 @@ const t = useTranslations(locale);
     } catch {
       // A malformed escape: show the path as typed.
     }
+    // Capped and stripped of bidi controls, so a crafted link can't put
+    // readable text of its own here.
+    path = path.replace(/[\u202A-\u202E\u2066-\u2069]/g, "");
+    if (path.length > 60) path = `${path.slice(0, 59)}…`;
     for (const el of targets) el.textContent = path;
   }
   document.addEventListener("astro:page-load", showMissingPath);

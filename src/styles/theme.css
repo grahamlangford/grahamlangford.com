@@ -34,8 +34,7 @@
   --code-remove-bg: #f7e1d9;
   --code-remove-marker: #881337;
   --code-highlight-bg: #ece6d4;
-  /* Callout title colors keep 7:1 against --muted (WCAG AAA); the other
-     callout types reuse the tokens above. */
+  /* Callout title colors keep 7:1 against --muted (WCAG AAA). */
   --callout-example: #4c1d95;
 }
 

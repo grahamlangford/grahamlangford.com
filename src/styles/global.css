@@ -30,8 +30,7 @@
   @apply max-w-app mx-auto w-full px-4;
 }
 
-/* A block cursor after a line of text, as in a shell prompt. It blinks for
-   under 5 seconds and then holds still (WCAG 2.2.2). */
+/* Blinks for under 5 seconds, then holds still (WCAG 2.2.2). */
 @utility terminal-cursor {
   @apply text-accent ms-0.5 font-mono;
 

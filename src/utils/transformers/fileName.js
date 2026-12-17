@@ -16,8 +16,9 @@ export const transformerFileName = ({
   hideDot = false,
 } = {}) => ({
   pre(node) {
-    // Add CSS custom property to the node
-    const fileNameOffset = style === "v1" ? "0.75rem" : "-0.75rem";
+    // The post page's copy button reads this offset. Keep it negative for
+    // both styles, so the button sits on the border instead of over code.
+    const fileNameOffset = "-0.75rem";
     node.properties.style =
       (node.properties.style || "") + `--file-name-offset: ${fileNameOffset};`;
 
