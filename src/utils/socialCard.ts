@@ -128,7 +128,7 @@ export function postCard(post: {
     post.title.length <= 60 ? 68 : post.title.length <= 90 ? 60 : 52;
 
   return card(
-    `~/posts/${post.slug.replace(/^\/+/, "")}`,
+    `~/posts/${post.slug}`,
     el(
       "div",
       { flexDirection: "column", gap: 28 },
@@ -167,12 +167,15 @@ export function postCard(post: {
   );
 }
 
+let fontsPromise: Promise<ArrayBuffer[]> | undefined;
+
 export async function renderCard(node: Node, url: URL): Promise<Response> {
-  const [regular, bold, mono] = await Promise.all([
+  fontsPromise ??= Promise.all([
     loadFont("--font-mona-sans", 400, url),
     loadFont("--font-mona-sans", 700, url),
     loadFont("--font-monaspace-neon", 400, url),
   ]);
+  const [regular, bold, mono] = await fontsPromise;
 
   const svg = await satori(node, {
     width: 1200,

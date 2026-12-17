@@ -1,16 +1,11 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import dayjs from "dayjs";
-import utc from "dayjs/plugin/utc";
-import timezone from "dayjs/plugin/timezone";
-import { getPostSlug } from "@/utils/getPostPaths";
+import { getPostSlug, getPostSlugPath } from "@/utils/getPostPaths";
 import { postFilter } from "@/utils/postFilter";
-import { resolveTimezone } from "@/utils/resolveTimezone";
+import { getDisplayDate } from "@/utils/getDisplayDate";
+import { useTranslations } from "@/i18n";
 import { postCard, renderCard } from "@/utils/socialCard";
 import config from "@/config";
-
-dayjs.extend(utc);
-dayjs.extend(timezone);
 
 export async function getStaticPaths() {
   if (!config.features.dynamicOgImage) {
@@ -23,7 +18,7 @@ export async function getStaticPaths() {
 
   return posts.map(post => ({
     params: { slug: getPostSlug(post.id, post.filePath) },
-    props: { ...post, slug: getPostSlug(post.id, post.filePath) },
+    props: { ...post, slugPath: getPostSlugPath(post.id, post.filePath) },
   }));
 }
 
@@ -32,18 +27,16 @@ export const GET: APIRoute = async ({ props, url }) => {
     return new Response(null, { status: 404, statusText: "Not found" });
   }
 
-  const { title, tags, pubDatetime, modDatetime } = props.data;
-  const isModified = modDatetime && modDatetime > pubDatetime;
-  const date = dayjs(isModified ? modDatetime : pubDatetime)
-    .tz(resolveTimezone(props.data.timezone ?? config.site.timezone))
-    .format("D MMM, YYYY");
+  const { title, tags } = props.data;
+  const { isModified, date } = getDisplayDate(props.data);
+  const t = useTranslations(config.site.lang);
 
   return renderCard(
     postCard({
       title,
-      slug: props.slug,
+      slug: props.slugPath,
       tags,
-      date: isModified ? `Updated ${date}` : date,
+      date: isModified ? `${t.post.updatedAt} ${date}` : date,
     }),
     url
   );
