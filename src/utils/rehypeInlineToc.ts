@@ -1,17 +1,22 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildTocTree } from "./buildTocTree";
+import type { AstroIntegration, MarkdownHeading } from "astro";
+import type { Element, Root, RootContent } from "hast";
+import type { VFile } from "vfile";
+import { buildTocTree, type TocItem } from "./buildTocTree";
 
 const TOC_HEADING = /^(?:table[ -]of[ -])?contents?$|^toc$/i;
 const HEADING_TAG = /^h([1-6])$/;
 
-const textOf = node =>
+const textOf = (node: Root | RootContent): string =>
   node.type === "text"
     ? node.value
-    : (node.children ?? []).map(textOf).join("");
+    : "children" in node
+      ? node.children.map(textOf).join("")
+      : "";
 
-const list = items => ({
+const list = (items: TocItem[]): Element => ({
   type: "element",
   tagName: "ul",
   properties: {},
@@ -46,20 +51,26 @@ const list = items => ({
  */
 export const rehypeInlineToc =
   ({ maxDepth = 6 } = {}) =>
-  (tree, file) => {
-    let target;
-    const headings = [];
+  (tree: Root, file: VFile) => {
+    let target:
+      | { parent: Root | Element; index: number; text: string; id: unknown }
+      | undefined;
+    const headings: MarkdownHeading[] = [];
 
-    const walk = parent => {
-      parent.children?.forEach((node, index) => {
+    const walk = (parent: Root | RootContent) => {
+      if (!("children" in parent)) return;
+      parent.children.forEach((node, index) => {
         const level =
           node.type === "element" && HEADING_TAG.exec(node.tagName)?.[1];
-        if (!level) return walk(node);
+        if (!level) {
+          walk(node);
+          return;
+        }
 
         const text = textOf(node).trim();
         if (!target && TOC_HEADING.test(text)) {
-          target = { parent, index, text, id: node.properties?.id };
-        } else if (target && node.properties?.id) {
+          target = { parent, index, text, id: node.properties.id };
+        } else if (target && typeof node.properties.id === "string") {
           headings.push({
             depth: Number(level),
             slug: node.properties.id,
@@ -73,9 +84,10 @@ export const rehypeInlineToc =
     if (!target) return;
     const items = buildTocTree(headings, maxDepth);
 
-    const collected = file.data.astro?.headings;
-    if (collected) {
-      file.data.astro.headings = collected.filter(h => h.slug !== target.id);
+    const astroData = file.data.astro;
+    if (astroData?.headings) {
+      const removedId = target.id;
+      astroData.headings = astroData.headings.filter(h => h.slug !== removedId);
     }
 
     target.parent.children.splice(target.index, 1, {
@@ -105,18 +117,21 @@ const ATX_HEADING = /^ {0,3}#{1,6}[ \t](.*)$/;
 const FENCE = /^ {0,3}(`{3,}(?!`)|~{3,}(?!~))(.*)$/;
 
 // CommonMark: a closing run of `#`s is not part of the heading text.
-const atxHeadingText = line => {
+const atxHeadingText = (line: string) => {
   const text = ATX_HEADING.exec(line)?.[1] ?? "";
   return text.replace(/(?:^|[ \t])#+[ \t]*$/, "").trim();
 };
 
-const usesTocHeading = source => {
+const usesTocHeading = (source: string) => {
   let fence = "";
   for (const line of source.split(/\r?\n/)) {
     const [, marks, rest] = FENCE.exec(line) ?? [];
     if (fence) {
       const closes =
-        marks?.[0] === fence[0] && marks.length >= fence.length && !rest.trim();
+        marks !== undefined &&
+        marks[0] === fence[0] &&
+        marks.length >= fence.length &&
+        !rest?.trim();
       if (closes) fence = "";
     } else if (marks) {
       fence = marks;
@@ -132,15 +147,15 @@ const usesTocHeading = source => {
  * author-written TOC heading. It reads the post files directly, so the count
  * doesn't depend on which posts get rendered.
  */
-export const inlineTocDeprecation = () => ({
+export const inlineTocDeprecation = (): AstroIntegration => ({
   name: "astro-paper:inline-toc",
   hooks: {
     "astro:config:setup": ({ config, command, isRestart, logger }) => {
       if (isRestart || (command !== "dev" && command !== "build")) return;
       const dir = fileURLToPath(new URL(POSTS_DIR, config.root));
-      let files;
+      let files: string[];
       try {
-        files = readdirSync(dir, { recursive: true });
+        files = readdirSync(dir, { recursive: true, encoding: "utf8" });
       } catch {
         return;
       }
@@ -150,9 +165,10 @@ export const inlineTocDeprecation = () => ({
           !basename(file).startsWith("_") &&
           usesTocHeading(readFileSync(join(dir, file), "utf8"))
       );
-      if (!posts.length) return;
+      const [example] = posts;
+      if (example === undefined) return;
       logger.warn(
-        `${posts.length} post(s) still have a "## Table of contents" heading (e.g. ${POSTS_DIR}${posts[0]}). ` +
+        `${posts.length} post(s) still have a "## Table of contents" heading (e.g. ${POSTS_DIR}${example}). ` +
           "It's deprecated and stops working in v8: posts now get a table of contents from the layout (features.toc), so remove the heading."
       );
     },

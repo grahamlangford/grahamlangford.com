@@ -209,7 +209,9 @@ const ogImage = ogImageUrl
 
   function addHeadingLinks() {
     const headings = Array.from(
-      document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
+      /** @type {NodeListOf<HTMLElement>} */ (
+        document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
+      )
     );
     for (const heading of headings) {
       if (heading.classList.contains("sr-only") || !heading.id) continue;
@@ -274,6 +276,10 @@ const ogImage = ogImageUrl
       });
     }
 
+    /**
+     * @param {HTMLElement} block
+     * @param {HTMLButtonElement} button
+     */
     async function copyCode(block, button) {
       const code = block.querySelector("code");
       const text = code?.innerText;
@@ -297,8 +303,11 @@ const ogImage = ogImageUrl
     const prefersReducedMotion = () =>
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    /** @type {HTMLDivElement | null} */
     let overlay = null;
+    /** @type {HTMLElement | null} */
     let lastFocused = null;
+    /** @type {(() => void) | null} */
     let removeDragListeners = null;
 
     // Defer attribute mutations so they don't push the LCP timestamp.
@@ -317,18 +326,25 @@ const ogImage = ogImageUrl
       }
     });
 
+    /**
+     * @param {string} src
+     * @param {string} alt
+     * @param {HTMLElement} [trigger]
+     */
     function open(src, alt, trigger) {
       if (overlay) return;
-      lastFocused = trigger ?? document.activeElement;
+      lastFocused =
+        trigger ?? /** @type {HTMLElement | null} */ (document.activeElement);
 
-      overlay = document.createElement("div");
-      overlay.setAttribute("role", "dialog");
-      overlay.setAttribute("aria-modal", "true");
-      overlay.setAttribute(
+      const dialog = document.createElement("div");
+      overlay = dialog;
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute(
         "aria-label",
         alt ? `Image preview: ${alt}` : "Image preview"
       );
-      overlay.className =
+      dialog.className =
         "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
 
       const closeButton = document.createElement("button");
@@ -345,8 +361,8 @@ const ogImage = ogImageUrl
       image.className =
         "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
 
-      overlay.append(closeButton, image);
-      overlay.addEventListener("click", e => {
+      dialog.append(closeButton, image);
+      dialog.addEventListener("click", e => {
         if (e.target === overlay && currentScale <= 1) close();
       });
 
@@ -381,28 +397,30 @@ const ogImage = ogImageUrl
         if (!overlay) return;
         const maxX = Math.max(
           0,
-          (image.clientWidth - overlay.clientWidth / currentScale) / 2
+          (image.clientWidth - dialog.clientWidth / currentScale) / 2
         );
         const maxY = Math.max(
           0,
-          (image.clientHeight - overlay.clientHeight / currentScale) / 2
+          (image.clientHeight - dialog.clientHeight / currentScale) / 2
         );
         translateX = Math.min(maxX, Math.max(-maxX, translateX));
         translateY = Math.min(maxY, Math.max(-maxY, translateY));
       }
 
-      overlay.addEventListener(
+      dialog.addEventListener(
         "touchstart",
         e => {
           const t = e.touches;
-          if (t.length === 2) {
+          const a = t[0];
+          const b = t[1];
+          if (t.length === 2 && a && b) {
             image.setAttribute("data-zoom", "drag");
             initialDist = Math.hypot(
-              t[1].clientX - t[0].clientX,
-              t[1].clientY - t[0].clientY
+              b.clientX - a.clientX,
+              b.clientY - a.clientY
             );
             initialScale = currentScale;
-          } else if (t.length === 1) {
+          } else if (t.length === 1 && a) {
             const now = Date.now();
             if (now - lastTapTime < 300) {
               e.preventDefault();
@@ -416,16 +434,16 @@ const ogImage = ogImageUrl
                 image.setAttribute("data-zoom", "in");
               }
               lastTapTime = 0;
-              panStartX = t[0].clientX;
-              panStartY = t[0].clientY;
+              panStartX = a.clientX;
+              panStartY = a.clientY;
               panStartTranslateX = translateX;
               panStartTranslateY = translateY;
             } else {
               lastTapTime = now;
               if (currentScale > 1) {
                 image.setAttribute("data-zoom", "drag");
-                panStartX = t[0].clientX;
-                panStartY = t[0].clientY;
+                panStartX = a.clientX;
+                panStartY = a.clientY;
                 panStartTranslateX = translateX;
                 panStartTranslateY = translateY;
               }
@@ -435,15 +453,17 @@ const ogImage = ogImageUrl
         { passive: false }
       );
 
-      overlay.addEventListener(
+      dialog.addEventListener(
         "touchmove",
         e => {
           const t = e.touches;
-          if (t.length === 2) {
+          const a = t[0];
+          const b = t[1];
+          if (t.length === 2 && a && b) {
             e.preventDefault();
             const dist = Math.hypot(
-              t[1].clientX - t[0].clientX,
-              t[1].clientY - t[0].clientY
+              b.clientX - a.clientX,
+              b.clientY - a.clientY
             );
             const oldScale = currentScale;
             currentScale = Math.min(
@@ -452,24 +472,24 @@ const ogImage = ogImageUrl
             );
 
             // Zoom to the geometric center of the two fingers
-            const midX = (t[0].clientX + t[1].clientX) / 2;
-            const midY = (t[0].clientY + t[1].clientY) / 2;
-            const ox = overlay.clientWidth / 2;
-            const oy = overlay.clientHeight / 2;
+            const midX = (a.clientX + b.clientX) / 2;
+            const midY = (a.clientY + b.clientY) / 2;
+            const ox = dialog.clientWidth / 2;
+            const oy = dialog.clientHeight / 2;
             translateX =
               (midX - ox) * (1 / currentScale - 1 / oldScale) + translateX;
             translateY =
               (midY - oy) * (1 / currentScale - 1 / oldScale) + translateY;
             clampTranslate();
             applyTransform();
-          } else if (t.length === 1) {
+          } else if (t.length === 1 && a) {
             if (currentScale > 1) {
               e.preventDefault();
               image.setAttribute("data-zoom", "drag");
               translateX =
-                panStartTranslateX + (t[0].clientX - panStartX) / currentScale;
+                panStartTranslateX + (a.clientX - panStartX) / currentScale;
               translateY =
-                panStartTranslateY + (t[0].clientY - panStartY) / currentScale;
+                panStartTranslateY + (a.clientY - panStartY) / currentScale;
               clampTranslate();
               applyTransform();
             } else {
@@ -480,7 +500,7 @@ const ogImage = ogImageUrl
         { passive: false }
       );
 
-      overlay.addEventListener("touchend", e => {
+      dialog.addEventListener("touchend", e => {
         if (e.touches.length === 0) {
           if (currentScale > 1) {
             image.setAttribute("data-zoom", "in");
@@ -491,7 +511,7 @@ const ogImage = ogImageUrl
         }
       });
 
-      overlay.addEventListener("touchcancel", e => {
+      dialog.addEventListener("touchcancel", e => {
         if (e.touches.length === 0) {
           if (currentScale > 1) {
             image.setAttribute("data-zoom", "in");
@@ -502,7 +522,7 @@ const ogImage = ogImageUrl
         }
       });
 
-      overlay.addEventListener(
+      dialog.addEventListener(
         "wheel",
         e => {
           e.preventDefault();
@@ -515,8 +535,8 @@ const ogImage = ogImageUrl
           } else {
             image.setAttribute("data-zoom", "in");
             // Zoom to cursor: adjust translate so the point under cursor stays fixed
-            const ox = overlay.clientWidth / 2;
-            const oy = overlay.clientHeight / 2;
+            const ox = dialog.clientWidth / 2;
+            const oy = dialog.clientHeight / 2;
             translateX =
               (e.clientX - ox) * (1 / currentScale - 1 / oldScale) + translateX;
             translateY =
@@ -532,9 +552,9 @@ const ogImage = ogImageUrl
       let mouseStartX = 0;
       let mouseStartY = 0;
 
-      overlay.addEventListener("mousedown", e => {
+      dialog.addEventListener("mousedown", e => {
         if (e.button !== 0 || currentScale <= 1) return;
-        if (e.target.closest("button")) return;
+        if (e.target instanceof Element && e.target.closest("button")) return;
         isMouseDown = true;
         mouseStartX = e.clientX;
         mouseStartY = e.clientY;
@@ -544,6 +564,7 @@ const ogImage = ogImageUrl
         e.preventDefault();
       });
 
+      /** @param {MouseEvent} e */
       function onMouseMove(e) {
         if (!isMouseDown || !overlay) return;
         translateX =
@@ -571,7 +592,7 @@ const ogImage = ogImageUrl
         document.removeEventListener("mouseup", onMouseUp);
       };
 
-      document.body.appendChild(overlay);
+      document.body.appendChild(dialog);
       document.documentElement.style.overflow = "hidden";
       document.addEventListener("keydown", onKeyDown);
       window.__closeLightbox = close;
@@ -604,6 +625,7 @@ const ogImage = ogImageUrl
       el.classList.remove("opacity-100");
     }
 
+    /** @param {KeyboardEvent} e */
     function onKeyDown(e) {
       if (e.key === "Escape") {
         close();
@@ -613,14 +635,17 @@ const ogImage = ogImageUrl
     }
 
     // Keep keyboard focus inside the open dialog.
+    /** @param {KeyboardEvent} e */
     function trapFocus(e) {
       if (!overlay) return;
-      const focusables = overlay.querySelectorAll(
-        'a[href], button, [tabindex]:not([tabindex="-1"])'
+      const focusables = /** @type {NodeListOf<HTMLElement>} */ (
+        overlay.querySelectorAll(
+          'a[href], button, [tabindex]:not([tabindex="-1"])'
+        )
       );
-      if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
@@ -630,12 +655,16 @@ const ogImage = ogImageUrl
       }
     }
 
-    function triggerFromEvent(e) {
-      const image = e.target.closest("img");
+    // An arrow, not a declaration, so TypeScript keeps the `article` check above.
+    /** @param {Event} e */
+    const triggerFromEvent = e => {
+      const image =
+        e.target instanceof Element ? e.target.closest("img") : null;
       if (!image || !article.contains(image) || image.closest("a")) return null;
       return image;
-    }
+    };
 
+    /** @param {HTMLImageElement} image */
     function activate(image) {
       open(image.currentSrc || image.src, image.alt, image);
     }
