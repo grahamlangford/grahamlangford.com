@@ -31,7 +31,7 @@
 }
 
 @utility active-nav {
-  @apply text-accent-2 underline decoration-wavy decoration-2 underline-offset-8;
+  @apply text-accent-2 underline decoration-2 underline-offset-8;
 }
 
 :target {
