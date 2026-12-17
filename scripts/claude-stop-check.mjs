@@ -5,6 +5,7 @@ import {
   copyFileSync,
   existsSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -65,6 +66,18 @@ function git(args, cwd, env = process.env) {
 /** @param {string} root @param {string} name */
 function gitPath(root, name) {
   return git(["rev-parse", "--path-format=absolute", "--git-path", name], root);
+}
+
+/**
+ * Real paths of every checkout of the project's repo: the main one and its
+ * linked worktrees.
+ * @param {string} project
+ */
+function checkouts(project) {
+  return (git(["worktree", "list", "--porcelain"], project) ?? "")
+    .split("\n")
+    .filter(line => line.startsWith("worktree "))
+    .map(line => realpathSync(line.slice("worktree ".length)));
 }
 
 /**
@@ -168,11 +181,12 @@ async function main() {
 
   const root = git(["rev-parse", "--show-toplevel"], input.cwd);
   if (!root) process.exit(0);
-  // Only this project's checkouts: never run a nested repo's own tools.
+  // Only checkouts git itself registered for this project: a nested repo, or
+  // a planted .git file pointing at ours, must not get its own tools run.
   const project = process.env["CLAUDE_PROJECT_DIR"];
-  const commonDir = (/** @type {string} */ dir) =>
-    git(["rev-parse", "--path-format=absolute", "--git-common-dir"], dir);
-  if (project && commonDir(root) !== commonDir(project)) process.exit(0);
+  if (project && !checkouts(project).includes(realpathSync(root))) {
+    process.exit(0);
+  }
 
   const bin = join(root, "node_modules", ".bin");
   const tools = ["astro", "eslint", "prettier"];

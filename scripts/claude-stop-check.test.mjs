@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -94,7 +96,16 @@ function makeRepo() {
     const stub = join(bin, tool);
     writeFileSync(
       stub,
-      `#!/bin/sh\necho ${tool} >> "${join(root, "calls.log")}"\ncase "$STUB_FAIL" in *${tool}*) echo "${tool} broke"; exit 1;; esac\nexit 0\n`
+      [
+        "#!/bin/sh",
+        // astro finishes late, so ESLint started alongside it would log first.
+        tool === "astro" ? "sleep 0.3" : "",
+        `echo ${tool} >> "${join(root, "calls.log")}"`,
+        `case "$STUB_FAIL" in *${tool}*)`,
+        `  echo "${tool} broke"; seq 2 "\${STUB_LINES:-1}"; exit 1;;`,
+        "esac",
+        "",
+      ].join("\n")
     );
     chmodSync(stub, 0o755);
   }
@@ -103,12 +114,19 @@ function makeRepo() {
 
 /**
  * @param {string} root
- * @param {{ retry?: boolean, fail?: boolean | string, stdin?: string, session?: string, cwd?: string }} [options]
+ * @param {{ retry?: boolean, fail?: boolean | string, stdin?: string, session?: string, cwd?: string, lines?: number }} [options]
  *   `fail` is true for every tool, or the names of the tools that fail.
  */
 function stop(
   root,
-  { retry = false, fail = false, stdin, session = "s1", cwd = root } = {}
+  {
+    retry = false,
+    fail = false,
+    stdin,
+    session = "s1",
+    cwd = root,
+    lines = 1,
+  } = {}
 ) {
   rmSync(join(root, "calls.log"), { force: true });
   const payload = JSON.stringify({
@@ -122,6 +140,7 @@ function stop(
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: root,
+      STUB_LINES: String(lines),
       STUB_FAIL: fail === true ? "astro eslint prettier" : fail || "",
     },
   });
@@ -209,6 +228,27 @@ test("leaves the real index alone", () => {
   stop(root);
   assert.equal(git(root, "diff", "--cached", "--name-only"), "");
   assert.match(git(root, "status", "--porcelain"), /^\?\? b\.ts$/m);
+  const gitDir = join(root, ".git");
+  assert.deepEqual(
+    readdirSync(gitDir).filter(name =>
+      name.startsWith("claude-stop-check-index")
+    ),
+    [],
+    "the scratch index is removed"
+  );
+});
+
+test("caps each tool's report at 80 lines", () => {
+  const result = stop(makeRepo(), { fail: "eslint", lines: 100 });
+  const section = result.stderr.slice(result.stderr.indexOf("ESLint failed:"));
+  assert.equal(section.trimEnd().split("\n").length, 82);
+  assert.match(section, /… 20 more lines\s*$/);
+});
+
+test("blocks when a tool can't be run at all", () => {
+  const root = makeRepo();
+  chmodSync(join(root, "node_modules", ".bin", "eslint"), 0o644);
+  assert.equal(stop(root).code, 2);
 });
 
 test("shares the pass stamp across sessions, but not the retry count", () => {
@@ -231,4 +271,29 @@ test("stays out of directories that aren't this project's repo", () => {
   const nested = makeRepo();
   const foreign = stop(root, { fail: true, cwd: nested });
   assert.deepEqual([foreign.code, foreign.calls], [0, 0]);
+});
+
+test("refuses a planted .git file that points at the project", () => {
+  const root = makeRepo();
+  const planted = makeRepo();
+  rmSync(join(planted, ".git"), { recursive: true });
+  writeFileSync(join(planted, ".git"), `gitdir: ${join(root, ".git")}\n`);
+  const result = stop(planted, { fail: true });
+  assert.deepEqual([result.code, result.calls], [0, 0]);
+});
+
+test("checks a linked worktree of the project", () => {
+  const root = makeRepo();
+  const worktree = join(mkdtempSync(join(tmpdir(), "stop-wt-")), "wt");
+  roots.push(worktree);
+  git(root, "worktree", "add", "-q", worktree);
+  cpSync(join(root, "node_modules"), join(worktree, "node_modules"), {
+    recursive: true,
+  });
+  const result = spawnSync("node", [HOOK], {
+    input: JSON.stringify({ session_id: "w", cwd: worktree }),
+    encoding: "utf8",
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root, STUB_FAIL: "astro" },
+  });
+  assert.equal(result.status, 2);
 });
