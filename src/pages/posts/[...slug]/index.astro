@@ -80,6 +80,7 @@ const { Content, headings } = await render(post);
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
 
 let ogImageUrl: string | undefined;
+let ogImageAlt: string | undefined;
 
 if (typeof initOgImage === "string") {
   ogImageUrl = initOgImage;
@@ -93,6 +94,7 @@ if (!ogImageUrl && config.features.dynamicOgImage) {
     ""
   );
   ogImageUrl = `${postUrl}/index.png`;
+  ogImageAlt = `${title}, by ${config.site.author}. ${new URL(config.site.url).hostname}`;
 }
 
 const ogImage = ogImageUrl
@@ -104,6 +106,7 @@ const ogImage = ogImageUrl
   title={`${title} | ${config.site.title}`}
   description={description}
   ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
   canonicalURL={canonicalURL}
   pubDatetime={pubDatetime}
   modDatetime={modDatetime}
