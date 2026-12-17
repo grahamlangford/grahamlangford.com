@@ -4,7 +4,7 @@ export default defineAstroPaperConfig({
   site: {
     url: "https://grahamlangford.com/",
     title: "Still in the Loop",
-    description: "What's left for the engineer when AI agents write the code.",
+    description: "What's left for the engineer when AI agents write the code",
     author: "Graham Langford",
     profile: "https://grahamlangford.com/about/",
     ogImage: "default-og.jpg",
