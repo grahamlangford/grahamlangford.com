@@ -55,13 +55,10 @@ export default defineConfig(
       "no-console": "error",
       "no-restricted-syntax": [
         "error",
+        // Match the name wherever it appears, not one node shape per bypass.
         {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message:
-            "Raw HTML bypasses React's escaping. Render elements instead.",
-        },
-        {
-          selector: "Property[key.name='dangerouslySetInnerHTML']",
+          selector:
+            ":matches(Identifier, JSXIdentifier)[name='dangerouslySetInnerHTML'], Literal[value='dangerouslySetInnerHTML']",
           message:
             "Raw HTML bypasses React's escaping. Render elements instead.",
         },
