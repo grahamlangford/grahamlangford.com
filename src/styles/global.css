@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "./theme.css";
 @import "./typography.css";
-@import "rehype-callouts/theme/obsidian";
+@import "./callouts.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
@@ -14,7 +14,7 @@
   a,
   button,
   #main-content {
-    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
+    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -28,6 +28,25 @@
 
 @utility app-layout {
   @apply max-w-app mx-auto w-full px-4;
+}
+
+/* Blinks for under 5 seconds, then holds still (WCAG 2.2.2). */
+@utility terminal-cursor {
+  @apply text-accent ms-0.5 font-mono;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: terminal-blink 1s steps(1) 4;
+  }
+}
+
+@keyframes terminal-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@utility link-underline {
+  @apply underline decoration-1 underline-offset-[0.25em] hover:decoration-2;
 }
 
 @utility active-nav {

@@ -112,7 +112,7 @@ export function siteCard(): Node {
       ),
       el(
         "div",
-        { fontSize: 34, color: color.muted, maxWidth: 900, lineHeight: 1.3 },
+        { fontSize: 34, color: color.muted, maxWidth: 1056, lineHeight: 1.3 },
         config.site.description
       )
     ),

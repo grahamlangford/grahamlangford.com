@@ -5,16 +5,39 @@
   .app-prose {
     @apply prose;
 
+    /* Theme the plugin's palette, so elements only it styles (dt, kbd) follow
+       light and dark mode. */
+    --tw-prose-body: var(--foreground);
+    --tw-prose-headings: var(--foreground);
+    --tw-prose-lead: var(--foreground);
+    --tw-prose-links: var(--accent);
+    --tw-prose-bold: var(--foreground);
+    --tw-prose-hr: var(--border);
+    --tw-prose-quotes: var(--muted-foreground);
+    --tw-prose-quote-borders: var(--accent);
+    --tw-prose-captions: var(--muted-foreground);
+    --tw-prose-kbd: var(--foreground);
+    --tw-prose-code: var(--foreground);
+    --tw-prose-th-borders: var(--border);
+    --tw-prose-td-borders: var(--border);
+
     h1,
     h2,
     h3,
     h4,
+    h5,
+    h6,
     th {
       @apply text-foreground mb-3;
     }
 
     h3 {
       @apply italic;
+    }
+
+    h5,
+    h6 {
+      @apply font-semibold;
     }
 
     /* Restores the typography plugin's h2/h3/h4 + * reset for wrapped headings. */
@@ -33,7 +56,7 @@
     }
 
     a {
-      @apply text-accent hover:text-accent-2 wrap-break-word decoration-dashed underline-offset-4 hover:decoration-solid focus-visible:no-underline;
+      @apply text-accent hover:text-accent-2 link-underline wrap-break-word focus-visible:no-underline;
     }
 
     ul {
@@ -56,7 +79,7 @@
       @apply cursor-zoom-in;
 
       &:focus-visible {
-        @apply outline-2 outline-offset-2 outline-dashed;
+        @apply outline-2 outline-offset-2;
       }
     }
 
@@ -91,7 +114,7 @@
     }
 
     .table-wrapper {
-      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
+      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2;
 
       table {
         @apply my-0;
@@ -115,11 +138,11 @@
     }
 
     summary {
-      @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dashed;
+      @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1;
     }
 
     pre {
-      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-dashed;
+      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2;
     }
   }
 

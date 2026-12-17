@@ -3,8 +3,8 @@ import { defineAstroPaperConfig } from "./src/types/config";
 export default defineAstroPaperConfig({
   site: {
     url: "https://grahamlangford.com/",
-    title: "Graham Langford",
-    description: "Notes on agentic programming: guardrails, hooks, skills and routines.",
+    title: "Still in the Loop",
+    description: "What's left for the engineer when AI agents write the code",
     author: "Graham Langford",
     profile: "https://grahamlangford.com/about/",
     ogImage: "default-og.jpg",
@@ -19,7 +19,7 @@ export default defineAstroPaperConfig({
   features: {
     lightAndDarkMode: true,
     dynamicOgImage: true,
-    showArchives: true,
+    showArchives: false,
     showBackButton: true,
     editPost: {
       enabled: true,
@@ -37,7 +37,6 @@ export default defineAstroPaperConfig({
   ],
   shareLinks: [
     { name: "linkedin", url: "https://www.linkedin.com/sharing/share-offsite/?url=" },
-    { name: "x", url: "https://x.com/intent/post?url=" },
     { name: "mail", url: "mailto:?subject=See%20this%20post&body=" },
   ],
 });

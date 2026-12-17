@@ -2,7 +2,6 @@
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import LinkButton from "@/components/LinkButton.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -18,18 +17,66 @@ const t = useTranslations(locale);
     id="main-content"
     class="app-layout my-1 flex flex-1 items-center justify-center"
   >
-    <div class="mb-14 flex flex-col items-center justify-center">
-      <h1 class="text-accent text-9xl font-bold">404</h1>
-      <span aria-hidden="true"> ¯\_(ツ)_/¯ </span>
-      <p class="mt-4 text-2xl sm:text-3xl">{t.notFound.message}</p>
-      <LinkButton
-        href={getRelativeLocaleUrl(locale, "")}
-        class="my-6 text-lg underline decoration-dashed underline-offset-8"
-      >
-        {t.notFound.goHome}
-      </LinkButton>
+    <div class="mb-14 w-full max-w-xl">
+      <h1 class="text-2xl font-bold sm:text-3xl">404: {t.notFound.message}</h1>
+      <div class="border-border bg-muted mt-6 overflow-x-auto rounded border p-4 font-mono text-sm leading-relaxed sm:text-base">
+        <p>
+          <span class="text-accent" aria-hidden="true">
+            ~/ ${" "}
+          </span>
+          {"cd "}
+          <span data-missing-path dir="ltr">
+            this page
+          </span>
+        </p>
+        <p class="text-muted-foreground">
+          {"cd: "}
+          <span data-missing-path dir="ltr">
+            this page
+          </span>
+          {": No such file or directory"}
+        </p>
+        <p class="mt-2">
+          <span class="text-accent" aria-hidden="true">
+            ~/ ${" "}
+          </span>
+          <a
+            href={getRelativeLocaleUrl(locale, "")}
+            class="text-accent hover:text-accent-2 link-underline"
+          >
+            {"cd ~ "}
+            <span class="font-app">({t.notFound.goHome})</span>
+          </a>
+          <span aria-hidden="true" class="terminal-cursor">
+            ▍
+          </span>
+        </p>
+      </div>
     </div>
   </main>
 
   <Footer />
 </Layout>
+
+<script>
+  // The page is static, so the path that missed is only known in the browser.
+  function showMissingPath() {
+    const targets = document.querySelectorAll("[data-missing-path]");
+    if (targets.length === 0) return;
+    let path = window.location.pathname;
+    try {
+      path = decodeURI(path);
+    } catch {
+      // A malformed escape: show the path as typed.
+    }
+    // Bidi marks stripped and length capped, so a crafted link can't override
+    // direction or flood this line.
+    const chars = Array.from(
+      path.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+    );
+    path =
+      chars.length > 60 ? `${chars.slice(0, 59).join("")}…` : chars.join("");
+    for (const el of targets) el.textContent = path;
+  }
+  document.addEventListener("astro:page-load", showMissingPath);
+</script>

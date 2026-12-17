@@ -58,26 +58,20 @@ if (section === "tags" && third !== undefined && !isNaN(Number(third))) {
 ---
 
 <nav class="app-layout mt-8 mb-1" aria-label="breadcrumb">
-  <ul class="flex flex-wrap items-center gap-x-1 font-light [&>li:not(:last-child)>a]:hover:text-foreground">
+  <ul class="flex flex-wrap items-center gap-x-1 font-mono text-sm lowercase [&>li:not(:last-child)>a]:hover:text-foreground">
     <li class="flex items-center gap-x-1">
       <a href={getRelativeLocaleUrl(locale, "")} class="text-muted-foreground">
-        {t.nav.home}
+        <span aria-hidden="true">~</span>
+        <span class="sr-only">{t.nav.home}</span>
       </a>
       <span aria-hidden="true" class="text-muted-foreground">
-        &raquo;
+        /
       </span>
     </li>
     {breadcrumbList.map((breadcrumb, index) =>
       index + 1 === breadcrumbList.length ? (
         <li>
-          <span
-            class:list={[
-              "capitalize text-muted-foreground",
-              { lowercase: index > 0 },
-            ]}
-            aria-current="page"
-          >
-            {/* make the last part lowercase in Home > Tags > some-tag */}
+          <span class="text-muted-foreground" aria-current="page">
             {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
           </span>
         </li>
@@ -85,12 +79,12 @@ if (section === "tags" && third !== undefined && !isNaN(Number(third))) {
         <li class="flex items-center gap-x-1">
           <a
             href={getRelativeLocaleUrl(locale, breadcrumb)}
-            class="capitalize text-muted-foreground"
+            class="text-muted-foreground"
           >
             {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
           </a>
           <span aria-hidden="true" class="text-muted-foreground">
-            &raquo;
+            /
           </span>
         </li>
       )
