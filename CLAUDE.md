@@ -9,7 +9,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
-- `pnpm lint` and `pnpm format:check`: CI runs both; `pnpm format` fixes formatting.
+- `pnpm lint` and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm check:links`: after a build, fails on links to pages or files missing from `dist/`.
 
 CI runs all of these, plus `wrangler deploy --dry-run`, and must pass before a PR can merge.

@@ -19,6 +19,6 @@ export default [
   },
   { rules: { "no-console": "error" } },
   // CLI scripts report their results on stdout and stderr.
-  { files: ["check-links.mjs"], rules: { "no-console": "off" } },
+  { files: ["scripts/**/*.mjs"], rules: { "no-console": "off" } },
   { ignores: ["dist/**", ".astro/**", "public/pagefind/**"] },
 ];
