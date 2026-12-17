@@ -156,8 +156,15 @@ const items = withToc ? buildTocTree(headings) : [];
     visibility: hidden;
     transition:
       opacity 0.5s,
-      translate 0.5s,
       visibility 0.5s;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .post-fab {
+      transition:
+        opacity 0.5s,
+        translate 0.5s,
+        visibility 0.5s;
+    }
   }
   .post-fab[data-visible] {
     opacity: 1;
