@@ -5,13 +5,16 @@
  *
  * Tables inside `<ResponsiveTable>` (MDX) are skipped: it has its own wrapper.
  */
+import type { RehypePlugin } from "@astrojs/markdown-remark";
 import type { Element, Root, RootContent } from "hast";
+// Adds MDX's JSX nodes to hast's node types.
+import type {} from "mdast-util-mdx-jsx";
 
-export const rehypeTableWrapper = () => (tree: Root) => {
+export const rehypeTableWrapper: RehypePlugin = () => tree => {
   const wrap = (node: Root | RootContent) => {
     if (!("children" in node)) return;
-    // An MDX JSX element: hast's types don't include it.
-    if ((node as { name?: string }).name === "ResponsiveTable") return;
+    if (node.type === "mdxJsxFlowElement" && node.name === "ResponsiveTable")
+      return;
 
     node.children = node.children.map((child): typeof child => {
       if (child.type === "element" && child.tagName === "table") {

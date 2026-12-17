@@ -15,11 +15,9 @@ const bareHost = host => host.replace(/^www\./, "");
  */
 export function* urlsIn(html) {
   for (const [tag] of html.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
-    for (const [, name, value] of tag.matchAll(
+    for (const [, name = "", value = ""] of tag.matchAll(
       /\s(href|src|srcset|poster|content)="([^"]*)"/gi
     )) {
-      // Both groups always match; this only narrows their types.
-      if (name === undefined || value === undefined) continue;
       const attr = name.toLowerCase();
       if (attr === "content" && !SOCIAL_IMAGE_META.test(tag)) continue;
       if (attr === "srcset") {

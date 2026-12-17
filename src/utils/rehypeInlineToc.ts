@@ -1,10 +1,12 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { RehypePlugin } from "@astrojs/markdown-remark";
 import type { AstroIntegration, MarkdownHeading } from "astro";
 import type { Element, Root, RootContent } from "hast";
-import type { VFile } from "vfile";
 import { buildTocTree, type TocItem } from "./buildTocTree";
+
+type ParentNode = Extract<Root | RootContent, { children: unknown }>;
 
 const TOC_HEADING = /^(?:table[ -]of[ -])?contents?$|^toc$/i;
 const HEADING_TAG = /^h([1-6])$/;
@@ -49,11 +51,11 @@ const list = (items: TocItem[]): Element => ({
  * plugin only once, so that call is also where Astro collects `headings`;
  * the removed heading is dropped from that list here.
  */
-export const rehypeInlineToc =
+export const rehypeInlineToc: RehypePlugin<[{ maxDepth?: number }?]> =
   ({ maxDepth = 6 } = {}) =>
-  (tree: Root, file: VFile) => {
+  (tree, file) => {
     let target:
-      | { parent: Root | Element; index: number; text: string; id: unknown }
+      | { parent: ParentNode; index: number; text: string; id?: string }
       | undefined;
     const headings: MarkdownHeading[] = [];
 
@@ -69,7 +71,13 @@ export const rehypeInlineToc =
 
         const text = textOf(node).trim();
         if (!target && TOC_HEADING.test(text)) {
-          target = { parent, index, text, id: node.properties.id };
+          const { id } = node.properties;
+          target = {
+            parent,
+            index,
+            text,
+            id: typeof id === "string" ? id : undefined,
+          };
         } else if (target && typeof node.properties.id === "string") {
           headings.push({
             depth: Number(level),

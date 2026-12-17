@@ -15,7 +15,7 @@
     },
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    // Plain JS too: the scripts and the is:inline <script> blocks.
+    // Plain JS too: the build scripts and is:inline <script> blocks.
     "checkJs": true
   }
 }

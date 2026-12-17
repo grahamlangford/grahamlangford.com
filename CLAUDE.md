@@ -29,7 +29,8 @@ reason, or one that no longer suppresses anything, fails lint.
   (`jsx-a11y` strict), `no-unsanitized` and bans on `set:html` and `dangerouslySetInnerHTML`
   for XSS, and size limits. `<script>` blocks in `.astro` files get every rule but the type-aware ones.
 - **TypeScript**: Astro's `strictest` config, except `exactOptionalPropertyTypes`, with `checkJs`, so
-  JavaScript and `is:inline` scripts are type-checked too: type them with JSDoc.
+  plain JavaScript is type-checked too: type it with JSDoc. Prefer a processed `<script>` (or a
+  module in `src/scripts`) to `is:inline`, which only the pre-paint theme script needs.
 - **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
   can't be downgraded; transitive dependencies come from the registry only; only packages in
   `allowBuilds` run install scripts. Linters and formatters are pinned exactly.
