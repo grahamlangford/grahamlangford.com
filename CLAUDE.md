@@ -54,6 +54,8 @@ defaults; don't edit it.
 
 ## Deploy
 
-Pushing to `main` deploys via Cloudflare's Git integration (build `pnpm build`, output
-`dist/`, config in `wrangler.jsonc`). PRs get preview URLs. Don't push to `main` without
-Graham asking.
+`main` only changes through pull requests: a ruleset blocks direct pushes and allows only
+squash merges. Work on a branch, open a PR, and leave merging to Graham.
+
+Each merge to `main` deploys via Cloudflare Workers Builds (build `pnpm build`, deploy
+`npx wrangler deploy`, config in `wrangler.jsonc`). PR branches get preview URLs.
