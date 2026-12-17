@@ -9,11 +9,29 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
-- `pnpm lint` and `pnpm format:check`; `pnpm format` fixes formatting.
+- `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
+- `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI runs `lint`, `format:check`, `test`, `build` and `check:links`, plus `wrangler deploy --dry-run`; all must pass before a PR can merge.
+CI runs zizmor and actionlint on the workflows, then `lint`, `format:check`, `knip`, `build`, `test` and `check:links`, plus `wrangler deploy --dry-run`; all must pass before a PR can merge.
+
+## Guardrails
+
+Fix the code, not the guardrail. If a rule is wrong for one line, disable it for that line only,
+naming the rule and the reason: `// eslint-disable-next-line <rule> -- <why>`. A disable with no
+reason, or one that no longer suppresses anything, fails lint.
+
+- **ESLint**: type-aware `typescript-eslint` (strict), `regexp` (including ReDoS), accessibility
+  (`jsx-a11y` strict), `no-unsanitized` and a `set:html` ban for XSS, and size limits.
+- **TypeScript**: Astro's `strictest` config, except `exactOptionalPropertyTypes`.
+- **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
+  can't be downgraded; transitive dependencies come from the registry only; only packages in
+  `allowBuilds` run install scripts. Linters and formatters are pinned exactly.
+  Dependabot's cooldown matches. A security fix that can't wait gets an exact
+  `minimumReleaseAgeExclude` entry with the date it clears.
+- **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
+  `permissions: {}`, no persisted checkout credentials.
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 

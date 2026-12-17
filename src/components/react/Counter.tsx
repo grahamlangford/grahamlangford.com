@@ -6,7 +6,9 @@ export default function Counter() {
     <button
       type="button"
       className="rounded border px-3 py-1"
-      onClick={() => setCount(c => c + 1)}
+      onClick={() => {
+        setCount(c => c + 1);
+      }}
     >
       Clicked {count} times
     </button>

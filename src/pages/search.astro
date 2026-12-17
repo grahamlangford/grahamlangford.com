@@ -19,7 +19,7 @@ if (config.features.search !== "pagefind" && notFoundUrl) {
 }
 
 const backUrl = config.features.showBackButton
-  ? `${Astro.url.pathname}`
+  ? Astro.url.pathname
   : getRelativeLocaleUrl(locale, "");
 
 const pagefindBundlePath = getAssetPath("pagefind/");

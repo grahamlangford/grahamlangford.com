@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildTocTree } from "./buildTocTree";
 
-const TOC_HEADING = /^(table[ -]of[ -])?contents?$|^toc$/i;
+const TOC_HEADING = /^(?:table[ -]of[ -])?contents?$|^toc$/i;
 const HEADING_TAG = /^h([1-6])$/;
 
 const textOf = node =>
@@ -100,8 +100,15 @@ export const rehypeInlineToc =
   };
 
 const POSTS_DIR = "src/content/posts/";
-const ATX_HEADING = /^ {0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const ATX_HEADING = /^ {0,3}#{1,6}[ \t](.*)$/;
+// The lookaheads stop a fence run giving characters back to `(.*)`.
+const FENCE = /^ {0,3}(`{3,}(?!`)|~{3,}(?!~))(.*)$/;
+
+// The heading's text, without the optional closing run of `#`s.
+const atxHeadingText = line => {
+  const text = ATX_HEADING.exec(line)?.[1].trim() ?? "";
+  return text.replace(/(?:^|[ \t])#+$/, "").trim();
+};
 
 const usesTocHeading = source => {
   let fence = "";
@@ -113,7 +120,7 @@ const usesTocHeading = source => {
       if (closes) fence = "";
     } else if (marks) {
       fence = marks;
-    } else if (TOC_HEADING.test(ATX_HEADING.exec(line)?.[1] ?? "")) {
+    } else if (TOC_HEADING.test(atxHeadingText(line))) {
       return true;
     }
   }

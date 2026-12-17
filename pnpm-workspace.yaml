@@ -8,3 +8,37 @@ allowBuilds:
 # breaks @astrojs/astro2tsx (astro check). Drop once the Astro tooling agrees.
 overrides:
   "@emnapi/runtime": "1.11.3"
+# Supply-chain guards. A new release waits 7 days before it can be installed:
+# most malicious versions are pulled within that window.
+minimumReleaseAge: 10080
+# Fail when a package loses provenance it had in an earlier version.
+trustPolicy: no-downgrade
+# Transitive dependencies must come from the registry, not git or a tarball URL.
+blockExoticSubdeps: true
+# A package not listed in allowBuilds fails the install instead of being skipped.
+strictDepBuilds: true
+# Exact versions only. These were already locked when the cooldown was added,
+# and the last of them clears on 2026-12-23: delete the list then. After that,
+# an entry here is for a security fix that can't wait, with the date it clears.
+minimumReleaseAgeExclude:
+  - "@astrojs/sitemap@3.7.8"
+  - "@astrojs/vite-plugin-astro@0.1.6"
+  - "@cloudflare/*@1.20261210.1"
+  - "@cloudflare/workers-types@5.20261210.1"
+  - "@cloudflare/workers-utils@0.65.0"
+  - "@types/react@19.3.4"
+  - "@typescript-eslint/*@8.76.0"
+  - astro@7.5.1
+  - es-module-lexer@3.0.6
+  - eslint-scope@9.1.3
+  - eslint@10.17.0
+  - ignore@7.0.18
+  - is-data-view@1.0.3
+  - miniflare@5.20261210.0
+  - postcss@8.5.35
+  - prettier@3.10.3
+  - satori@0.65.0
+  - typescript-eslint@8.76.0
+  - vite@8.4.3
+  - workerd@1.20261210.1
+  - wrangler@4.174.0

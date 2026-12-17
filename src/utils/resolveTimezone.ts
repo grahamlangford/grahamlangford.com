@@ -26,7 +26,7 @@ export function resolveTimezone(zone: string | undefined): string {
 
   if (!warned.has(zone)) {
     warned.add(zone);
-    // eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console -- build-time warning; the site still builds on UTC
     console.warn(
       `[astro-paper] Unknown timezone "${zone}". Falling back to UTC. ` +
         `Use an IANA name such as "Asia/Bangkok" or "America/New_York".`

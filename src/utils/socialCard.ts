@@ -172,7 +172,7 @@ export function postCard(post: {
   );
 }
 
-let fontsPromise: Promise<ArrayBuffer[]> | undefined;
+let fontsPromise: Promise<[ArrayBuffer, ArrayBuffer, ArrayBuffer]> | undefined;
 
 export async function renderCard(node: Node, url: URL): Promise<Response> {
   fontsPromise ??= Promise.all([

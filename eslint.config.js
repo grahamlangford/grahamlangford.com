@@ -1,24 +1,74 @@
+import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
 import eslintPluginAstro from "eslint-plugin-astro";
-import tsParser from "@typescript-eslint/parser";
+import noUnsanitized from "eslint-plugin-no-unsanitized";
+import regexp from "eslint-plugin-regexp";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
 
-export default [
-  ...eslintPluginAstro.configs.recommended,
+export default defineConfig(
+  { ignores: ["dist/**", ".astro/**", "public/pagefind/**"] },
   {
-    files: ["**/*.astro"],
+    linterOptions: {
+      reportUnusedDisableDirectives: "error",
+      reportUnusedInlineConfigs: "error",
+    },
+  },
+
+  // Type-aware rules. They need the generated .astro/types.d.ts, so the lint
+  // script runs `astro sync` first.
+  tseslint.configs.strictTypeChecked,
+  {
     languageOptions: {
       parserOptions: {
-        parser: tsParser,
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+        extraFileExtensions: [".astro"],
       },
     },
   },
   {
-    files: ["**/*.ts", "**/*.tsx"],
-    languageOptions: {
-      parser: tsParser,
+    files: ["**/*.astro"],
+    languageOptions: { parserOptions: { parser: tseslint.parser } },
+  },
+  eslintPluginAstro.configs.recommended,
+  eslintPluginAstro.configs["jsx-a11y-strict"],
+
+  comments.recommended,
+  regexp.configs["flat/recommended"],
+  noUnsanitized.configs.recommended,
+
+  {
+    rules: {
+      "@eslint-community/eslint-comments/require-description": "error",
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { allowNumber: true },
+      ],
+      "astro/no-set-html-directive": "error",
+      "no-console": "error",
+      complexity: ["error", 15],
+      "max-depth": ["error", 4],
+      "max-lines": ["error", 800],
+      "max-nested-callbacks": ["error", 3],
+      "max-params": ["error", 4],
     },
   },
-  { rules: { "no-console": "error" } },
+  // Astro reads a component's props from a type named Props, unused or not.
+  {
+    files: ["**/*.astro"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { varsIgnorePattern: "^Props$" },
+      ],
+    },
+  },
   // CLI scripts report their results on stdout and stderr.
   { files: ["scripts/**/*.mjs"], rules: { "no-console": "off" } },
-  { ignores: ["dist/**", ".astro/**", "public/pagefind/**"] },
-];
+  // Plain JS has no types to check. Last, so it also turns off the
+  // type-aware rules configured above.
+  {
+    files: ["**/*.{js,mjs}"],
+    extends: [tseslint.configs.disableTypeChecked],
+  }
+);
