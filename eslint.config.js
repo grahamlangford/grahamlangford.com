@@ -7,7 +7,15 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["dist/**", ".astro/**", "public/pagefind/**"] },
+  // .claude/worktrees holds other agent sessions' checkouts.
+  {
+    ignores: [
+      "dist/**",
+      ".astro/**",
+      "public/pagefind/**",
+      ".claude/worktrees/**",
+    ],
+  },
   {
     linterOptions: {
       reportUnusedDisableDirectives: "error",

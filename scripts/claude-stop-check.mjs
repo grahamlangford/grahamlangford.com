@@ -1,6 +1,5 @@
-// Claude Code Stop hook: run the checks CI runs (astro check, ESLint,
-// Prettier) before an agent's turn ends, so errors surface here instead of
-// a CI run later. Wired up in .claude/settings.json.
+// Claude Code Stop hook (.claude/settings.json): runs CI's astro check,
+// ESLint and Prettier before a turn ends, so errors surface before CI does.
 import { spawn, spawnSync } from "node:child_process";
 import {
   copyFileSync,
@@ -9,7 +8,6 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
@@ -77,10 +75,8 @@ function gitPath(root, name) {
 function workingTree(root) {
   const index = gitPath(root, "index");
   if (!index || !existsSync(index)) return undefined;
-  const scratch = join(
-    tmpdir(),
-    `claude-stop-check-index-${String(process.pid)}`
-  );
+  const scratch = gitPath(root, "claude-stop-check-index");
+  if (!scratch) return undefined;
   copyFileSync(index, scratch);
   const env = { ...process.env, GIT_INDEX_FILE: scratch };
   try {
@@ -114,8 +110,8 @@ function run(command, args, cwd) {
 }
 
 /**
- * Prettier runs alongside astro check; ESLint waits for it, because its
- * type-aware rules read the types astro check generates.
+ * ESLint runs after astro check because its type-aware rules read the types
+ * astro check generates.
  * @param {string} bin
  * @param {string} root
  * @returns {Promise<string>} what failed, or "" when everything passed
@@ -158,11 +154,11 @@ function readOr(file, fallback = "") {
 
 async function main() {
   /** @type {unknown} */
-  let raw = {};
+  let raw;
   try {
     raw = JSON.parse(readFileSync(0, "utf8"));
   } catch {
-    // Fail open: a payload this hook can't read shouldn't block the agent.
+    allowWithNote("Stop check skipped: unreadable hook input.");
   }
   const input = parseInput(raw);
 
@@ -177,23 +173,24 @@ async function main() {
     );
   }
 
-  // Kept in the git directory, so every session on this checkout shares it:
-  // a tree that passed once doesn't need checking again.
+  // State lives in the git directory, private to this checkout. The stamp is
+  // shared by every session: a tree that passed once needs no second check.
   const stamp = gitPath(root, "claude-stop-check-passed");
+  const counter = gitPath(root, `claude-stop-check-blocks-${input.session}`);
+  if (!stamp || !counter) process.exit(0);
+
+  // stop_hook_active is set when a Stop hook forced this continuation, so a
+  // turn that starts fresh starts the count over.
+  const blocks = input.retry ? Number(readOr(counter, "0")) || 0 : 0;
+  rmSync(counter, { force: true });
+
   const tree = workingTree(root);
-  if (stamp && tree && readOr(stamp) === tree) process.exit(0);
+  if (tree && readOr(stamp) === tree) process.exit(0);
 
   const report = await check(bin, root);
-
-  // stop_hook_active marks a retry after this hook blocked, so the count
-  // starts over on each new turn.
-  const counter = join(tmpdir(), `claude-stop-check-${input.session}`);
-  const blocks = input.retry ? Number(readOr(counter, "0")) || 0 : 0;
   const decision = decide({ failed: report !== "", blocks });
-  if (decision !== "block") rmSync(counter, { force: true });
-
   if (decision === "pass") {
-    if (stamp && tree) writeFileSync(stamp, tree);
+    if (tree) writeFileSync(stamp, tree);
     process.exit(0);
   }
   if (decision === "give-up") {
@@ -202,7 +199,9 @@ async function main() {
     );
   }
   writeFileSync(counter, String(blocks + 1));
-  console.error(`Fix these before ending the turn.\n\n${report}`);
+  console.error(
+    `Fix these before ending the turn. An error in a file you didn't edit may predate this session: if so, report it rather than changing unrelated code.\n\n${report}`
+  );
   process.exit(2);
 }
 
