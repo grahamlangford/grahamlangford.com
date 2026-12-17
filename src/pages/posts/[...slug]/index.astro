@@ -221,14 +221,15 @@ const ogImage = ogImageUrl
       document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
     );
     for (const heading of headings) {
-      // The link sits beside the heading, not inside it, so it stays out of
-      // the heading's accessible name. The wrapper takes over its margins.
+      if (heading.classList.contains("sr-only") || !heading.id) continue;
+      // Beside the heading, not inside, so the link stays out of its accessible name.
       const style = getComputedStyle(heading);
       const wrapper = document.createElement("div");
       wrapper.className = "heading-wrapper group flex items-baseline";
       wrapper.style.marginTop = style.marginTop;
       wrapper.style.marginBottom = style.marginBottom;
       heading.style.margin = "0";
+      heading.style.minWidth = "0";
 
       const link = document.createElement("a");
       link.className =
