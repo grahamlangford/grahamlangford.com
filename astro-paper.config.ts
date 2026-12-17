@@ -30,6 +30,10 @@ export default defineAstroPaperConfig({
   },
   socials: [
     { name: "github", url: "https://github.com/grahamlangford" },
+    {
+      name: "linkedin",
+      url: "https://www.linkedin.com/in/graham-langford/",
+    },
   ],
   shareLinks: [
     { name: "linkedin", url: "https://www.linkedin.com/sharing/share-offsite/?url=" },
