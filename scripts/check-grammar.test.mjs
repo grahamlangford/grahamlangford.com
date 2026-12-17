@@ -23,7 +23,7 @@ const MDX = [
   '<Image src={a} alt="b" />',
   "",
   "{/* grammar-ignore-next */}",
-  "This are skipped.",
+  "Go to to the shop.",
   "",
   "## A heading 🧑‍💻 with {x} after",
 ].join("\n");
@@ -58,7 +58,7 @@ test("lints prose blocks, with MDX syntax blanked in place", () => {
 
 test("honours the ignore comment in plain Markdown", () => {
   const md =
-    "One.\n\n<!-- grammar-ignore-next -->\nThis are skipped.\n\nTwo.\n";
+    "One.\n\n<!-- grammar-ignore-next -->\nGo to to the shop.\n\nTwo.\n";
   assert.deepEqual(
     proseBlocks(md, false).map(({ source }) => source),
     ["One.", "Two."]
@@ -78,5 +78,40 @@ test("blanked MDX causes no lints, and real errors beside it still count", async
   assert.deepEqual(
     lints.map(lint => [lint.offset, lint.text]),
     [[text.indexOf("to to"), "to to"]]
+  );
+});
+
+test("leaves the Oxford comma out, and keeps errors touching blanked MDX", async () => {
+  const linter = await makeLinter();
+  const list = "We packed apples, oranges and pears.\n";
+  assert.deepEqual(await lintText(linter, list, false), []);
+  const abutting = "Intro.\n\nPlease save to to{n} now.\n";
+  assert.deepEqual(
+    (await lintText(linter, abutting, true)).map(lint => lint.text),
+    ["to to"]
+  );
+});
+
+test("reads front matter with CRLF line endings", () => {
+  const crlf = MDX.replace(/\n/g, "\r\n");
+  assert.equal(proseBlocks(crlf, true).length, proseBlocks(MDX, true).length);
+});
+
+test("an ignore comment must be alone on its line", () => {
+  const md =
+    "Intro.\n\n```md\n<!-- grammar-ignore-next -->\nsample\n```\n\nStill checked.\n";
+  assert.deepEqual(
+    proseBlocks(md, false).map(({ source }) => source),
+    ["Intro.", "Still checked."]
+  );
+});
+
+test("a directive shown in a code fence skips nothing", async () => {
+  const md =
+    "Use:\n\n```md\n<!-- grammar-ignore-next -->\n```\n\nGo to to the shop.\n";
+  const lints = await lintText(await makeLinter(), md, false);
+  assert.deepEqual(
+    lints.map(lint => lint.text),
+    ["to to"]
   );
 });

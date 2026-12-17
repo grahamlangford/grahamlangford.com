@@ -12,7 +12,7 @@ const CONTENT = "src/content";
 // Node types linted as one unit; any other node is descended into.
 const PROSE = new Set(["paragraph", "heading"]);
 // MDX syntax inside a prose block, blanked before linting.
-const SYNTAX = new Set(["mdxTextExpression", "mdxjsEsm", "mdxFlowExpression"]);
+const SYNTAX = new Set(["mdxTextExpression"]);
 const IGNORE_NEXT =
   /^\s*(?:\/\*|<!--)\s*grammar-ignore-next\s*(?:\*\/|-->)\s*$/;
 
@@ -59,7 +59,12 @@ export function proseBlocks(text, mdx) {
         skipNext = false;
         continue;
       }
-      if (typeof child.value === "string" && IGNORE_NEXT.test(child.value)) {
+      if (
+        // A comment, not code: a fence may show the directive as an example.
+        (child.type === "html" || child.type === "mdxFlowExpression") &&
+        typeof child.value === "string" &&
+        IGNORE_NEXT.test(child.value)
+      ) {
         skipNext = true;
       } else if (PROSE.has(child.type)) {
         blocks.push(blockOf(body, child));
