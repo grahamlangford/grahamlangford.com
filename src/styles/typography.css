@@ -5,15 +5,13 @@
   .app-prose {
     @apply prose;
 
-    /* Point the typography plugin's palette at the theme tokens, so elements
-       this file doesn't style (dt, kbd, list counters) follow light and dark mode. */
+    /* Theme the plugin's palette, so elements only it styles (dt, kbd) follow
+       light and dark mode. */
     --tw-prose-body: var(--foreground);
     --tw-prose-headings: var(--foreground);
     --tw-prose-lead: var(--foreground);
     --tw-prose-links: var(--accent);
     --tw-prose-bold: var(--foreground);
-    --tw-prose-counters: var(--muted-foreground);
-    --tw-prose-bullets: var(--accent);
     --tw-prose-hr: var(--border);
     --tw-prose-quotes: var(--muted-foreground);
     --tw-prose-quote-borders: var(--accent);

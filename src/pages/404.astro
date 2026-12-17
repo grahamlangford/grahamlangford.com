@@ -25,11 +25,15 @@ const t = useTranslations(locale);
             ~/ ${" "}
           </span>
           {"cd "}
-          <span data-missing-path>this page</span>
+          <span data-missing-path dir="ltr">
+            this page
+          </span>
         </p>
         <p class="text-muted-foreground">
           {"cd: "}
-          <span data-missing-path>this page</span>
+          <span data-missing-path dir="ltr">
+            this page
+          </span>
           {": No such file or directory"}
         </p>
         <p class="mt-2">
@@ -65,8 +69,8 @@ const t = useTranslations(locale);
     } catch {
       // A malformed escape: show the path as typed.
     }
-    // Bidi marks stripped and length capped, so a crafted link can't reorder
-    // or flood this line.
+    // Bidi marks stripped and length capped, so a crafted link can't override
+    // direction or flood this line.
     const chars = Array.from(
       path.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
     );
