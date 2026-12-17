@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatViolations, pagesFromSitemap } from "./check-a11y.mjs";
+import {
+  formatViolations,
+  pagesFromSitemap,
+  unbuiltPosts,
+} from "./check-a11y.mjs";
 
 /** @typedef {import("./check-a11y.mjs").Violation} Violation */
 
@@ -32,4 +36,26 @@ test("reports one line per affected element", () => {
       "/ [dark]: image-alt (critical) at footer img: Images must have alternative text",
     ]
   );
+});
+
+test("says (unknown) when axe gives no impact", () => {
+  const violation = {
+    id: "x",
+    impact: null,
+    help: "h",
+    nodes: [{ target: ["p"] }],
+  };
+  assert.deepEqual(
+    formatViolations(
+      "/",
+      /** @type {Violation[]} */ (/** @type {unknown} */ ([violation]))
+    ),
+    ["/: x (unknown) at p: h"]
+  );
+});
+
+test("finds posts that have no built page", () => {
+  const paths = ["/", "/posts/a/", "/posts/b-c/"];
+  assert.deepEqual(unbuiltPosts(["a.md", "b-c.mdx"], paths), []);
+  assert.deepEqual(unbuiltPosts(["a.md", "draft.mdx"], paths), ["draft"]);
 });

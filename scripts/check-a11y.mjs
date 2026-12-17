@@ -1,11 +1,11 @@
 // Runs axe on the built site in Chrome, in both themes, after the page's
 // scripts have run, so it sees contrast and the UI they add.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { preview } from "astro";
 import { chromium } from "playwright-core";
 
-// The site targets WCAG AAA contrast; wcag2aaa adds axe's enhanced contrast rule.
+// wcag2aaa adds axe's three AAA rules: enhanced contrast, link purpose, meta refresh.
 const TAGS = [
   "wcag2a",
   "wcag2aa",
@@ -27,6 +27,18 @@ export function pagesFromSitemap(xml) {
     ([, loc = ""]) => new URL(loc).pathname
   );
   return [...paths, "/this-page-does-not-exist/"];
+}
+
+/**
+ * Posts with no page in the sitemap. With INCLUDE_UNPUBLISHED every post is
+ * built, so a missing one means the switch stopped working.
+ * @param {string[]} postFiles file names in src/content/posts
+ * @param {string[]} paths
+ */
+export function unbuiltPosts(postFiles, paths) {
+  return postFiles
+    .map(file => file.replace(/\.mdx?$/, ""))
+    .filter(slug => !paths.includes(`/posts/${slug}/`));
 }
 
 /**
@@ -55,15 +67,19 @@ async function audit(page, label) {
 }
 
 /**
- * Every page in one theme. The lightbox and mobile menu are shared UI, so
- * each is audited open once per theme, on the first page that has it.
+ * The lightbox and mobile menu are shared UI, so each is audited open once
+ * per theme, on the first page that has it.
  * @param {import("playwright-core").Browser} browser
  * @param {string} origin
  * @param {string[]} paths
  * @param {"light" | "dark"} theme
  */
 async function checkTheme(browser, origin, paths, theme) {
-  const context = await browser.newContext({ colorScheme: theme });
+  // Reduced motion, so the lightbox is audited fully shown, not mid-fade.
+  const context = await browser.newContext({
+    colorScheme: theme,
+    reducedMotion: "reduce",
+  });
   const page = await context.newPage();
   const problems = [];
   let lightboxChecked = false;
@@ -72,12 +88,20 @@ async function checkTheme(browser, origin, paths, theme) {
   for (const path of paths) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${origin}${path}`, { waitUntil: "load" });
+    if (path === "/search/") {
+      // Pagefind's UI is built after load, when the browser is idle.
+      await page.locator(".pagefind-ui__search-input").waitFor();
+    }
     problems.push(...(await audit(page, `${path} [${theme}]`)));
 
-    const image = page.locator("#article img").first();
+    // Only images the lightbox opens: visible, and not inside a link.
+    const image = page
+      .locator("#article img:not(a img)")
+      .filter({ visible: true })
+      .first();
     if (!lightboxChecked && (await image.count()) > 0) {
       await image.click();
-      await page.locator('[role="dialog"]').waitFor();
+      await page.locator('[role="dialog"].opacity-100').waitFor();
       problems.push(...(await audit(page, `${path} [${theme}, lightbox]`)));
       lightboxChecked = true;
     }
@@ -96,6 +120,16 @@ async function checkTheme(browser, origin, paths, theme) {
 
 async function main() {
   const paths = pagesFromSitemap(readFileSync("dist/sitemap-0.xml", "utf8"));
+  if (process.env["INCLUDE_UNPUBLISHED"] === "true") {
+    const posts = readdirSync("src/content/posts").filter(file =>
+      /\.mdx?$/.test(file)
+    );
+    const missing = unbuiltPosts(posts, paths);
+    if (missing.length > 0) {
+      console.error(`Posts not built, so not checked: ${missing.join(", ")}`);
+      process.exit(1);
+    }
+  }
   const server = await preview({ logLevel: "error", server: { port: 0 } });
   const origin = `http://localhost:${String(server.port)}`;
   // The Chrome already installed (GitHub's runners ship it), not a download.
