@@ -56,7 +56,7 @@
     }
 
     figcaption {
-      @apply opacity-75;
+      @apply text-muted-foreground;
     }
 
     table {
@@ -102,7 +102,7 @@
     }
 
     blockquote {
-      @apply border-s-accent/80 text-muted-foreground wrap-break-word;
+      @apply border-s-accent/80 [&_p]:text-muted-foreground wrap-break-word;
     }
 
     details:not(.callout) {
