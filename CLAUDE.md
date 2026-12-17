@@ -8,7 +8,8 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 ## Commands
 
 - `pnpm dev`: local dev server
-- `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
+- `pnpm build`: `astro check`, build, Pagefind index, then `dist/_headers` (security headers, and a
+  CSP that allows each inline script by its hash). Must pass before any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
@@ -17,6 +18,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   lightbox once a post has an image it opens.
   Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
   set it as a Cloudflare build variable: Workers Builds applies those to production as well.
+- `pnpm check:csp`: after a build, opens every page in Chrome under the CSP from `dist/_headers`,
+  searches, toggles the theme and menu and navigates client-side, and fails on anything blocked.
+  Inline scripts are hashed at build time, so they need no CSP edit; a new outside origin (a font,
+  an embed, analytics) does, in `scripts/write-headers.mjs`.
 - `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
   Needs codespell at the version `.github/codespell/requirements.txt` pins (`uv tool install`).
   Accepted spellings go in `.codespellrc`.
@@ -29,7 +34,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
 (`test`), Build (`build`, then `check:links` and `wrangler deploy --dry-run`) and Accessibility (a
-build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
+build that includes unpublished posts, then `check:a11y` and `check:csp`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
 ## Guardrails

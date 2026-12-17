@@ -31,3 +31,5 @@ jobs:
         run: pnpm run check:a11y
         env:
           INCLUDE_UNPUBLISHED: "true"
+      - name: Check nothing is blocked by the Content-Security-Policy
+        run: pnpm run check:csp
