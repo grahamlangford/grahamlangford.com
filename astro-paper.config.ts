@@ -29,10 +29,15 @@ export default defineAstroPaperConfig({
     toc: true,
   },
   socials: [
-    { name: "github", url: "https://github.com/grahamlangford" },
+    {
+      name: "github",
+      url: "https://github.com/grahamlangford",
+      linkTitle: "Graham Langford on GitHub",
+    },
     {
       name: "linkedin",
       url: "https://www.linkedin.com/in/graham-langford/",
+      linkTitle: "Graham Langford on LinkedIn",
     },
   ],
   shareLinks: [

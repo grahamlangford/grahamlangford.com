@@ -50,7 +50,7 @@
   cursor: pointer;
 }
 
-/* The plugin hard-codes its fold chevron, so draw the pixelarticons one instead. */
+/* The plugin hard-codes its fold chevron, so draw pixelarticons' chevron-down instead. */
 .callout-fold-icon svg {
   display: none;
 }

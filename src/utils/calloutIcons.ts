@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 const icon = (name: string) =>
-  readFileSync(resolve("src/assets/icons/callouts", `${name}.svg`), "utf8");
+  readFileSync(
+    new URL(`../assets/icons/callouts/${name}.svg`, import.meta.url),
+    "utf8"
+  );
 
 const types: Record<string, string[]> = {
   note: ["note"],

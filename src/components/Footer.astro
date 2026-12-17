@@ -20,8 +20,7 @@ const currentYear = new Date().getFullYear();
   {...attrs}
 >
   <div class="border-border flex flex-col items-center justify-between border-t py-6 sm:flex-row-reverse sm:py-4">
-    <div class="flex items-center gap-1">
-      <Socials />
+    <Socials>
       <LinkButton
         href={getAssetPath("rss.xml")}
         class="p-2 sm:p-1"
@@ -30,7 +29,7 @@ const currentYear = new Date().getFullYear();
         <IconRss class="inline-block size-6" />
         <span class="sr-only">RSS feed</span>
       </LinkButton>
-    </div>
+    </Socials>
     <p class="text-muted-foreground my-2 font-mono text-sm whitespace-nowrap">
       &#169; {currentYear} {config.site.author}
     </p>
