@@ -9,11 +9,15 @@ on:
   pull_request:
   workflow_call:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Code standards & build
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
 
     steps:
       - name: "☁️ Checkout repository"
@@ -37,5 +41,16 @@ jobs:
       - name: "📝 Checking code format"
         run: pnpm run format:check
 
-      - name: "🚀 Build the project"
+      - name: "🚀 Type check and build"
         run: pnpm run build
+
+      - name: "🧪 Test scripts"
+        run: pnpm test
+
+      - name: "🔗 Check internal links"
+        run: pnpm run check:links
+
+      - name: "☁️ Validate Cloudflare config"
+        run: pnpm wrangler deploy --dry-run
+        env:
+          WRANGLER_SEND_METRICS: "false"
