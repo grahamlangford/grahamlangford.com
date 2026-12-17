@@ -1,0 +1,32 @@
+name: Accessibility
+
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  axe:
+    name: axe on built pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Drafts too, so a post is checked before it publishes.
+      - name: Build, drafts included
+        run: pnpm astro build
+        env:
+          INCLUDE_DRAFTS: "true"
+      - name: Check accessibility in light and dark themes
+        run: pnpm run check:a11y
