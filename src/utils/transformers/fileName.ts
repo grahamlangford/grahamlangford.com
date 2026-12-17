@@ -1,3 +1,7 @@
+import type { ShikiConfig } from "astro";
+
+type ShikiTransformer = NonNullable<ShikiConfig["transformers"]>[number];
+
 /**
  * CustomShiki transformer that adds file name labels to code blocks.
  *
@@ -5,28 +9,30 @@
  * and creates a styled label showing the filename. It supports two different
  * styling options and can optionally hide the green dot indicator.
  *
- * @param {Object} options - Configuration options for the transformer
- * @param {string} [options.style="v2"] - The styling variant to use
+ * @param options - Configuration options for the transformer
+ * @param options.style - The styling variant to use
  *   - `"v1"`: Tab-style with rounded top corners, positioned at top-left
  *   - `"v2"`: Badge-style with border, positioned at top-left with offset
- * @param {boolean} [options.hideDot=false] - Whether to hide the green dot indicator
+ * @param options.hideDot - Whether to hide the green dot indicator
  */
 export const transformerFileName = ({
   style = "v2",
   hideDot = false,
-} = {}) => ({
+}: { style?: "v1" | "v2"; hideDot?: boolean } = {}): ShikiTransformer => ({
   pre(node) {
     // The post page's copy button reads this offset. Keep it negative for
     // both styles, so the button sits on the border instead of over code.
     const fileNameOffset = "-0.75rem";
+    const { style: inlineStyle } = node.properties;
     node.properties.style =
-      (node.properties.style || "") + `--file-name-offset: ${fileNameOffset};`;
+      (typeof inlineStyle === "string" ? inlineStyle : "") +
+      `--file-name-offset: ${fileNameOffset};`;
 
     const raw = this.options.meta?.__raw?.split(" ");
 
     if (!raw) return;
 
-    const metaMap = new Map();
+    const metaMap = new Map<string, string>();
 
     for (const item of raw) {
       const [key, value] = item.split("=");

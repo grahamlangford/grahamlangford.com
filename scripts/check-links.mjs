@@ -5,19 +5,24 @@ import { join, relative } from "node:path";
 const SOCIAL_IMAGE_META = /\s(?:property|name)="(?:og|twitter):image"/;
 
 // Apex and www serve the same site, so compare hosts without the prefix.
+/** @param {string} host */
 const bareHost = host => host.replace(/^www\./, "");
 
 // Serialized text escapes "<", so matching whole tags skips HTML shown in code samples.
+/**
+ * @param {string} html
+ * @returns {Generator<string>}
+ */
 export function* urlsIn(html) {
   for (const [tag] of html.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
-    for (const [, name, value] of tag.matchAll(
+    for (const [, name = "", value = ""] of tag.matchAll(
       /\s(href|src|srcset|poster|content)="([^"]*)"/gi
     )) {
       const attr = name.toLowerCase();
       if (attr === "content" && !SOCIAL_IMAGE_META.test(tag)) continue;
       if (attr === "srcset") {
         for (const candidate of value.split(",")) {
-          yield candidate.trim().split(/\s+/)[0];
+          yield candidate.trim().split(/\s+/)[0] ?? "";
         }
       } else {
         yield value;
@@ -26,6 +31,7 @@ export function* urlsIn(html) {
   }
 }
 
+/** @param {string} dist */
 export function checkLinks(dist) {
   // Keys use "/" even on Windows, so resolves() can match URL paths.
   const files = new Set(
@@ -40,10 +46,14 @@ export function checkLinks(dist) {
   const canonical = readFileSync(join(dist, "index.html"), "utf8").match(
     /<link rel="canonical" href="([^"]+)"/
   );
-  if (!canonical) throw new Error(`${dist}/index.html has no canonical link`);
-  const siteHost = bareHost(new URL(canonical[1]).hostname);
+  const canonicalHref = canonical?.[1];
+  if (canonicalHref === undefined) {
+    throw new Error(`${dist}/index.html has no canonical link`);
+  }
+  const siteHost = bareHost(new URL(canonicalHref).hostname);
 
   // Cloudflare serves "/about" and "/about/" from either about.html or about/index.html.
+  /** @param {string} urlPath */
   function resolves(urlPath) {
     const bare = urlPath.slice(1).replace(/\/$/, "");
     const index = bare === "" ? "index.html" : `${bare}/index.html`;
@@ -52,6 +62,7 @@ export function checkLinks(dist) {
     );
   }
 
+  /** @type {string[]} */
   const broken = [];
   let checked = 0;
   for (const file of files) {

@@ -5,9 +5,16 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { checkLinks, urlsIn } from "./check-links.mjs";
 
+/** @type {string[]} */
 const roots = [];
-after(() => roots.forEach(root => rmSync(root, { recursive: true })));
+after(() => {
+  for (const root of roots) rmSync(root, { recursive: true });
+});
 
+/**
+ * @param {string} host
+ * @param {Record<string, string>} pages
+ */
 function site(host, pages) {
   const dist = mkdtempSync(join(tmpdir(), "check-links-"));
   roots.push(dist);
@@ -24,6 +31,7 @@ function site(host, pages) {
   return dist;
 }
 
+/** @param {{ broken: string[] }} result */
 const brokenValues = result => result.broken.map(line => line.split(": ")[1]);
 
 test("resolves pages, files, relative links and encoded paths", () => {
