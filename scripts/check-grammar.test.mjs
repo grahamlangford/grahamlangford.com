@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { position, proseBlocks } from "./check-grammar.mjs";
+import {
+  lintText,
+  makeLinter,
+  position,
+  proseBlocks,
+} from "./check-grammar.mjs";
 
 const MDX = [
   "---",
@@ -9,9 +14,11 @@ const MDX = [
   "",
   'import { Image } from "astro:assets";',
   "",
-  "Real prose with {1 + 1} and <Kbd>Ctrl</Kbd>.",
+  "Real prose with {1 + 1} and <Kbd>Enter</Kbd>.",
   "",
   "<Aside>Text inside JSX.</Aside>",
+  "",
+  "<Kbd>{key}</Kbd> then <Br /> press Enter.",
   "",
   '<Image src={a} alt="b" />',
   "",
@@ -26,15 +33,25 @@ test("lints prose blocks, with MDX syntax blanked in place", () => {
   assert.deepEqual(
     blocks.map(({ source }) => source.replace(/ +/g, " ").trim()),
     [
-      "Real prose with and Ctrl .",
+      "Real prose with and Enter .",
       "Text inside JSX.",
+      "then press Enter.",
       "## A heading 🧑‍💻 with after",
     ]
   );
   for (const { offset, source } of blocks) {
+    // Blanking only turns characters into spaces, so every other character
+    // must sit at the same place in the file.
     const original = MDX.slice(offset, offset + source.length);
-    assert.equal(source.length, original.length, "offsets still match");
-    // Indented text is a code block to Harper, so it would go unchecked.
+    for (let i = 0; i < source.length; i++) {
+      if (source.charAt(i) !== " ") {
+        assert.equal(
+          source.charAt(i),
+          original.charAt(i),
+          `offset ${String(offset)}`
+        );
+      }
+    }
     assert.doesNotMatch(source, /^\s/, "no leading blanks");
   }
 });
@@ -51,4 +68,15 @@ test("honours the ignore comment in plain Markdown", () => {
 test("finds 1-based line and column", () => {
   assert.deepEqual(position("ab\ncd", 0), { line: 1, column: 1 });
   assert.deepEqual(position("ab\ncd", 4), { line: 2, column: 2 });
+});
+
+test("blanked MDX causes no lints, and real errors beside it still count", async () => {
+  const linter = await makeLinter();
+  assert.deepEqual(await lintText(linter, MDX, true), []);
+  const text = "Intro.\n\n<Kbd>Enter</Kbd> to to save {n} files.\n";
+  const lints = await lintText(linter, text, true);
+  assert.deepEqual(
+    lints.map(lint => [lint.offset, lint.text]),
+    [[text.indexOf("to to"), "to to"]]
+  );
 });

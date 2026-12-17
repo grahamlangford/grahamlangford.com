@@ -9,8 +9,8 @@ import { mdxFromMarkdown } from "mdast-util-mdx";
 import { mdxjs } from "micromark-extension-mdxjs";
 
 const CONTENT = "src/content";
-// Each prose block is linted on its own; these hold no prose of their own.
-const PROSE = new Set(["paragraph", "heading", "tableCell"]);
+// Node types linted as one unit; any other node is descended into.
+const PROSE = new Set(["paragraph", "heading"]);
 // MDX syntax inside a prose block, blanked before linting.
 const SYNTAX = new Set(["mdxTextExpression", "mdxjsEsm", "mdxFlowExpression"]);
 const IGNORE_NEXT =
@@ -33,11 +33,11 @@ const endOf = node => node.position?.end.offset ?? 0;
  * comment is skipped.
  * @param {string} text
  * @param {boolean} mdx
- * @returns {{ offset: number, source: string }[]}
+ * @returns {{ offset: number, source: string, blanks: [number, number][] }[]}
  */
 export function proseBlocks(text, mdx) {
   // Front matter is YAML, which an MDX parse would misread; blank it.
-  const body = text.replace(/^---\n[\s\S]*?\n---\n/, block =>
+  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, block =>
     block.replace(/[^\n]/g, " ")
   );
   const tree = /** @type {Node} */ (
@@ -49,7 +49,7 @@ export function proseBlocks(text, mdx) {
       : fromMarkdown(body)
   );
 
-  /** @type {{ offset: number, source: string }[]} */
+  /** @type {ReturnType<typeof blockOf>[]} */
   const blocks = [];
   /** @param {Node} node */
   const visit = node => {
@@ -79,9 +79,12 @@ export function proseBlocks(text, mdx) {
 function blockOf(body, node) {
   const offset = startOf(node);
   let source = body.slice(offset, endOf(node));
+  /** @type {[number, number][]} */
+  const blanks = [];
   /** @param {number} from @param {number} to */
   const blank = (from, to) => {
     const [a, b] = [from - offset, to - offset];
+    blanks.push([a, b]);
     const gap = source.slice(a, b).replace(/[^\n]/g, " ");
     source = source.slice(0, a) + gap + source.slice(b);
   };
@@ -91,7 +94,6 @@ function blockOf(body, node) {
       if (SYNTAX.has(child.type)) {
         blank(startOf(child), endOf(child));
       } else if (child.type === "mdxJsxTextElement") {
-        // Keep the element's text; blank its opening and closing tags.
         const kids = child.children ?? [];
         const first = kids[0];
         const last = kids.at(-1);
@@ -110,7 +112,13 @@ function blockOf(body, node) {
   strip(node);
   // Leading blanks from a stripped tag would read as an indented code block.
   const lead = source.length - source.trimStart().length;
-  return { offset: offset + lead, source: source.slice(lead) };
+  return {
+    offset: offset + lead,
+    source: source.slice(lead),
+    blanks: blanks.map(
+      ([a, b]) => /** @type {[number, number]} */ ([a - lead, b - lead])
+    ),
+  };
 }
 
 /**
@@ -131,27 +139,52 @@ function contentFiles(dir) {
     .sort();
 }
 
-async function main() {
+/** Harper, with the rules this site turns off. */
+export async function makeLinter() {
   const linter = new LocalLinter({ binary });
   await linter.setLintConfig({
     ...(await linter.getLintConfig()),
-    SpellCheck: false, // codespell checks spelling
+    SpellCheck: false,
     OxfordComma: false, // house style leaves it out
   });
+  return linter;
+}
 
+/**
+ * Harper's lints for one file, as file offsets. A lint touching blanked MDX
+ * is dropped: the blanks themselves read as runs of extra spaces.
+ * @param {LocalLinter} linter
+ * @param {string} text
+ * @param {boolean} mdx
+ */
+export async function lintText(linter, text, mdx) {
+  const found = [];
+  for (const { offset, source, blanks } of proseBlocks(text, mdx)) {
+    for (const lint of await linter.lint(source)) {
+      const { start, end } = lint.span();
+      if (blanks.some(([a, b]) => start < b && a < end)) continue;
+      found.push({
+        offset: offset + start,
+        text: source.slice(start, end),
+        kind: lint.lint_kind(),
+        message: lint.message(),
+      });
+    }
+  }
+  return found;
+}
+
+async function main() {
+  const linter = await makeLinter();
   const problems = [];
   const files = contentFiles(CONTENT);
   for (const file of files) {
     const text = readFileSync(file, "utf8");
-    for (const { offset, source } of proseBlocks(text, file.endsWith(".mdx"))) {
-      for (const lint of await linter.lint(source)) {
-        const { start, end } = lint.span();
-        const { line, column } = position(text, offset + start);
-        const found = JSON.stringify(source.slice(start, end));
-        problems.push(
-          `${file}:${String(line)}:${String(column)} ${lint.lint_kind()} ${found}: ${lint.message()}`
-        );
-      }
+    for (const lint of await lintText(linter, text, file.endsWith(".mdx"))) {
+      const { line, column } = position(text, lint.offset);
+      problems.push(
+        `${file}:${String(line)}:${String(column)} ${lint.kind} ${JSON.stringify(lint.text)}: ${lint.message}`
+      );
     }
   }
 

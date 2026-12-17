@@ -65,7 +65,9 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/codespell"
           "$RUNNER_TEMP/codespell/bin/pip" install --require-hashes --no-deps -r .github/codespell/requirements.txt
-      - run: '"$RUNNER_TEMP/codespell/bin/codespell"'
+      # Same files as pnpm run check:spelling: what git tracks.
+      - shell: bash
+        run: git ls-files -z | xargs -0 "$RUNNER_TEMP/codespell/bin/codespell"
 
   harper:
     name: Harper
