@@ -51,9 +51,10 @@
   cursor: pointer;
 }
 
-/* The plugin's fold chevron, thinned to Phosphor Light's stroke weight. */
+/* The plugin's fold chevron is the only cue for open or closed, so it keeps a
+   stroke of about 1px at this size rather than matching Phosphor Light. */
 .callout-fold-icon svg {
-  stroke-width: 1.125;
+  stroke-width: 1.5;
   transform: rotate(-90deg);
 }
 
