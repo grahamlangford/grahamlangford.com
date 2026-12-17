@@ -38,6 +38,7 @@ const t = useTranslations(locale);
       transition:persist
       data-backurl={backUrl}
       data-bundle-path={pagefindBundlePath}
+      data-input-label={t.a11y.searchLabel}
     ></div>
   </Main>
 
@@ -96,8 +97,14 @@ const t = useTranslations(locale);
         search.triggerSearch(query);
       }
 
-      // Reset search param if search input is cleared
       const searchInput = document.querySelector(".pagefind-ui__search-input");
+      // Pagefind labels its input only with a title attribute.
+      searchInput?.setAttribute(
+        "aria-label",
+        pageFindSearch.dataset.inputLabel ?? ""
+      );
+
+      // Reset search param if search input is cleared
       const clearButton = document.querySelector(".pagefind-ui__search-clear");
       searchInput?.addEventListener("input", resetSearchParam);
       clearButton?.addEventListener("click", resetSearchParam);
