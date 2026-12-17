@@ -17,6 +17,11 @@
       @apply italic;
     }
 
+    /* Matches the typography plugin's h2 + * rule for wrapped headings. */
+    .heading-wrapper + * {
+      @apply mt-0;
+    }
+
     p,
     strong,
     ol,
