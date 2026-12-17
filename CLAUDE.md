@@ -13,7 +13,8 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/`.
 - `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose and meta-refresh rules) on every page in the
-  sitemap and the 404, in light and dark themes, with a post's lightbox and the mobile menu open.
+  sitemap and the 404, in light and dark themes, with the mobile menu open, and a post's
+  lightbox once a post has an image it opens.
   Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
   set it as a Cloudflare build variable: Workers Builds applies those to production as well.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.

@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import {
   formatViolations,
   pagesFromSitemap,
+  POSTS_GLOB,
   builtPosts,
+  coverageError,
 } from "./check-a11y.mjs";
 
 /** @typedef {import("./check-a11y.mjs").Violation} Violation */
@@ -80,14 +88,24 @@ test("fails before opening a browser when a post wasn't built", () => {
   writeFileSync(join(root, "src/content/posts/_template.md"), "");
   writeFileSync(join(root, "src/content/posts/2027/draft.mdx"), "");
   const script = join(import.meta.dirname, "check-a11y.mjs");
-  const run = (/** @type {string} */ flag) =>
-    spawnSync("node", [script], {
-      cwd: root,
-      encoding: "utf8",
-      env: { ...process.env, INCLUDE_UNPUBLISHED: flag },
-      timeout: 20_000,
-    });
-  const result = run("true");
+  const result = spawnSync("node", [script], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, INCLUDE_UNPUBLISHED: "true" },
+    timeout: 20_000,
+  });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^2 posts, 1 built/m);
+});
+
+test("flags missing posts only when unpublished ones should be built", () => {
+  assert.match(coverageError("true", 2, 1) ?? "", /^2 posts, 1 built/);
+  assert.equal(coverageError("true", 2, 2), null);
+  assert.equal(coverageError(undefined, 2, 1), null);
+  assert.equal(coverageError("false", 2, 1), null);
+});
+
+test("counts posts with the content loader's glob", () => {
+  const config = readFileSync("src/content.config.ts", "utf8");
+  assert.ok(config.includes(`pattern: "${POSTS_GLOB}"`));
 });

@@ -14,6 +14,8 @@ const TAGS = [
   "wcag22aa",
   "wcag2aaa",
 ];
+// Must match the posts loader's glob in src/content.config.ts.
+export const POSTS_GLOB = "**/[^_]*.{md,mdx}";
 const THEMES = /** @type {const} */ (["light", "dark"]);
 
 /** @typedef {Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"][number]} Violation */
@@ -27,6 +29,18 @@ export function pagesFromSitemap(xml) {
     ([, loc = ""]) => new URL(loc).pathname
   );
   return [...paths, "/this-page-does-not-exist/"];
+}
+
+/**
+ * Why the run can't vouch for unpublished posts, or null if it can. Only
+ * checked with INCLUDE_UNPUBLISHED, when every post should have been built.
+ * @param {string | undefined} flag INCLUDE_UNPUBLISHED
+ * @param {number} posts
+ * @param {number} built
+ */
+export function coverageError(flag, posts, built) {
+  if (flag !== "true" || built >= posts) return null;
+  return `${String(posts)} posts, ${String(built)} built: unpublished posts weren't checked.`;
 }
 
 /**
@@ -118,16 +132,15 @@ async function checkTheme(browser, origin, paths, theme) {
 
 async function main() {
   const paths = pagesFromSitemap(readFileSync("dist/sitemap-0.xml", "utf8"));
-  if (process.env["INCLUDE_UNPUBLISHED"] === "true") {
-    // The content loader's own pattern, so drafts must all have been built.
-    const posts = globSync("**/[^_]*.{md,mdx}", { cwd: "src/content/posts" });
-    const built = builtPosts(paths);
-    if (built < posts.length) {
-      console.error(
-        `${String(posts.length)} posts, ${String(built)} built: unpublished posts weren't checked.`
-      );
-      process.exit(1);
-    }
+  const posts = globSync(POSTS_GLOB, { cwd: "src/content/posts" });
+  const error = coverageError(
+    process.env["INCLUDE_UNPUBLISHED"],
+    posts.length,
+    builtPosts(paths)
+  );
+  if (error) {
+    console.error(error);
+    process.exit(1);
   }
 
   const server = await preview({ logLevel: "error", server: { port: 0 } });
