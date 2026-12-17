@@ -28,7 +28,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links` and `wrangler deploy --dry-run`) and Accessibility (a
+(`test`), Build (`build`, then `check:links` and `wrangler deploy --dry-run`), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
@@ -53,7 +53,7 @@ reason, or one that no longer suppresses anything, fails lint.
   `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
   `main` ruleset's required checks.
 - **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
-  `astro check`, ESLint and Prettier before a turn ends and sends any errors back to fix. A tree
+  `astro check`, ESLint, and Prettier before a turn ends and sends any errors back to fix. A tree
   that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
   when dependencies aren't installed.
 
@@ -83,11 +83,11 @@ Rules:
 - **Never publish on your own.** New posts start with `draft: true`. Only Graham flips it.
 - **Graham's voice, not yours.** Don't invent experiences, results, or opinions for Graham.
   Leave a `TODO(graham):` note where a claim needs their input.
-- **Use the Oxford comma.** `pnpm check:grammar` flags most missing ones, but not lists of phrases
-  that start with "a".
+- **Use the Oxford comma.** `pnpm check:grammar` misses some lists whose items run to several words
+  ("a software architect and a tech lead"), so check those by eye.
 - **Test every code snippet** (shell, JSON, hook scripts) in a throwaway location before it
   goes in a post, and say which tool version it was tested with.
-- **No secrets or employer internals.** No tokens, internal URLs, customer names or
+- **No secrets or employer internals.** No tokens, internal URLs, customer names, or
   private repo paths. Redact to generic examples.
 - Code blocks: give a language, and a file name where it helps (` ```json file=".claude/settings.json" `).
   Shiki notation comments work: `// [!code highlight]`, `// [!code ++]`, `// [!code --]`.

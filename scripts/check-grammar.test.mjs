@@ -128,7 +128,7 @@ test("a directive shown in a code fence skips nothing", async () => {
   );
 });
 
-test("checks prose inside lists, quotes and block-level JSX", () => {
+test("checks prose inside lists, quotes, and block-level JSX", () => {
   const mdx = "> Quoted.\n\n- Listed.\n\n<Aside>\n  Inside.\n</Aside>\n";
   assert.deepEqual(
     proseBlocks(mdx, true).map(({ source }) => source.trim()),
