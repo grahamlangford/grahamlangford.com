@@ -14,7 +14,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm test`: unit tests for the scripts in `scripts/`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
-CI is four workflows whose jobs run in parallel, each a required check: Workflows (zizmor,
+CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`) and Build (`build`, then
 `check:links` and `wrangler deploy --dry-run`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
