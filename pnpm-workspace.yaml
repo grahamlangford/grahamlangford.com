@@ -4,3 +4,7 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+# Astro 7.5's compiler WASM fallback pulls @emnapi/runtime 2.0 beta, which
+# breaks @astrojs/astro2tsx (astro check). Drop once the Astro tooling agrees.
+overrides:
+  "@emnapi/runtime": "1.11.3"
