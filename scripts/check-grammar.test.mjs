@@ -81,10 +81,18 @@ test("blanked MDX causes no lints, and real errors beside it still count", async
   );
 });
 
-test("follows house style (no Oxford comma, sentence-case headings), and keeps errors that abut blanked MDX", async () => {
+test("follows house style (Oxford comma, sentence-case headings), and keeps errors that abut blanked MDX", async () => {
   const linter = await makeLinter();
-  const list = "We packed apples, oranges and pears.\n";
-  assert.deepEqual(await lintText(linter, list, false), []);
+  assert.deepEqual(
+    await lintText(linter, "We packed apples, oranges, and pears.\n", false),
+    []
+  );
+  const missing = await lintText(
+    linter,
+    "We packed apples, oranges and pears.\n",
+    false
+  );
+  assert.equal(missing.length, 1);
   const heading = "## Why I started it\n";
   assert.deepEqual(await lintText(linter, heading, false), []);
   const abutting = "Intro.\n\nPlease save to to{n} now.\n";
