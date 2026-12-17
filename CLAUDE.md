@@ -12,10 +12,15 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/`.
+- `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
+  Needs codespell: `uv tool install codespell==2.4.3`, the version `.github/codespell` pins.
+  Accepted spellings go in `.codespellrc`.
+- `pnpm check:grammar`: Harper over `src/content` (posts and pages), offline. MDX syntax is
+  skipped. Rules turned off site-wide, with reasons, are in `scripts/check-grammar.mjs`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
 CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
-actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`) and Build (`build`, then
+actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test (`test`) and Build (`build`, then
 `check:links` and `wrangler deploy --dry-run`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 

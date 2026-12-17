@@ -20,6 +20,13 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: pip
+    directory: /.github/codespell
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
