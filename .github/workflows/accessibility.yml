@@ -27,9 +27,7 @@ jobs:
         run: pnpm run build
         env:
           INCLUDE_UNPUBLISHED: "true"
-      - name: Check accessibility in light and dark themes
+      - name: Check accessibility and the CSP in light and dark themes
         run: pnpm run check:a11y
         env:
           INCLUDE_UNPUBLISHED: "true"
-      - name: Check nothing is blocked by the Content-Security-Policy
-        run: pnpm run check:csp

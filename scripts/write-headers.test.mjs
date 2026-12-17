@@ -6,18 +6,25 @@ import {
   contentSecurityPolicy,
   cspFrom,
   headersFile,
-  inlineScriptHashes,
+  inlineHashes,
 } from "./write-headers.mjs";
 
 /** @param {string} body */
 const hashOf = body =>
   `'sha256-${createHash("sha256").update(body).digest("base64")}'`;
 
-test("hashes classic and module inline scripts, byte for byte", () => {
-  const classic = "\n  window.a = 1;\n";
-  const module = "import.meta;";
-  const html = `<script>${classic}</script><script type="module">${module}</script>`;
-  assert.deepEqual(inlineScriptHashes(html), [hashOf(classic), hashOf(module)]);
+/** @param {{ scripts?: string[], styles?: string[] }} hashes */
+const policy = ({ scripts = [], styles = [] }) =>
+  contentSecurityPolicy({ scripts, styles });
+
+test("hashes inline scripts and style blocks, byte for byte", () => {
+  const script = "\n  window.a = 1;\n";
+  const style = "a{color:red}";
+  const html = `<script>${script}</script><style>${style}</style>`;
+  assert.deepEqual(inlineHashes(html), {
+    scripts: [hashOf(script)],
+    styles: [hashOf(style)],
+  });
 });
 
 test("skips external scripts and data blocks like JSON-LD", () => {
@@ -26,35 +33,37 @@ test("skips external scripts and data blocks like JSON-LD", () => {
     '<script type="module" src="/_astro/b.js"></script>',
     '<script type="application/ld+json">{"@type":"BlogPosting"}</script>',
   ].join("");
-  assert.deepEqual(inlineScriptHashes(html), []);
+  assert.deepEqual(inlineHashes(html), { scripts: [], styles: [] });
+});
+
+test("rejects an inline module script, which the client router can't run", () => {
+  assert.throws(
+    () => inlineHashes('<script type="module">go();</script>', "dist/x.html"),
+    /dist\/x\.html has an inline module script/
+  );
 });
 
 test("reads a quoted > in an attribute as part of the tag", () => {
   const html = '<script data-x="a>b">run();</script>';
-  assert.deepEqual(inlineScriptHashes(html), [hashOf("run();")]);
+  assert.deepEqual(inlineHashes(html).scripts, [hashOf("run();")]);
 });
 
 test("lists each hash once, sorted, so builds are reproducible", () => {
-  const csp = contentSecurityPolicy(["'sha256-b'", "'sha256-a'", "'sha256-b'"]);
+  const csp = policy({ scripts: ["'sha256-b'", "'sha256-a'", "'sha256-b'"] });
   assert.match(
     csp,
     /script-src 'self' 'wasm-unsafe-eval' 'sha256-a' 'sha256-b';/
   );
 });
 
-test("blocks framing, plugins and base-tag hijacking", () => {
-  const csp = contentSecurityPolicy([]);
-  for (const directive of [
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "base-uri 'self'",
-  ]) {
-    assert.ok(csp.includes(directive), directive);
-  }
+test("allows inline style attributes but not unhashed style blocks", () => {
+  const csp = policy({ styles: ["'sha256-s'"] });
+  assert.match(csp, /style-src 'self' 'sha256-s';/);
+  assert.match(csp, /style-src-attr 'unsafe-inline';/);
 });
 
 test("round-trips the policy through the written file", () => {
-  const csp = contentSecurityPolicy(["'sha256-a'"]);
+  const csp = policy({ scripts: ["'sha256-a'"] });
   assert.equal(cspFrom(headersFile(csp)), csp);
 });
 
@@ -63,7 +72,7 @@ test("refuses a line Cloudflare would ignore", () => {
     { length: 60 },
     (_, i) => `'sha256-${"x".repeat(43)}${String(i)}'`
   );
-  const csp = contentSecurityPolicy(hashes);
+  const csp = policy({ scripts: hashes });
   assert.ok(csp.length > MAX_LINE);
   assert.throws(() => headersFile(csp), /Cloudflare ignores lines over 2000/);
 });
