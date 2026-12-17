@@ -16,4 +16,5 @@ void test("is zero before the first anniversary", () => {
 
 void test("rejects a value that is not YYYY-MM", () => {
   assert.throws(() => yearsSince("March 2014"), /Expected YYYY-MM/);
+  assert.throws(() => yearsSince("2014-03-15"), /Expected YYYY-MM/);
 });
