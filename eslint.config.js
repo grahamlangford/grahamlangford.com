@@ -53,7 +53,7 @@ export default defineConfig(
       ],
       "astro/no-set-html-directive": "error",
       "no-console": "error",
-      // node:test awaits the promises its test functions return.
+      // node:test tracks top-level test()/describe() calls, so their promises need no await.
       "@typescript-eslint/no-floating-promises": [
         "error",
         {
