@@ -13,10 +13,12 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/`.
 - `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
-  Needs codespell: `uv tool install codespell==2.4.3`, the version `.github/codespell` pins.
+  Needs codespell at the version `.github/codespell/requirements.txt` pins (`uv tool install`).
   Accepted spellings go in `.codespellrc`.
 - `pnpm check:grammar`: Harper over `src/content` (posts and pages), offline. MDX syntax is
-  skipped. Rules turned off site-wide, with reasons, are in `scripts/check-grammar.mjs`.
+  skipped. To silence one false positive, put `{/* grammar-ignore-next */}` (MDX) or
+  `<!-- grammar-ignore-next -->` (Markdown) on the line before the paragraph. Rules off
+  site-wide, with reasons, are in `scripts/check-grammar.mjs`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
 CI is four workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,

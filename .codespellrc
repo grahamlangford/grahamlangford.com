@@ -1,4 +1,5 @@
 [codespell]
-skip = ./.git,./node_modules,./dist,./.astro,./public/pagefind,./pnpm-lock.yaml,./.claude/worktrees,*.svg,*.png,*.jpg,*.webp,*.woff2
+# Files come from git ls-files, so .gitignore decides the rest.
+skip = pnpm-lock.yaml,*.svg,*.png,*.jpg,*.webp,*.woff2
 # Accepted spellings codespell would "correct".
 ignore-words-list = unparseable

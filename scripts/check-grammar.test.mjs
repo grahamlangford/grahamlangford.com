@@ -1,49 +1,51 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { position, proseOf } from "./check-grammar.mjs";
+import { position, proseBlocks } from "./check-grammar.mjs";
 
-test("blanks front matter, MDX imports and JSX tags but keeps offsets", () => {
-  const mdx = [
-    "---",
-    'title: "x"',
-    "---",
-    "",
-    'import { Image } from "astro:assets";',
-    "export const meta = 1;",
-    "",
-    "Real prose here.",
-    "",
-    "<Aside",
-    '  type="note">',
-    "Text inside JSX.",
-    "</Aside>",
-    '<Image src={a} alt="b" />',
-  ].join("\n");
-  const prose = proseOf(mdx);
-  assert.equal(prose.length, mdx.length);
+const MDX = [
+  "---",
+  'title: "{not an expression}"',
+  "---",
+  "",
+  'import { Image } from "astro:assets";',
+  "",
+  "Real prose with {1 + 1} and <Kbd>Ctrl</Kbd>.",
+  "",
+  "<Aside>Text inside JSX.</Aside>",
+  "",
+  '<Image src={a} alt="b" />',
+  "",
+  "{/* grammar-ignore-next */}",
+  "This are skipped.",
+  "",
+  "## A heading 🧑‍💻 with {x} after",
+].join("\n");
+
+test("lints prose blocks, with MDX syntax blanked in place", () => {
+  const blocks = proseBlocks(MDX, true);
   assert.deepEqual(
-    prose.split("\n").map(line => line.trim()),
+    blocks.map(({ source }) => source.replace(/ +/g, " ").trim()),
     [
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "Real prose here.",
-      "",
-      "",
-      "",
+      "Real prose with and Ctrl .",
       "Text inside JSX.",
-      "",
-      "",
+      "## A heading 🧑‍💻 with after",
     ]
   );
+  for (const { offset, source } of blocks) {
+    const original = MDX.slice(offset, offset + source.length);
+    assert.equal(source.length, original.length, "offsets still match");
+    // Indented text is a code block to Harper, so it would go unchecked.
+    assert.doesNotMatch(source, /^\s/, "no leading blanks");
+  }
 });
 
-test("leaves inline HTML-looking text mid-line alone", () => {
-  assert.equal(proseOf("Use a <kbd> key."), "Use a <kbd> key.");
+test("honours the ignore comment in plain Markdown", () => {
+  const md =
+    "One.\n\n<!-- grammar-ignore-next -->\nThis are skipped.\n\nTwo.\n";
+  assert.deepEqual(
+    proseBlocks(md, false).map(({ source }) => source),
+    ["One.", "Two."]
+  );
 });
 
 test("finds 1-based line and column", () => {
