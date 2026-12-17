@@ -21,5 +21,5 @@ export function getDisplayDate({
   const datetime = dayjs(isModified ? modDatetime : pubDatetime).tz(
     resolveTimezone(postTimezone ?? config.site.timezone)
   );
-  return { datetime, isModified, date: datetime.format("D MMM, YYYY") };
+  return { datetime, isModified, date: datetime.format("YYYY-MM-DD") };
 }

@@ -58,7 +58,7 @@
     }
 
     a {
-      @apply text-accent hover:text-accent-2 wrap-break-word underline decoration-1 underline-offset-[0.25em] hover:decoration-2 focus-visible:no-underline;
+      @apply text-accent hover:text-accent-2 link-underline wrap-break-word focus-visible:no-underline;
     }
 
     ul {
@@ -81,7 +81,7 @@
       @apply cursor-zoom-in;
 
       &:focus-visible {
-        @apply outline-2 outline-offset-2 outline-solid;
+        @apply outline-2 outline-offset-2;
       }
     }
 
@@ -116,7 +116,7 @@
     }
 
     .table-wrapper {
-      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
+      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2;
 
       table {
         @apply my-0;
@@ -140,11 +140,11 @@
     }
 
     summary {
-      @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid;
+      @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1;
     }
 
     pre {
-      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-solid;
+      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2;
     }
   }
 

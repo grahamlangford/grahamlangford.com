@@ -20,7 +20,7 @@ const {
 
 const t = useTranslations(Astro.currentLocale);
 
-const { datetime, isModified } = getDisplayDate({
+const { datetime, isModified, date } = getDisplayDate({
   pubDatetime,
   modDatetime,
   timezone: postTimezone,
@@ -42,6 +42,6 @@ const { datetime, isModified } = getDisplayDate({
     class:list={["text-sm", { "sm:text-base": size === "lg" }]}
     datetime={datetime.toISOString()}
   >
-    {datetime.format("YYYY-MM-DD")}
+    {date}
   </time>
 </div>

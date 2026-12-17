@@ -1,7 +1,7 @@
 /* rehype-callouts markup, styled with the theme tokens. Its bundled themes key
    dark mode off a .dark class, which this site doesn't use. */
 .callout {
-  --callout-color: var(--callout-note);
+  --callout-color: var(--accent);
 
   margin-block: 1.5em;
   border-inline-start: 3px solid var(--callout-color);
@@ -69,17 +69,17 @@
   }
 }
 
-:is(
+.callout:is(
   [data-callout="tip"],
   [data-callout="hint"],
   [data-callout="success"],
   [data-callout="check"],
   [data-callout="done"]
 ) {
-  --callout-color: var(--callout-tip);
+  --callout-color: var(--code-add-marker);
 }
 
-:is(
+.callout:is(
   [data-callout="important"],
   [data-callout="question"],
   [data-callout="help"],
@@ -88,10 +88,10 @@
   [data-callout="attention"],
   [data-callout="caution"]
 ) {
-  --callout-color: var(--callout-warn);
+  --callout-color: var(--accent-2);
 }
 
-:is(
+.callout:is(
   [data-callout="failure"],
   [data-callout="fail"],
   [data-callout="missing"],
@@ -99,13 +99,13 @@
   [data-callout="error"],
   [data-callout="bug"]
 ) {
-  --callout-color: var(--callout-danger);
+  --callout-color: var(--code-remove-marker);
 }
 
-[data-callout="example"] {
+.callout[data-callout="example"] {
   --callout-color: var(--callout-example);
 }
 
-:is([data-callout="quote"], [data-callout="cite"]) {
-  --callout-color: var(--callout-quote);
+.callout:is([data-callout="quote"], [data-callout="cite"]) {
+  --callout-color: var(--muted-foreground);
 }

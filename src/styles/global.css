@@ -14,7 +14,7 @@
   a,
   button,
   #main-content {
-    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-solid;
+    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -44,6 +44,10 @@
   50% {
     opacity: 0;
   }
+}
+
+@utility link-underline {
+  @apply underline decoration-1 underline-offset-[0.25em] hover:decoration-2;
 }
 
 @utility active-nav {

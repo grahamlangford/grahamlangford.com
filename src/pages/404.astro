@@ -38,7 +38,7 @@ const t = useTranslations(locale);
           </span>
           <a
             href={getRelativeLocaleUrl(locale, "")}
-            class="text-accent hover:text-accent-2 underline decoration-1 underline-offset-[0.25em] hover:decoration-2"
+            class="text-accent hover:text-accent-2 link-underline"
           >
             {"cd ~ "}
             <span class="font-app">({t.notFound.goHome})</span>
@@ -57,15 +57,15 @@ const t = useTranslations(locale);
 <script>
   // The page is static, so the path that missed is only known in the browser.
   function showMissingPath() {
-    for (const el of document.querySelectorAll("[data-missing-path]")) {
-      const path = window.location.pathname;
-      try {
-        el.textContent = decodeURI(path);
-      } catch {
-        el.textContent = path;
-      }
+    const targets = document.querySelectorAll("[data-missing-path]");
+    if (targets.length === 0) return;
+    let path = window.location.pathname;
+    try {
+      path = decodeURI(path);
+    } catch {
+      // A malformed escape: show the path as typed.
     }
+    for (const el of targets) el.textContent = path;
   }
-  showMissingPath();
-  document.addEventListener("astro:after-swap", showMissingPath);
+  document.addEventListener("astro:page-load", showMissingPath);
 </script>

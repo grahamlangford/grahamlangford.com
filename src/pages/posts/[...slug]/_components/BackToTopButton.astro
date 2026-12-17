@@ -205,7 +205,7 @@ const items = withToc ? buildTocTree(headings) : [];
   /* Dashed, so it doesn't read as a second progress ring. The offset clears the
      arc, which sticks out 2px past the button. */
   .post-fab-btn:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px dashed var(--color-accent);
     outline-offset: 4px;
     color: var(--color-accent);
   }
