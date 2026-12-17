@@ -106,8 +106,8 @@ const FENCE = /^ {0,3}(`{3,}(?!`)|~{3,}(?!~))(.*)$/;
 
 // The heading's text, without the optional closing run of `#`s.
 const atxHeadingText = line => {
-  const text = ATX_HEADING.exec(line)?.[1].trim() ?? "";
-  return text.replace(/(?:^|[ \t])#+$/, "").trim();
+  const text = ATX_HEADING.exec(line)?.[1] ?? "";
+  return text.replace(/(?:^|[ \t])#+[ \t]*$/, "").trim();
 };
 
 const usesTocHeading = source => {

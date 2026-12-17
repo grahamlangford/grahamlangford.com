@@ -26,10 +26,6 @@ export default defineConfig(
       },
     },
   },
-  {
-    files: ["**/*.astro"],
-    languageOptions: { parserOptions: { parser: tseslint.parser } },
-  },
   eslintPluginAstro.configs.recommended,
   eslintPluginAstro.configs["jsx-a11y-strict"],
 
