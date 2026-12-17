@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
 import {
   formatViolations,
   pagesFromSitemap,
-  unbuiltPosts,
+  builtPosts,
 } from "./check-a11y.mjs";
 
 /** @typedef {import("./check-a11y.mjs").Violation} Violation */
@@ -54,8 +58,36 @@ test("says (unknown) when axe gives no impact", () => {
   );
 });
 
-test("finds posts that have no built page", () => {
-  const paths = ["/", "/posts/a/", "/posts/b-c/"];
-  assert.deepEqual(unbuiltPosts(["a.md", "b-c.mdx"], paths), []);
-  assert.deepEqual(unbuiltPosts(["a.md", "draft.mdx"], paths), ["draft"]);
+test("counts post pages, not the list or its numbered pages", () => {
+  const paths = ["/", "/posts/", "/posts/2/", "/posts/a/", "/posts/2027/b/"];
+  assert.equal(builtPosts(paths), 2);
+});
+
+test("fails before opening a browser when a post wasn't built", () => {
+  const root = mkdtempSync(join(tmpdir(), "a11y-"));
+  after(() => {
+    rmSync(root, { recursive: true });
+  });
+  mkdirSync(join(root, "dist"));
+  mkdirSync(join(root, "src/content/posts"), { recursive: true });
+  writeFileSync(
+    join(root, "dist/sitemap-0.xml"),
+    "<urlset><url><loc>https://example.com/posts/live/</loc></url></urlset>"
+  );
+  // The loader skips _-prefixed files and reads subfolders; so must the count.
+  mkdirSync(join(root, "src/content/posts/2027"));
+  writeFileSync(join(root, "src/content/posts/live.md"), "");
+  writeFileSync(join(root, "src/content/posts/_template.md"), "");
+  writeFileSync(join(root, "src/content/posts/2027/draft.mdx"), "");
+  const script = join(import.meta.dirname, "check-a11y.mjs");
+  const run = (/** @type {string} */ flag) =>
+    spawnSync("node", [script], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, INCLUDE_UNPUBLISHED: flag },
+      timeout: 20_000,
+    });
+  const result = run("true");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^2 posts, 1 built/m);
 });

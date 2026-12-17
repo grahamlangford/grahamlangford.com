@@ -1,6 +1,6 @@
 // Runs axe on the built site in Chrome, in both themes, after the page's
 // scripts have run, so it sees contrast and the UI they add.
-import { readFileSync, readdirSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { preview } from "astro";
 import { chromium } from "playwright-core";
@@ -30,15 +30,13 @@ export function pagesFromSitemap(xml) {
 }
 
 /**
- * Posts with no page in the sitemap. With INCLUDE_UNPUBLISHED every post is
- * built, so a missing one means the switch stopped working.
- * @param {string[]} postFiles file names in src/content/posts
+ * Post pages in the sitemap: /posts/ and its numbered list pages aren't posts.
  * @param {string[]} paths
  */
-export function unbuiltPosts(postFiles, paths) {
-  return postFiles
-    .map(file => file.replace(/\.mdx?$/, ""))
-    .filter(slug => !paths.includes(`/posts/${slug}/`));
+export function builtPosts(paths) {
+  return paths.filter(
+    path => /^\/posts\/.+\/$/.test(path) && !/^\/posts\/\d+\/$/.test(path)
+  ).length;
 }
 
 /**
@@ -115,29 +113,34 @@ async function checkTheme(browser, origin, paths, theme) {
   }
 
   await context.close();
-  return problems;
+  return { problems, lightboxChecked };
 }
 
 async function main() {
   const paths = pagesFromSitemap(readFileSync("dist/sitemap-0.xml", "utf8"));
   if (process.env["INCLUDE_UNPUBLISHED"] === "true") {
-    const posts = readdirSync("src/content/posts").filter(file =>
-      /\.mdx?$/.test(file)
-    );
-    const missing = unbuiltPosts(posts, paths);
-    if (missing.length > 0) {
-      console.error(`Posts not built, so not checked: ${missing.join(", ")}`);
+    // The content loader's own pattern, so drafts must all have been built.
+    const posts = globSync("**/[^_]*.{md,mdx}", { cwd: "src/content/posts" });
+    const built = builtPosts(paths);
+    if (built < posts.length) {
+      console.error(
+        `${String(posts.length)} posts, ${String(built)} built: unpublished posts weren't checked.`
+      );
       process.exit(1);
     }
   }
+
   const server = await preview({ logLevel: "error", server: { port: 0 } });
   const origin = `http://localhost:${String(server.port)}`;
   // The Chrome already installed (GitHub's runners ship it), not a download.
   const browser = await chromium.launch({ channel: "chrome" });
 
   const problems = [];
+  let lightboxChecked = false;
   for (const theme of THEMES) {
-    problems.push(...(await checkTheme(browser, origin, paths, theme)));
+    const result = await checkTheme(browser, origin, paths, theme);
+    problems.push(...result.problems);
+    lightboxChecked = result.lightboxChecked;
   }
   await browser.close();
   await server.stop();
@@ -150,6 +153,9 @@ async function main() {
   console.log(
     `No accessibility problems (${String(paths.length)} pages, light and dark).`
   );
+  if (!lightboxChecked) {
+    console.log("Lightbox not checked: no post has an image it opens.");
+  }
 }
 
 if (import.meta.main) await main();

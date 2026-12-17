@@ -94,7 +94,7 @@ export default defineConfig({
         context: "client",
         optional: true,
       }),
-      // CI only: build drafts and future posts so the accessibility check covers them before they publish.
+      // Never in production: builds drafts and future posts so the accessibility check covers them.
       INCLUDE_UNPUBLISHED: envField.boolean({
         access: "public",
         context: "server",
