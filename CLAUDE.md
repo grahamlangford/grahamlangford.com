@@ -84,7 +84,7 @@ Rules:
 - **Graham's voice, not yours.** Don't invent experiences, results, or opinions for Graham.
   Leave a `TODO(graham):` note where a claim needs their input.
 - **Use the Oxford comma.** `pnpm check:grammar` misses some lists whose items run to several words
-  ("a software architect and a tech lead"), so check those by eye.
+  ("a full-stack developer, a software architect and a tech lead"), so check those by eye.
 - **Test every code snippet** (shell, JSON, hook scripts) in a throwaway location before it
   goes in a post, and say which tool version it was tested with.
 - **No secrets or employer internals.** No tokens, internal URLs, customer names, or
