@@ -17,13 +17,20 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   lightbox once a post has an image it opens.
   Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
   set it as a Cloudflare build variable: Workers Builds applies those to production as well.
+- `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
+  Needs codespell at the version `.github/codespell/requirements.txt` pins (`uv tool install`).
+  Accepted spellings go in `.codespellrc`.
+- `pnpm check:grammar`: Harper over `src/content` (posts and pages), offline. MDX syntax is
+  skipped. To silence one false positive, put `{/* grammar-ignore-next */}` (MDX) or
+  `<!-- grammar-ignore-next -->` (Markdown) on the line before the paragraph. Rules off
+  site-wide, with reasons, are in `scripts/check-grammar.mjs`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
-actionlint), Lint (`lint`, `format:check`, `knip`), Test (`test`), Build (`build`, then
-`check:links` and `wrangler deploy --dry-run`) and Accessibility (a build that includes unpublished
-posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't path-filter a workflow: a
-required check that never runs blocks the PR.
+actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
+(`test`), Build (`build`, then `check:links` and `wrangler deploy --dry-run`) and Accessibility (a
+build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
+path-filter a workflow: a required check that never runs blocks the PR.
 
 ## Guardrails
 

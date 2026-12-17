@@ -1,5 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // For MDX posts; none imports it yet, so knip would report it unused.
-  "entry": ["src/components/ResponsiveTable.astro"]
+  "entry": ["src/components/ResponsiveTable.astro"],
+  // A Python tool, installed outside pnpm (see .github/codespell).
+  "ignoreBinaries": ["codespell"]
 }

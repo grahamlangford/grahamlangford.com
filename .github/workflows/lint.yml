@@ -50,3 +50,34 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm run knip
+
+  codespell:
+    name: codespell
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install codespell from hash-pinned requirements
+        run: |
+          python3 -m venv "$RUNNER_TEMP/codespell"
+          "$RUNNER_TEMP/codespell/bin/pip" install --require-hashes --no-deps -r .github/codespell/requirements.txt
+      # Same files as pnpm run check:spelling: what git tracks.
+      - shell: bash
+        run: git ls-files -z | xargs -0 "$RUNNER_TEMP/codespell/bin/codespell" --
+
+  harper:
+    name: Harper
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm run check:grammar
