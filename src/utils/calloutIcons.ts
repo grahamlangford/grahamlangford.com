@@ -8,22 +8,22 @@ const icon = (name: string) =>
 
 const types: Record<string, string[]> = {
   note: ["note"],
-  "clipboard-note": ["abstract", "summary", "tldr"],
-  "info-box": ["info"],
-  "checkbox-on": ["todo"],
+  "clipboard-text": ["abstract", "summary", "tldr"],
+  info: ["info"],
+  "check-square": ["todo"],
   lightbulb: ["tip", "hint"],
   fire: ["important"],
   check: ["success", "check", "done"],
-  "circle-question": ["question", "help", "faq"],
-  "warning-diamond": ["warning", "caution", "attention"],
-  close: ["failure", "fail", "missing"],
-  zap: ["danger", "error"],
+  question: ["question", "help", "faq"],
+  warning: ["warning", "caution", "attention"],
+  x: ["failure", "fail", "missing"],
+  lightning: ["danger", "error"],
   bug: ["bug"],
-  bulletlist: ["example"],
-  "quote-text-inline": ["quote", "cite"],
+  "list-bullets": ["example"],
+  quotes: ["quote", "cite"],
 };
 
-/** rehype-callouts `callouts` option: each built-in type with a pixelarticons indicator. */
+/** rehype-callouts `callouts` option: each built-in type with a Phosphor indicator. */
 export const calloutIcons = Object.fromEntries(
   Object.entries(types).flatMap(([name, callouts]) => {
     const indicator = icon(name);
