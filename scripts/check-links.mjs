@@ -1,26 +1,47 @@
-// Checks only links within the site: external URLs are skipped so CI
-// doesn't fail when someone else's site is down.
+// External URLs are skipped so CI doesn't fail when someone else's site is down.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DIST = "dist";
 
-// Relative paths with forward slashes, e.g. "posts/foo/index.html".
+// Keys use "/" even on Windows, so resolves() can match URL paths.
 const files = new Set(
   readdirSync(DIST, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry =>
-      join(entry.parentPath, entry.name).slice(DIST.length + 1).replaceAll("\\", "/")
+      join(entry.parentPath, entry.name)
+        .slice(DIST.length + 1)
+        .replaceAll("\\", "/")
     )
 );
 
-// Read the host from the build so a domain change in astro-paper.config.ts
-// can't silently turn every absolute internal link into a skipped external one.
+// From the build, so a domain change can't turn internal links into skipped external ones.
 const siteHost = new URL(
   readFileSync(join(DIST, "index.html"), "utf8").match(
     /<link rel="canonical" href="([^"]+)"/
   )[1]
 ).hostname;
+
+const SOCIAL_IMAGE_META = /\s(?:property|name)="(?:og|twitter):image"/;
+
+// Serialized text escapes "<", so matching whole tags skips HTML shown in code samples.
+function* urlsIn(html) {
+  for (const [tag] of html.matchAll(/<[a-z][^>]*>/gi)) {
+    for (const [, name, value] of tag.matchAll(
+      /\s(href|src|srcset|poster|content)="([^"]*)"/gi
+    )) {
+      const attr = name.toLowerCase();
+      if (attr === "content" && !SOCIAL_IMAGE_META.test(tag)) continue;
+      if (attr === "srcset") {
+        for (const candidate of value.split(",")) {
+          yield candidate.trim().split(/\s+/)[0];
+        }
+      } else {
+        yield value;
+      }
+    }
+  }
+}
 
 // Cloudflare serves "/about" and "/about/" from either about.html or about/index.html.
 function resolves(urlPath) {
@@ -33,13 +54,17 @@ const broken = [];
 for (const file of files) {
   if (!file.endsWith(".html")) continue;
   const base = `https://${siteHost}/${file.replace(/index\.html$/, "")}`;
-  const html = readFileSync(join(DIST, file), "utf8");
-  for (const [, value] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+  for (const value of urlsIn(readFileSync(join(DIST, file), "utf8"))) {
     const url = URL.parse(value, base);
-    if (url?.hostname !== siteHost) continue;
-    if (!resolves(decodeURIComponent(url.pathname))) {
-      broken.push(`dist/${file}: ${value}`);
+    if (url?.hostname.replace(/^www\./, "") !== siteHost) continue;
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent(url.pathname);
+    } catch {
+      broken.push(`dist/${file}: ${value} (invalid URL encoding)`);
+      continue;
     }
+    if (!resolves(urlPath)) broken.push(`dist/${file}: ${value}`);
   }
 }
 
