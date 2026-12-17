@@ -26,13 +26,34 @@ function site(host, pages) {
 
 const brokenValues = result => result.broken.map(line => line.split(": ")[1]);
 
-test("resolves pages with or without a trailing slash, and files", () => {
+test("resolves pages, files, relative links and encoded paths", () => {
   const dist = site("grahamlangford.com", {
-    "posts/a.html":
-      '<a href="/about">x</a><a href="/about/">y</a><img src="/logo.png"><a href="/">h</a>',
+    "contact.html": "",
+    "my file.png": "",
+    "posts/b.html": "",
+    "posts/a.html": [
+      '<a href="/about">x</a><a href="/about/">y</a><a href="/">h</a>',
+      '<a href="/contact">c</a><a href="/contact/">c2</a>',
+      '<img src="/logo.png"><img src="/my%20file.png">',
+      '<a href="b">rel</a><a href="../about/">up</a><A HREF="/about">u</A>',
+    ].join(""),
   });
-  // Four links here, plus the canonical link in index.html.
-  assert.deepEqual(checkLinks(dist), { broken: [], checked: 5 });
+  // Ten links here, plus the canonical link in index.html.
+  assert.deepEqual(checkLinks(dist), { broken: [], checked: 11 });
+});
+
+test("does not treat a directory without index.html as a page", () => {
+  const dist = site("grahamlangford.com", {
+    "posts/a.html": '<a href="/posts/">p</a><a href="/posts">q</a>',
+  });
+  assert.deepEqual(brokenValues(checkLinks(dist)), ["/posts/", "/posts"]);
+});
+
+test("scans only HTML files", () => {
+  const dist = site("grahamlangford.com", {
+    "feed.xml": '<a href="/not-checked/">x</a>',
+  });
+  assert.deepEqual(checkLinks(dist).broken, []);
 });
 
 test("reports missing pages, files, srcset entries and social images", () => {
@@ -41,7 +62,9 @@ test("reports missing pages, files, srcset entries and social images", () => {
       '<a href="/posts/missing/">x</a>',
       '<img src="/nope.png">',
       '<img srcset="/a-missing.webp 1x, /logo.png 2x">',
+      '<img srcset="/logo.png 1x, /b-missing.webp 2x">',
       '<meta property="og:image" content="https://grahamlangford.com/og.png">',
+      '<meta name="twitter:image" content="https://grahamlangford.com/tw.png">',
       '<video poster="/poster.jpg"></video>',
     ].join(""),
   });
@@ -49,7 +72,9 @@ test("reports missing pages, files, srcset entries and social images", () => {
     "/posts/missing/",
     "/nope.png",
     "/a-missing.webp",
+    "/b-missing.webp",
     "https://grahamlangford.com/og.png",
+    "https://grahamlangford.com/tw.png",
     "/poster.jpg",
   ]);
 });
