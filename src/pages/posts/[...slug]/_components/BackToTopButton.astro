@@ -152,7 +152,6 @@ const items = withToc ? buildTocTree(headings) : [];
     inset-inline-end: 1rem;
     z-index: 50;
     opacity: 0;
-    translate: 0 3.5rem;
     visibility: hidden;
     transition:
       opacity 0.5s,
@@ -160,6 +159,7 @@ const items = withToc ? buildTocTree(headings) : [];
   }
   @media (prefers-reduced-motion: no-preference) {
     .post-fab {
+      translate: 0 3.5rem;
       transition:
         opacity 0.5s,
         translate 0.5s,

@@ -24,11 +24,6 @@ export function useTranslations(locale: string = "en"): ResolvedStrings {
   return {
     ...t,
     post: { tableOfContents: "Table of contents", ...t.post },
-    a11y: {
-      skipTableOfContents: "Skip table of contents",
-      darkTheme: "Dark theme",
-      searchLabel: "Search posts",
-      ...t.a11y,
-    },
+    a11y: { skipTableOfContents: "Skip table of contents", ...t.a11y },
   };
 }
