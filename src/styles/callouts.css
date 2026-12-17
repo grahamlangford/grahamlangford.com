@@ -65,8 +65,7 @@
   transform: rotate(-90deg);
 }
 
-/* Forced colors repaint backgrounds as Canvas, which would hide a masked
-   background; CanvasText keeps the chevron visible. */
+/* Forced colors would repaint this masked background as Canvas, hiding the chevron. */
 @media (forced-colors: active) {
   .callout-fold-icon::before {
     forced-color-adjust: none;
