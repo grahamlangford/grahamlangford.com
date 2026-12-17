@@ -41,7 +41,11 @@ export default defineAstroPaperConfig({
     },
   ],
   shareLinks: [
-    { name: "linkedin", url: "https://www.linkedin.com/sharing/share-offsite/?url=" },
+    {
+      name: "linkedin",
+      url: "https://www.linkedin.com/sharing/share-offsite/?url=",
+      linkTitle: "Share this post on LinkedIn",
+    },
     { name: "mail", url: "mailto:?subject=See%20this%20post&body=" },
   ],
 });
