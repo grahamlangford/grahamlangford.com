@@ -1,31 +1,22 @@
-// Claude Code Stop hook: type-check the project and lint the files this
-// branch changed before an agent's turn ends, so errors surface here
-// instead of a CI run later. Wired up in .claude/settings.json.
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// Claude Code Stop hook: run the checks CI runs (astro check, ESLint,
+// Prettier) before an agent's turn ends, so errors surface here instead of
+// a CI run later. Wired up in .claude/settings.json.
+import { spawn, spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
-const LINTABLE = /\.(?:[cm]?js|tsx?|astro)$/;
 // Retries allowed in one turn: a check the agent can't fix shouldn't trap
 // it in a loop.
 export const MAX_BLOCKS = 3;
 const MAX_REPORT_LINES = 80;
-// astro check colours its output whatever NO_COLOR says.
-const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-
-/**
- * Lintable paths from `git diff --name-only` and `git ls-files` output.
- * @param {string} gitOutput
- * @param {(path: string) => boolean} exists
- */
-export function lintableFiles(gitOutput, exists) {
-  const paths = gitOutput
-    .split("\n")
-    .map(line => line.trim())
-    .filter(line => LINTABLE.test(line) && exists(line));
-  return [...new Set(paths)].sort();
-}
 
 /**
  * @param {{ failed: boolean, blocks: number }} state
@@ -38,66 +29,12 @@ export function decide({ failed, blocks }) {
 
 /** @param {string} text */
 export function truncate(text) {
-  const lines = text.replace(ANSI, "").trimEnd().split("\n");
+  const lines = stripVTControlCharacters(text).trimEnd().split("\n");
   if (lines.length <= MAX_REPORT_LINES) return lines.join("\n");
   const rest = lines.length - MAX_REPORT_LINES;
   return [...lines.slice(0, MAX_REPORT_LINES), `… ${rest} more lines`].join(
     "\n"
   );
-}
-
-/**
- * @param {string} command
- * @param {string[]} args
- * @param {string} cwd
- */
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: "utf8" });
-  return {
-    ok: result.status === 0,
-    output: `${result.stdout}${result.stderr}`,
-  };
-}
-
-/**
- * @param {string} message
- * @returns {never}
- */
-function allowWithNote(message) {
-  console.log(JSON.stringify({ systemMessage: message }));
-  process.exit(0);
-}
-
-/** @param {string} root */
-function changedFiles(root) {
-  const base = run("git", ["merge-base", "origin/main", "HEAD"], root);
-  const since = base.ok ? base.output.trim() : "HEAD";
-  const diff = run("git", ["diff", "--name-only", since], root);
-  const untracked = run(
-    "git",
-    ["ls-files", "--others", "--exclude-standard"],
-    root
-  );
-  return lintableFiles(`${diff.output}\n${untracked.output}`, path =>
-    existsSync(join(root, path))
-  );
-}
-
-/**
- * @param {string} bin
- * @param {string} root
- * @param {string[]} files
- */
-function check(bin, root, files) {
-  const types = run(join(bin, "astro"), ["check"], root);
-  const lint = run(join(bin, "eslint"), ["--", ...files], root);
-  const report = [
-    types.ok ? "" : `astro check failed:\n${truncate(types.output)}`,
-    lint.ok ? "" : `ESLint failed:\n${truncate(lint.output)}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-  return { failed: !types.ok || !lint.ok, report };
 }
 
 /**
@@ -117,7 +54,109 @@ export function parseInput(raw) {
   };
 }
 
-function main() {
+/**
+ * @param {string[]} args
+ * @param {string} cwd
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+function git(args, cwd, env = process.env) {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", env });
+  return result.status === 0 ? result.stdout.trim() : undefined;
+}
+
+/** @param {string} root @param {string} name */
+function gitPath(root, name) {
+  return git(["rev-parse", "--path-format=absolute", "--git-path", name], root);
+}
+
+/**
+ * The tree of the working copy, untracked files included, built in a scratch
+ * index so the real one is untouched. The same tree gets the same results.
+ * @param {string} root
+ */
+function workingTree(root) {
+  const index = gitPath(root, "index");
+  if (!index || !existsSync(index)) return undefined;
+  const scratch = join(
+    tmpdir(),
+    `claude-stop-check-index-${String(process.pid)}`
+  );
+  copyFileSync(index, scratch);
+  const env = { ...process.env, GIT_INDEX_FILE: scratch };
+  try {
+    return git(["add", "--all"], root, env) === undefined
+      ? undefined
+      : git(["write-tree"], root, env);
+  } finally {
+    rmSync(scratch, { force: true });
+  }
+}
+
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} cwd
+ * @returns {Promise<{ ok: boolean, output: string }>}
+ */
+function run(command, args, cwd) {
+  return new Promise(resolve => {
+    const child = spawn(command, args, { cwd });
+    let output = "";
+    child.stdout.on("data", chunk => (output += String(chunk)));
+    child.stderr.on("data", chunk => (output += String(chunk)));
+    child.on("close", code => {
+      resolve({ ok: code === 0, output });
+    });
+    child.on("error", error => {
+      resolve({ ok: false, output: error.message });
+    });
+  });
+}
+
+/**
+ * Prettier runs alongside astro check; ESLint waits for it, because its
+ * type-aware rules read the types astro check generates.
+ * @param {string} bin
+ * @param {string} root
+ * @returns {Promise<string>} what failed, or "" when everything passed
+ */
+async function check(bin, root) {
+  const [types, format] = await Promise.all([
+    run(join(bin, "astro"), ["check"], root),
+    run(join(bin, "prettier"), ["--check", "."], root),
+  ]);
+  const lint = await run(join(bin, "eslint"), ["."], root);
+  /** @type {[{ ok: boolean, output: string }, string][]} */
+  const results = [
+    [types, "astro check"],
+    [lint, "ESLint"],
+    [format, "Prettier (fix with pnpm format)"],
+  ];
+  return results
+    .filter(([result]) => !result.ok)
+    .map(([result, name]) => `${name} failed:\n${truncate(result.output)}`)
+    .join("\n\n");
+}
+
+/**
+ * @param {string} message
+ * @returns {never}
+ */
+function allowWithNote(message) {
+  console.log(JSON.stringify({ systemMessage: message }));
+  process.exit(0);
+}
+
+/** @param {string} file */
+function readOr(file, fallback = "") {
+  try {
+    return readFileSync(file, "utf8").trim();
+  } catch {
+    return fallback;
+  }
+}
+
+async function main() {
   /** @type {unknown} */
   let raw = {};
   try {
@@ -127,38 +166,39 @@ function main() {
   }
   const input = parseInput(raw);
 
-  const top = run("git", ["rev-parse", "--show-toplevel"], input.cwd);
-  if (!top.ok) process.exit(0);
-  const root = top.output.trim();
+  const root = git(["rev-parse", "--show-toplevel"], input.cwd);
+  if (!root) process.exit(0);
 
   const bin = join(root, "node_modules", ".bin");
-  if (!existsSync(join(bin, "eslint")) || !existsSync(join(bin, "astro"))) {
+  const tools = ["astro", "eslint", "prettier"];
+  if (!tools.every(name => existsSync(join(bin, name)))) {
     allowWithNote(
       "Stop check skipped: dependencies aren't installed (run pnpm install)."
     );
   }
 
-  const files = changedFiles(root);
-  if (files.length === 0) process.exit(0);
-  const { failed, report } = check(bin, root, files);
+  // Kept in the git directory, so every session on this checkout shares it:
+  // a tree that passed once doesn't need checking again.
+  const stamp = gitPath(root, "claude-stop-check-passed");
+  const tree = workingTree(root);
+  if (stamp && tree && readOr(stamp) === tree) process.exit(0);
+
+  const report = await check(bin, root);
 
   // stop_hook_active marks a retry after this hook blocked, so the count
   // starts over on each new turn.
   const counter = join(tmpdir(), `claude-stop-check-${input.session}`);
-  const blocks =
-    input.retry && existsSync(counter)
-      ? Number(readFileSync(counter, "utf8")) || 0
-      : 0;
+  const blocks = input.retry ? Number(readOr(counter, "0")) || 0 : 0;
+  const decision = decide({ failed: report !== "", blocks });
+  if (decision !== "block") rmSync(counter, { force: true });
 
-  const decision = decide({ failed, blocks });
   if (decision === "pass") {
-    rmSync(counter, { force: true });
+    if (stamp && tree) writeFileSync(stamp, tree);
     process.exit(0);
   }
   if (decision === "give-up") {
-    rmSync(counter, { force: true });
     allowWithNote(
-      `Stop check still failing after ${String(MAX_BLOCKS)} retries; ending the turn anyway. Run pnpm lint and pnpm build to see the errors.`
+      `Stop check still failing after ${String(MAX_BLOCKS)} retries; ending the turn anyway. Run pnpm lint, pnpm format:check and pnpm build to see the errors.`
     );
   }
   writeFileSync(counter, String(blocks + 1));
@@ -166,4 +206,4 @@ function main() {
   process.exit(2);
 }
 
-if (import.meta.main) main();
+if (import.meta.main) await main();

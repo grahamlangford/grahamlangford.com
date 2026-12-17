@@ -40,9 +40,9 @@ reason, or one that no longer suppresses anything, fails lint.
   `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
   `main` ruleset's required checks.
 - **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
-  `astro check` and ESLint on the branch's changed files before a turn ends, and sends any
-  errors back to fix. It gives up after 3 retries in a turn, and stays out of the way when
-  dependencies aren't installed.
+  `astro check`, ESLint and Prettier before a turn ends and sends any errors back to fix. A tree
+  that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
+  when dependencies aren't installed.
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 
