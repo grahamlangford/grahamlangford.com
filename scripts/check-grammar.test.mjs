@@ -92,7 +92,10 @@ test("follows house style (Oxford comma, sentence-case headings), and keeps erro
     "We packed apples, oranges and pears.\n",
     false
   );
-  assert.equal(missing.length, 1);
+  assert.deepEqual(
+    missing.map(lint => lint.text),
+    ["oranges"]
+  );
   const heading = "## Why I started it\n";
   assert.deepEqual(await lintText(linter, heading, false), []);
   const abutting = "Intro.\n\nPlease save to to{n} now.\n";

@@ -1,18 +1,18 @@
 # grahamlangford.com
 
-Graham Langford's blog on agentic programming: guardrails, hooks, skills and routines.
+Graham Langford's blog on agentic programming: guardrails, hooks, skills, and routines.
 Astro 7 + the AstroPaper theme (v7.2.1), deployed as static files to Cloudflare.
 
-Graham's pronouns are they/them. Never write he/him/his about Graham in posts, commits or PRs.
+Graham's pronouns are they/them. Never write he/him/his about Graham in posts, commits, or PRs.
 
 ## Commands
 
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
-- `pnpm knip`: unused files, exports and dependencies.
+- `pnpm knip`: unused files, exports, and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
-- `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose and meta-refresh rules) on every page in the
+- `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose, and meta-refresh rules) on every page in the
   sitemap and the 404, in light and dark themes, with the mobile menu open, and a post's
   lightbox once a post has an image it opens.
   Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
@@ -70,7 +70,7 @@ Front matter is validated by the Zod schema in `src/content.config.ts`. A bad fi
 ```yaml
 ---
 title: "Plain, specific title"
-description: "One or two sentences. Used for SEO, RSS and the social card."
+description: "One or two sentences. Used for SEO, RSS, and the social card."
 pubDatetime: 2026-12-17T09:00:00-06:00 # ISO 8601 with offset, unquoted; dates read in America/Chicago
 draft: true # keep true until Graham says to publish
 tags:
@@ -81,8 +81,10 @@ tags:
 Rules:
 
 - **Never publish on your own.** New posts start with `draft: true`. Only Graham flips it.
-- **Graham's voice, not yours.** Don't invent experiences, results or opinions for Graham.
+- **Graham's voice, not yours.** Don't invent experiences, results, or opinions for Graham.
   Leave a `TODO(graham):` note where a claim needs their input.
+- **Use the Oxford comma.** `pnpm check:grammar` flags most missing ones, but not lists of phrases
+  that start with "a".
 - **Test every code snippet** (shell, JSON, hook scripts) in a throwaway location before it
   goes in a post, and say which tool version it was tested with.
 - **No secrets or employer internals.** No tokens, internal URLs, customer names or
@@ -95,7 +97,7 @@ Rules:
 
 ## Site config
 
-Edit `astro-paper.config.ts` for title, socials and features. `src/config.ts` only applies
+Edit `astro-paper.config.ts` for title, socials, and features. `src/config.ts` only applies
 defaults; don't edit it.
 
 ## Deploy
