@@ -3,8 +3,8 @@ import { defineAstroPaperConfig } from "./src/types/config";
 export default defineAstroPaperConfig({
   site: {
     url: "https://grahamlangford.com/",
-    title: "Graham Langford",
-    description: "Notes on agentic programming: guardrails, hooks, skills and routines.",
+    title: "Still in the Loop",
+    description: "What's left for the engineer when AI agents write the code.",
     author: "Graham Langford",
     profile: "https://grahamlangford.com/about/",
     ogImage: "default-og.jpg",
