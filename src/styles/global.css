@@ -2,6 +2,7 @@
 @import "./theme.css";
 @import "./typography.css";
 @import "./callouts.css";
+@import "./forced-colors.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
