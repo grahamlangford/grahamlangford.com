@@ -11,7 +11,7 @@ const SECURE = Object.fromEntries(expectedHeaders());
 const CSP = SECURE["content-security-policy"] ?? "";
 const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a/</link></item></channel></rss>`;
 
-/** @typedef {{ status?: number, headers?: Record<string, string>, body?: string } | Error} FakePage */
+/** @typedef {{ status?: number, headers?: Record<string, string>, body?: string, bodyError?: Error } | Error} FakePage */
 
 /**
  * @param {boolean} isWww
@@ -48,7 +48,8 @@ function site(overrides = {}) {
     return Promise.resolve({
       status: page.status ?? 200,
       headers: new Headers(page.headers ?? {}),
-      text: () => Promise.resolve(body),
+      text: () =>
+        page.bodyError ? Promise.reject(page.bodyError) : Promise.resolve(body),
     });
   };
 }
@@ -105,6 +106,22 @@ test("a feed item with no readable link is reported", async () => {
   };
   const { failures } = await checkProduction(SITE, site(broken));
   assert.deepEqual(failures, [`${SITE}/rss.xml: first item has no <link>`]);
+});
+
+test("a feed item with attributes and no link is reported too", async () => {
+  const broken = {
+    "/rss.xml": {
+      body: '<rss><channel><item rdf:about="x"><title>A</title></item></channel></rss>',
+    },
+  };
+  const { failures } = await checkProduction(SITE, site(broken));
+  assert.deepEqual(failures, [`${SITE}/rss.xml: first item has no <link>`]);
+});
+
+test("a feed whose body fails to download is reported", async () => {
+  const cut = { "/rss.xml": { bodyError: new Error("socket hang up") } };
+  const { failures } = await checkProduction(SITE, site(cut));
+  assert.deepEqual(failures, [`${SITE}/rss.xml: Error: socket hang up`]);
 });
 
 test("a page that is down is reported", async () => {
