@@ -11,7 +11,7 @@ import LinkButton from "@/components/LinkButton.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
-import headshot from "@/assets/images/graham-langford.jpg";
+import avatar from "@/assets/images/graham-langford-avatar.png";
 
 const { site, posts: postsConfig } = config;
 
@@ -48,13 +48,12 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
         </p>
         <!-- Decorative: the text beside it names who it is. -->
         <Image
-          src={headshot}
+          src={avatar}
           alt=""
           width={88}
-          height={88}
           densities={[1, 2]}
           loading="eager"
-          class="shrink-0 rounded-full"
+          class="shrink-0"
         />
       </div>
     </section>

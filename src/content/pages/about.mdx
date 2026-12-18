@@ -4,17 +4,16 @@ description: "About Graham Langford and this blog."
 ---
 
 import { Image } from "astro:assets";
-import headshot from "@/assets/images/graham-langford.jpg";
+import avatar from "@/assets/images/graham-langford-avatar.png";
 import ContactLinks from "@/components/ContactLinks.astro";
 import YearsSince from "@/components/YearsSince.astro";
 
 <Image
-  src={headshot}
-  alt="Graham Langford"
+  src={avatar}
+  alt="Cartoon avatar of Graham Langford"
   width={160}
-  height={160}
   densities={[1, 2]}
-  class="float-right mt-0 mb-4 ml-6 rounded-full"
+  class="float-right mt-0 mb-4 ml-6 border-0"
 />
 
 I'm Graham Langford (they/them), a tech lead and staff software engineer in St. Louis. This blog is *Still in the Loop*: what's left for the engineer when AI agents write the code.
