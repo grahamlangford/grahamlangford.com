@@ -34,10 +34,13 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
   and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
+- `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
+  budget in `scripts/check-size.mjs`: what the page loads as it opens, imported chunks included.
+  Raise a budget on purpose, in the PR that needs it.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links`, `check:csp`, and `wrangler deploy --dry-run`), and Accessibility (a
+(`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, and `wrangler deploy --dry-run`), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 

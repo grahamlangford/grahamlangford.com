@@ -29,6 +29,8 @@ jobs:
         run: pnpm run check:links
       - name: Check nothing is blocked by the CSP
         run: pnpm run check:csp
+      - name: Check each page's JavaScript and CSS against its budget
+        run: pnpm run check:size
       - name: Validate Cloudflare config
         run: pnpm wrangler deploy --dry-run
         env:
