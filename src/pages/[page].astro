@@ -8,7 +8,7 @@ import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
-// One page per file in src/content/pages/, at /<file name>/.
+// Single segment: a nested file in src/content/pages/ would need [...page].
 export const getStaticPaths = (async () => {
   const pages = await getCollection("pages");
   return pages.map(entry => ({ params: { page: entry.id }, props: { entry } }));
