@@ -35,3 +35,12 @@ jobs:
         run: pnpm wrangler deploy --dry-run
         env:
           WRANGLER_SEND_METRICS: "false"
+      # Drafts too, so a post's author meets its budget, not the PR that publishes it.
+      - name: Build, unpublished posts included
+        run: pnpm run build
+        env:
+          INCLUDE_UNPUBLISHED: "true"
+      - name: Check drafts' JavaScript and CSS against their budgets
+        run: pnpm run check:size
+        env:
+          INCLUDE_UNPUBLISHED: "true"

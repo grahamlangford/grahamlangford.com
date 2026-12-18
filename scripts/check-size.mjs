@@ -10,10 +10,21 @@ await init();
 
 // Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS).
 const BUDGETS = { js: 12_000, css: 18_000 };
-// Pagefind's UI (27 kB) loads with the search page: 35.7 kB JS in all.
-export const PAGE_BUDGETS = { "/search/": { js: 45_000 } };
+
+// A page that needs more than BUDGETS gets its own limit here, with a reason, at
+// most HEADROOM above what it uses, so an entry can't outlive the bytes it allows.
+/** @type {Record<string, PageBudget>} */
+export const PAGE_BUDGETS = {
+  "/search/": { js: 44_000, reason: "Pagefind's search UI: 35.7 kB JS" },
+  "/posts/hello-world/": {
+    js: 100_000,
+    reason: "React Counter demo: 82.4 kB JS",
+  },
+};
+const HEADROOM = 1.25;
 
 /** @typedef {{ js: number, css: number }} Sizes */
+/** @typedef {Partial<Sizes> & { reason: string }} PageBudget */
 /** @typedef {Sizes & { label: string, budget: Sizes }} PageSize */
 
 /**
@@ -210,9 +221,16 @@ export function pageLabel(file) {
 /**
  * @param {string} dist
  * @param {Sizes} budgets
- * @param {Record<string, Partial<Sizes>>} pageBudgets
+ * @param {Record<string, PageBudget>} pageBudgets
+ * @param {{ allPages?: boolean }} options allPages: dist has drafts too, so
+ *   an entry for a page that isn't there is stale
  */
-export function checkSize(dist, budgets = BUDGETS, pageBudgets = PAGE_BUDGETS) {
+export function checkSize(
+  dist,
+  budgets = BUDGETS,
+  pageBudgets = PAGE_BUDGETS,
+  { allPages = false } = {}
+) {
   const read = fileCache(dist);
   const problems = [];
   /** @type {PageSize[]} */
@@ -237,12 +255,50 @@ export function checkSize(dist, budgets = BUDGETS, pageBudgets = PAGE_BUDGETS) {
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(`${label}: ${message}`, { cause: error });
     }
-    const budget = { ...budgets, ...pageBudgets[label] };
+    const { js = budgets.js, css = budgets.css } = pageBudgets[label] ?? {};
+    const budget = { js, css };
     sizes.push({ label, ...size, budget });
     problems.push(...overBudget(label, size, budget));
   }
-  return { sizes, problems };
+  return {
+    sizes,
+    problems,
+    entryProblems: entryProblems(sizes, pageBudgets, allPages),
+  };
 }
+
+/**
+ * PAGE_BUDGETS entries with no reason, more than HEADROOM above what their page
+ * uses, or, when every page was built, for a page that doesn't exist.
+ * @param {PageSize[]} sizes
+ * @param {Record<string, PageBudget>} pageBudgets
+ * @param {boolean} allPages
+ */
+export function entryProblems(sizes, pageBudgets, allPages) {
+  const measured = new Map(sizes.map(size => [size.label, size]));
+  return Object.entries(pageBudgets).flatMap(([label, entry]) => {
+    const where = `PAGE_BUDGETS["${label}"]`;
+    const problems = [];
+    if (!entry.reason.trim()) problems.push(`${where} needs a reason`);
+    const size = measured.get(label);
+    if (!size) {
+      if (allPages) problems.push(`${where} names a page that isn't built`);
+      return problems;
+    }
+    for (const kind of /** @type {const} */ (["js", "css"])) {
+      const limit = entry[kind];
+      const most = Math.floor(size[kind] * HEADROOM);
+      if (limit !== undefined && limit > most) {
+        problems.push(
+          `${where}.${kind} is ${String(limit)} bytes, but the page uses ${String(size[kind])}: lower it to ${String(most)} or less`
+        );
+      }
+    }
+    return problems;
+  });
+}
+
+const FIX = `A page that needs more gets its own limit in PAGE_BUDGETS (scripts/check-size.mjs), with a reason, at most ${String(Math.round((HEADROOM - 1) * 100))}% above what it uses. Don't raise BUDGETS, the limit for every page.`;
 
 /**
  * The page closest to its budget, for each kind.
@@ -258,7 +314,14 @@ export function tightest(sizes) {
 }
 
 if (import.meta.main) {
-  const { sizes, problems } = checkSize("dist");
+  const { sizes, problems, entryProblems } = checkSize(
+    "dist",
+    BUDGETS,
+    PAGE_BUDGETS,
+    {
+      allPages: process.env["INCLUDE_UNPUBLISHED"] === "true",
+    }
+  );
   if (sizes.length === 0) {
     console.error("No pages in dist/. Run pnpm build first.");
     process.exit(1);
@@ -266,8 +329,15 @@ if (import.meta.main) {
   if (problems.length > 0) {
     console.error(`Over budget (${String(problems.length)}):`);
     for (const line of problems) console.error(`  ${line}`);
-    process.exit(1);
+    console.error(FIX);
   }
+  if (entryProblems.length > 0) {
+    console.error(
+      `PAGE_BUDGETS entries to fix (${String(entryProblems.length)}):`
+    );
+    for (const line of entryProblems) console.error(`  ${line}`);
+  }
+  if (problems.length > 0 || entryProblems.length > 0) process.exit(1);
   console.log(
     `Every page within budget (${String(sizes.length)} pages). Closest, gzipped: ${tightest(sizes).join("; ")}.`
   );

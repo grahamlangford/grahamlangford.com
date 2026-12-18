@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import {
   assetsIn,
+  entryProblems,
   checkSize,
   attributesOf,
   importsIn,
@@ -190,7 +191,7 @@ test("a page budget overrides only the kinds it names", () => {
       const { problems } = checkSize(
         dist,
         { js: js - 1, css: gz(css) - 1 },
-        { "/search/": { js } }
+        { "/search/": { js, reason: "test" } }
       );
       assert.deepEqual(problems.sort(), [
         `/: CSS is ${String(gz(css))} bytes gzipped, over its ${String(gz(css) - 1)}-byte budget`,
@@ -229,6 +230,7 @@ test("exits 1 and names the page when one is over budget", () => {
         run.stderr,
         /Over budget \(1\):\n {2}\/: JS is \d+ bytes gzipped/
       );
+      assert.match(run.stderr, /its own limit in PAGE_BUDGETS/);
     }
   );
 });
@@ -315,4 +317,53 @@ test("names a chunk it can't parse", () => {
       );
     }
   );
+});
+
+/** @param {string} label @param {number} js */
+const measured = (label, js) => ({
+  label,
+  js,
+  css: 1000,
+  budget: { js, css: 1000 },
+});
+
+test("a page budget needs a reason", () => {
+  assert.deepEqual(
+    entryProblems(
+      [measured("/a/", 100)],
+      { "/a/": { js: 100, reason: " " } },
+      false
+    ),
+    ['PAGE_BUDGETS["/a/"] needs a reason']
+  );
+});
+
+test("a page budget may sit at most 25% above what the page uses", () => {
+  assert.deepEqual(
+    entryProblems(
+      [measured("/a/", 100), measured("/b/", 100)],
+      {
+        "/a/": { js: 125, reason: "r" },
+        "/b/": { js: 126, css: 1251, reason: "r" },
+      },
+      false
+    ),
+    [
+      'PAGE_BUDGETS["/b/"].js is 126 bytes, but the page uses 100: lower it to 125 or less',
+      'PAGE_BUDGETS["/b/"].css is 1251 bytes, but the page uses 1000: lower it to 1250 or less',
+    ]
+  );
+});
+
+test("an entry for a missing page fails only when every page was built", () => {
+  const entries = { "/gone/": { js: 1, reason: "r" } };
+  assert.deepEqual(entryProblems([], entries, false), []);
+  assert.deepEqual(entryProblems([], entries, true), [
+    'PAGE_BUDGETS["/gone/"] names a page that isn\'t built',
+  ]);
+});
+
+test("every PAGE_BUDGETS entry has a reason", () => {
+  for (const entry of Object.values(PAGE_BUDGETS))
+    assert.ok(entry.reason.trim());
 });
