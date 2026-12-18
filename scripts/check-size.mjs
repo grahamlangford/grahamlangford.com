@@ -16,10 +16,6 @@ const BUDGETS = { js: 12_000, css: 18_000 };
 /** @type {Record<string, PageBudget>} */
 export const PAGE_BUDGETS = {
   "/search/": { js: 44_000, reason: "Pagefind's search UI: 35.7 kB JS" },
-  "/posts/hello-world/": {
-    js: 100_000,
-    reason: "React Counter demo: 82.4 kB JS",
-  },
 };
 const HEADROOM = 1.25;
 
