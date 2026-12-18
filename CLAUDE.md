@@ -52,7 +52,7 @@ build that includes unpublished posts, then `check:a11y`). Jobs share `.github/a
 not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
 path-filter a required workflow: a required check that never runs blocks the PR.
 
-A sixth workflow, Production, runs `node scripts/check-production.mjs` every hour against the live
+A sixth workflow, Production, runs `node scripts/check-production.mjs` once a day against the live
 site: the homepage, `/posts/`, the newest post, RSS, the sitemap, the 404 page, the `www` redirect,
 and the security headers on each page. It never runs on a PR, so it is not a required check; a
 failed run emails the repo owner. Run it by hand from the Actions tab after a deploy. GitHub pauses

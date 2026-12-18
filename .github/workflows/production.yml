@@ -2,11 +2,12 @@ name: Production
 
 permissions: {}
 
-# Checks the live site, so a broken deploy or a lost security header is caught within the
-# hour instead of when someone visits. A failed scheduled run emails the repo owner.
+# Checks the live site once a day, so a broken deploy or a lost security header is caught
+# within a day instead of when someone happens to visit. A failed scheduled run emails the repo owner.
 on:
   schedule:
-    - cron: "17 * * * *"
+    # 13:17 UTC is 7:17 a.m. in Chicago (8:17 in summer).
+    - cron: "17 13 * * *"
   workflow_dispatch:
 
 concurrency:
