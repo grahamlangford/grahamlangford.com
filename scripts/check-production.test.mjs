@@ -1,14 +1,26 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   checkProduction,
   expectedHeaders,
   firstPostLink,
+  securityTxtProblems,
 } from "./check-production.mjs";
 
 const SITE = "https://example.com";
 const SECURE = Object.fromEntries(expectedHeaders());
 const CSP = SECURE["content-security-policy"] ?? "";
+const DAY = 24 * 60 * 60 * 1000;
+/** @param {number} days */
+const inDays = days => new Date(Date.now() + days * DAY).toISOString();
+/** @param {string} expires */
+const securityTxt = expires =>
+  `Contact: mailto:security@example.com\nExpires: ${expires}\n`;
+const SECURITY_TXT = {
+  headers: { ...SECURE, "content-type": "text/plain; charset=utf-8" },
+  body: securityTxt(inDays(200)),
+};
 const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a/</link></item></channel></rss>`;
 
 /** @typedef {{ status?: number, headers?: Record<string, string>, body?: string, bodyError?: Error } | Error} FakePage */
@@ -23,6 +35,7 @@ function defaultPage(isWww, pathname) {
   if (pathname === "/production-check-")
     return { status: 404, headers: SECURE };
   if (pathname === "/rss.xml") return { body: RSS_WITH_POST };
+  if (pathname === "/.well-known/security.txt") return SECURITY_TXT;
   return { headers: SECURE };
 }
 
@@ -290,5 +303,87 @@ test("firstPostLink reads the first item's link and ignores the channel link", (
   assert.equal(
     firstPostLink(`<rss><channel><link>${SITE}/</link></channel></rss>`),
     undefined
+  );
+});
+
+test("security.txt expiring within 30 days is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      "/.well-known/security.txt": {
+        ...SECURITY_TXT,
+        body: securityTxt(inDays(29)),
+      },
+    })
+  );
+  assert.equal(failures.length, 1);
+  assert.match(
+    failures[0] ?? "",
+    /^\/\.well-known\/security\.txt: expires .+; set Expires to a date less than a year away$/
+  );
+});
+
+test("security.txt without the utf-8 charset is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      "/.well-known/security.txt": {
+        ...SECURITY_TXT,
+        headers: { ...SECURE, "content-type": "text/plain" },
+      },
+    })
+  );
+  assert.deepEqual(failures, [
+    '/.well-known/security.txt: content-type is "text/plain", expected "text/plain; charset=utf-8"',
+  ]);
+});
+
+test("a missing security.txt is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/.well-known/security.txt": { status: 404, headers: SECURE } })
+  );
+  assert.deepEqual(failures, [
+    `${SITE}/.well-known/security.txt: HTTP 404, expected 200`,
+  ]);
+});
+
+test("securityTxtProblems names each missing or bad field", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  assert.deepEqual(securityTxtProblems("", now), [
+    "no Contact line",
+    "no Expires line",
+  ]);
+  assert.deepEqual(
+    securityTxtProblems("Contact: mailto:a@b.test\nExpires: soon\n", now),
+    [`Expires "soon" isn't a date`]
+  );
+  assert.deepEqual(
+    securityTxtProblems(
+      "Contact: mailto:a@b.test\nExpires: 2026-12-01T00:00:00Z\n",
+      now
+    ),
+    [
+      "expires 2026-12-01T00:00:00Z; set Expires to a date less than a year away",
+    ]
+  );
+  assert.deepEqual(
+    securityTxtProblems(
+      "Contact: mailto:a@b.test\nExpires: 2028-06-01T00:00:00Z\n",
+      now
+    ),
+    ["Expires 2028-06-01T00:00:00Z is more than a year away"]
+  );
+});
+
+test("the published security.txt is valid until a month before it expires", () => {
+  const text = readFileSync("public/.well-known/security.txt", "utf8");
+  const expires = Date.parse(/^Expires: (\S+)$/m.exec(text)?.[1] ?? "");
+  assert.ok(!Number.isNaN(expires));
+  assert.deepEqual(securityTxtProblems(text, new Date(expires - 31 * DAY)), []);
+  assert.match(text, /^Contact: mailto:security@grahamlangford\.com$/m);
+  assert.match(
+    text,
+    /^Canonical: https:\/\/grahamlangford\.com\/\.well-known\/security\.txt$/m
   );
 });

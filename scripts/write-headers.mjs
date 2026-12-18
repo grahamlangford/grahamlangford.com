@@ -85,6 +85,9 @@ export function contentSecurityPolicy(scriptHashes) {
   ].join("; ");
 }
 
+export const SECURITY_TXT = "/.well-known/security.txt";
+export const SECURITY_TXT_TYPE = "text/plain; charset=utf-8";
+
 /** @param {string} csp */
 export function headersFile(csp) {
   const lines = [
@@ -95,6 +98,10 @@ export function headersFile(csp) {
     "  Referrer-Policy: strict-origin-when-cross-origin",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "  Cross-Origin-Opener-Policy: same-origin",
+    "",
+    // RFC 9116 requires the charset, and Cloudflare sends .txt files as bare text/plain.
+    SECURITY_TXT,
+    `  Content-Type: ${SECURITY_TXT_TYPE}`,
   ];
   const long = lines.find(line => line.length > MAX_LINE);
   if (long !== undefined) {

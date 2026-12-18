@@ -1,5 +1,10 @@
 // Checks the live site, not the build: CI proves a build is good, this proves the deploy is.
-import { contentSecurityPolicy, headersFile } from "./write-headers.mjs";
+import {
+  SECURITY_TXT,
+  SECURITY_TXT_TYPE,
+  contentSecurityPolicy,
+  headersFile,
+} from "./write-headers.mjs";
 
 // The same URL as astro-paper.config.ts's site.url, which plain node can't import.
 const SITE = "https://grahamlangford.com";
@@ -12,9 +17,10 @@ const HASH = / 'sha256-[A-Za-z0-9+/=]+'/g;
  * @returns {Map<string, string>}
  */
 export function expectedHeaders() {
-  const file = headersFile(contentSecurityPolicy([]));
+  // Only the first block, /*: the blocks after it are for single paths.
+  const [everyPage = ""] = headersFile(contentSecurityPolicy([])).split("\n\n");
   return new Map(
-    [...file.matchAll(/^\s+([\w-]+): (.+)$/gm)].map(
+    [...everyPage.matchAll(/^\s+([\w-]+): (.+)$/gm)].map(
       ([, name = "", value = ""]) => [name.toLowerCase(), value]
     )
   );
@@ -61,6 +67,62 @@ function describe(error) {
 export function firstPostLink(rss) {
   const item = /<item[\s>][\s\S]*?<\/item>/.exec(rss)?.[0] ?? "";
   return /<link>([^<]+)<\/link>/.exec(item)?.[1]?.trim();
+}
+
+// Days of warning before security.txt expires; GitHub emails the failed run.
+const RENEW_DAYS = 30;
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * What's wrong with a security.txt (RFC 9116), as of `now`.
+ * @param {string} text
+ * @param {Date} now
+ * @returns {string[]}
+ */
+export function securityTxtProblems(text, now) {
+  /** @type {string[]} */
+  const problems = [];
+  if (!/^Contact: (?:mailto:|https:)\S+$/m.test(text)) {
+    problems.push("no Contact line");
+  }
+  const expires = /^Expires: (\S+)$/m.exec(text)?.[1];
+  const time = expires === undefined ? Number.NaN : Date.parse(expires);
+  if (Number.isNaN(time)) {
+    problems.push(
+      expires === undefined
+        ? "no Expires line"
+        : `Expires "${expires}" isn't a date`
+    );
+  } else if (time - now.getTime() < RENEW_DAYS * DAY) {
+    problems.push(
+      `expires ${expires ?? ""}; set Expires to a date less than a year away`
+    );
+  } else if (time - now.getTime() > 366 * DAY) {
+    // RFC 9116 §2.5.5: less than a year, so a forgotten file goes stale.
+    problems.push(`Expires ${expires ?? ""} is more than a year away`);
+  }
+  return problems;
+}
+
+/**
+ * A served security.txt's failures: its content type and its fields.
+ * @param {Reply} reply
+ * @returns {Promise<string[]>}
+ */
+async function securityTxtFailures(reply) {
+  const failures = [];
+  const type = reply.headers.get("content-type");
+  if (type?.toLowerCase() !== SECURITY_TXT_TYPE) {
+    failures.push(
+      `content-type is "${type ?? ""}", expected "${SECURITY_TXT_TYPE}"`
+    );
+  }
+  try {
+    failures.push(...securityTxtProblems(await reply.text(), new Date()));
+  } catch (error) {
+    failures.push(describe(error));
+  }
+  return failures.map(failure => `${SECURITY_TXT}: ${failure}`);
 }
 
 /**
@@ -131,6 +193,10 @@ export async function checkProduction(site = SITE, fetchPage = get) {
   }
 
   await expect("/sitemap-index.xml", 200);
+
+  const securityTxt = await page(SECURITY_TXT);
+  if (securityTxt) failures.push(...(await securityTxtFailures(securityTxt)));
+
   await page(`/production-check-${Date.now()}/`, 404);
 
   const www = new URL(site);
