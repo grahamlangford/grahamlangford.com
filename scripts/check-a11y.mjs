@@ -125,6 +125,9 @@ async function checkTheme(browser, origin, paths, theme) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.locator("#menu-btn").click();
       problems.push(...(await audit(page, `${path} [${theme}, mobile menu]`)));
+      if (theme === "light") {
+        problems.push(...(await reflowProblems(page, `${path} [mobile menu]`)));
+      }
       menuChecked = true;
     }
   }

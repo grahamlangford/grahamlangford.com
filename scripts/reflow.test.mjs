@@ -18,3 +18,19 @@ test("reports each element that clips text", () => {
 test("reports nothing when the page fits", () => {
   assert.deepEqual(formatReflow("/a/", { overflow: 0, clipped: [] }), []);
 });
+
+test("reports both when a page scrolls sideways and clips text", () => {
+  assert.deepEqual(
+    formatReflow("/a/", { overflow: 42, clipped: ["div.one"] }),
+    [
+      "/a/: scrolls sideways by 42px (WCAG 1.4.10)",
+      "/a/: clips text in div.one",
+    ]
+  );
+});
+
+test("reports even 1px of sideways scrolling", () => {
+  assert.deepEqual(formatReflow("/a/", { overflow: 1, clipped: [] }), [
+    "/a/: scrolls sideways by 1px (WCAG 1.4.10)",
+  ]);
+});

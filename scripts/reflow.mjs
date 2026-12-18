@@ -16,10 +16,8 @@ p {
 /** @typedef {{ overflow: number, clipped: string[] }} Measurement */
 
 /**
- * Runs in the page. Code blocks and tables may scroll inside themselves, which
- * 1.4.10 allows; the page itself may not. Text clipped by its own box is lost,
- * except the 1px screen-reader-only kind and deliberate truncation (an
- * ellipsis or line clamp). Only the outermost clipping box is reported.
+ * Runs in the page. 1.4.10 lets code blocks and tables scroll inside
+ * themselves, so only hidden or clip boxes count as clipping text.
  * @returns {Measurement}
  */
 function measure() {
@@ -67,30 +65,33 @@ export function formatReflow(label, { overflow, clipped }) {
 }
 
 /**
- * Measures the page at REFLOW_WIDTH, then again with WCAG text spacing, and puts the
- * page back as it was.
  * @param {import("playwright-core").Page} page
  * @param {string} label
  */
 export async function reflowProblems(page, label) {
   const viewport = page.viewportSize();
+  /** @param {string} at */
+  const withSpacing = async at => {
+    const style = await page.addStyleTag({ content: TEXT_SPACING });
+    const measurement = await page.evaluate(measure);
+    await page.evaluate(tag => {
+      tag.parentNode?.removeChild(tag);
+    }, style);
+    return formatReflow(`${label} ${at}, text spacing`, measurement);
+  };
+
+  // Text spacing at the page's own width too: 1.4.12 has no width, and
+  // desktop-only UI is hidden at 320px. Sideways scrolling there isn't 1.4.10.
+  const problems = (await withSpacing("as loaded")).filter(
+    line => !line.includes("scrolls sideways")
+  );
+
+  const at = `at ${String(REFLOW_WIDTH)}px`;
   await page.setViewportSize({ width: REFLOW_WIDTH, height: 640 });
-  const problems = formatReflow(
-    `${label} at ${String(REFLOW_WIDTH)}px`,
-    await page.evaluate(measure)
-  );
-
-  const spacing = await page.addStyleTag({ content: TEXT_SPACING });
   problems.push(
-    ...formatReflow(
-      `${label} at ${String(REFLOW_WIDTH)}px, text spacing`,
-      await page.evaluate(measure)
-    )
+    ...formatReflow(`${label} ${at}`, await page.evaluate(measure)),
+    ...(await withSpacing(at))
   );
-
-  await page.evaluate(style => {
-    style.parentNode?.removeChild(style);
-  }, spacing);
   if (viewport) await page.setViewportSize(viewport);
   return problems;
 }
