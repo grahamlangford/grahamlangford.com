@@ -389,3 +389,39 @@ test("the published security.txt is valid until a month before it expires", () =
   assert.match(text, /^Contact: mailto:security@grahamlangford\.com$/m);
   assert.ok(text.includes(`\nCanonical: ${LIVE_SITE}${SECURITY_TXT}\n`));
 });
+
+test("a security.txt body that fails to download is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      [SECURITY_TXT]: { ...SECURITY_TXT_PAGE, bodyError: new Error("boom") },
+    })
+  );
+  assert.deepEqual(failures, [`${SECURITY_TXT}: boom`]);
+});
+
+test("security.txt's content type is compared without regard to case", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      [SECURITY_TXT]: {
+        ...SECURITY_TXT_PAGE,
+        headers: { ...SECURE, "content-type": "Text/Plain; Charset=UTF-8" },
+      },
+    })
+  );
+  assert.deepEqual(failures, []);
+});
+
+test("securityTxtProblems accepts an https Contact and flags 370 days out", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  const contact = "Contact: https://example.com/security\n";
+  assert.deepEqual(
+    securityTxtProblems(`${contact}Expires: 2027-06-01T00:00:00Z\n`, now),
+    []
+  );
+  assert.deepEqual(
+    securityTxtProblems(`${contact}Expires: 2027-12-23T00:00:00Z\n`, now),
+    ["Expires 2027-12-23T00:00:00Z is more than a year away"]
+  );
+});
