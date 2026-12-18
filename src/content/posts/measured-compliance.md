@@ -1,5 +1,5 @@
 ---
-title: "Measured compliance: what shrank my agents' PR descriptions"
+title: "Measured compliance for my agents' PR descriptions"
 description: "I added a skill to our main repo hoping it would stop my AI agents from writing overly long PR descriptions, but it didn't change much. A second skill that makes them measure each description before posting cut the main section by almost two-thirds, though other sections have grown since."
 pubDatetime: 2026-12-18T08:23:00-06:00
 draft: false
