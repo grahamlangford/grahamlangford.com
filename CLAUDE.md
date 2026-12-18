@@ -48,7 +48,8 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
 (`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, `check:html`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` and `check:html` again), and Accessibility (a
-build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
+build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. External links (lychee, config in `lychee.toml`) is
+not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
 ## Guardrails

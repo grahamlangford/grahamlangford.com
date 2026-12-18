@@ -1,0 +1,38 @@
+name: External links
+
+permissions: {}
+
+# Not a required check: other sites go down. GitHub emails a failed scheduled run to whoever
+# last changed the cron line.
+on:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays, 08:17 in Chicago (CST)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/external-links.yml
+      - lychee.toml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lychee:
+    name: External links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build
+        run: pnpm run build
+      - name: Check links to other sites
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --config lychee.toml --no-progress 'dist/**/*.html'

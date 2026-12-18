@@ -1,0 +1,10 @@
+# Outside links only: pnpm check:links covers the site's own pages and files.
+scheme = ["https", "http"]
+exclude = [
+  '^https?://(www\.)?grahamlangford\.com',
+  # LinkedIn answers automated requests with 999.
+  '^https://(www\.)?linkedin\.com/',
+]
+exclude_path = ["dist/pagefind"]
+max_retries = 3
+timeout = 20
