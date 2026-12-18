@@ -150,7 +150,6 @@ export async function makeLinter() {
   await linter.setLintConfig({
     ...(await linter.getLintConfig()),
     SpellCheck: false,
-    OxfordComma: false, // house style leaves it out
     UseTitleCase: false, // headings are sentence case
   });
   return linter;

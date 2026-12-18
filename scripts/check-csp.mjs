@@ -169,7 +169,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `Nothing blocked by the CSP (${String(paths.length)} pages, a search, the theme toggle and a client-side navigation).`
+    `Nothing blocked by the CSP (${String(paths.length)} pages, a search, the theme toggle, and a client-side navigation).`
   );
   if (!lightboxChecked) {
     console.log("Lightbox not checked: no post has an image it opens.");

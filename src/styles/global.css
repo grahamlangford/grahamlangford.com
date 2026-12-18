@@ -6,6 +6,10 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @layer base {
+  /* A long word or bare URL breaks instead of widening the page at 320px. */
+  body {
+    @apply wrap-break-word;
+  }
   * {
     @apply border-border outline-accent/75;
     scrollbar-width: auto;

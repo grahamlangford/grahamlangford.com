@@ -1,23 +1,26 @@
 # grahamlangford.com
 
-Graham Langford's blog on agentic programming: guardrails, hooks, skills and routines.
+Graham Langford's blog on agentic programming: guardrails, hooks, skills, and routines.
 Astro 7 + the AstroPaper theme (v7.2.1), deployed as static files to Cloudflare.
 
-Graham's pronouns are they/them. Never write he/him/his about Graham in posts, commits or PRs.
+Graham's pronouns are they/them. Never write he/him/his about Graham in posts, commits, or PRs.
 
 ## Commands
 
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index, then `dist/_headers` (security headers, and a
   CSP that allows each inline script by its hash, so scripts need no CSP edit; a new outside
-  origin, like a font, embed or analytics, does, in `scripts/write-headers.mjs`). Must pass before
+  origin, like a font, embed, or analytics, does, in `scripts/write-headers.mjs`). Must pass before
   any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
-- `pnpm knip`: unused files, exports and dependencies.
+- `pnpm knip`: unused files, exports, and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
-- `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose and meta-refresh rules) on every page in the
+  `scripts/reflow.browser.test.mjs` runs page fixtures in Chrome, so it needs Chrome installed.
+- `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose, and meta-refresh rules) on every page in the
   sitemap and the 404, in light and dark themes, with the mobile menu open, and a post's
-  lightbox once a post has an image it opens.
+  lightbox once a post has an image it opens. Each page, and the open mobile menu, is also checked at 320px wide,
+  plain and with WCAG 1.4.12 text spacing, for sideways scrolling and clipped text, and with text
+  spacing at the width it loaded at, for clipped text (`scripts/reflow.mjs`).
   Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
   set it as a Cloudflare build variable: Workers Builds applies those to production as well.
 - `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
@@ -29,12 +32,12 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   site-wide, with reasons, are in `scripts/check-grammar.mjs`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
 - `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
-  and fails on anything it blocks, including a search, the theme toggle and a client-side
+  and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links`, `check:csp` and `wrangler deploy --dry-run`) and Accessibility (a
+(`test`), Build (`build`, then `check:links`, `check:csp`, and `wrangler deploy --dry-run`), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
@@ -59,7 +62,7 @@ reason, or one that no longer suppresses anything, fails lint.
   `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
   `main` ruleset's required checks.
 - **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
-  `astro check`, ESLint and Prettier before a turn ends and sends any errors back to fix. A tree
+  `astro check`, ESLint, and Prettier before a turn ends and sends any errors back to fix. A tree
   that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
   when dependencies aren't installed.
 
@@ -76,7 +79,7 @@ Front matter is validated by the Zod schema in `src/content.config.ts`. A bad fi
 ```yaml
 ---
 title: "Plain, specific title"
-description: "One or two sentences. Used for SEO, RSS and the social card."
+description: "One or two sentences. Used for SEO, RSS, and the social card."
 pubDatetime: 2026-12-17T09:00:00-06:00 # ISO 8601 with offset, unquoted; dates read in America/Chicago
 draft: true # keep true until Graham says to publish
 tags:
@@ -87,11 +90,13 @@ tags:
 Rules:
 
 - **Never publish on your own.** New posts start with `draft: true`. Only Graham flips it.
-- **Graham's voice, not yours.** Don't invent experiences, results or opinions for Graham.
+- **Graham's voice, not yours.** Don't invent experiences, results, or opinions for Graham.
   Leave a `TODO(graham):` note where a claim needs their input.
+- **Use the Oxford comma.** `pnpm check:grammar` misses some lists whose items run to several words
+  ("a full-stack developer, a software architect and a tech lead"), so check those by eye.
 - **Test every code snippet** (shell, JSON, hook scripts) in a throwaway location before it
   goes in a post, and say which tool version it was tested with.
-- **No secrets or employer internals.** No tokens, internal URLs, customer names or
+- **No secrets or employer internals.** No tokens, internal URLs, customer names, or
   private repo paths. Redact to generic examples.
 - Code blocks: give a language, and a file name where it helps (` ```json file=".claude/settings.json" `).
   Shiki notation comments work: `// [!code highlight]`, `// [!code ++]`, `// [!code --]`.
@@ -101,7 +106,7 @@ Rules:
 
 ## Site config
 
-Edit `astro-paper.config.ts` for title, socials and features. `src/config.ts` only applies
+Edit `astro-paper.config.ts` for title, socials, and features. `src/config.ts` only applies
 defaults; don't edit it.
 
 ## Deploy
