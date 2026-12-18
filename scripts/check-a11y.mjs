@@ -1,6 +1,5 @@
 // Runs axe on the built site in Chrome, in both themes, after the page's
-// scripts have run, so it sees contrast and the UI they add. Responses get the
-// CSP from dist/_headers (`astro preview` ignores it); anything blocked fails.
+// scripts have run, so it sees contrast and the UI they add.
 import { globSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { preview } from "astro";
@@ -75,7 +74,7 @@ export function formatViolations(label, violations) {
  * @param {string} label
  * @param {Blocked[]} blocked
  */
-export function formatBlocked(label, blocked) {
+function formatBlocked(label, blocked) {
   return blocked.map(
     ({ directive, blocked: what, source }) =>
       `${label}: CSP ${directive} blocked ${what}${source ? ` (${source})` : ""}`
@@ -83,7 +82,8 @@ export function formatBlocked(label, blocked) {
 }
 
 /**
- * Gives pages the policy and records what it blocks, for takeBlocked().
+ * Applies the CSP from dist/_headers, which `astro preview` ignores, and
+ * records what it blocks, for takeBlocked().
  * @param {import("playwright-core").BrowserContext} context
  * @param {string} csp
  */

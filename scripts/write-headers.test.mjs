@@ -62,14 +62,30 @@ test("hashes the text the browser sees, with CR LF read as LF", () => {
   ]);
 });
 
-test("reads type however it's quoted", () => {
-  for (const tag of ["<script type='module'>", "<script type=module>"]) {
+test("reads type however it's quoted or spaced", () => {
+  for (const tag of [
+    "<script type='module'>",
+    "<script type=module>",
+    "<script type = 'module'>",
+    '<script type= "module">',
+    '<script type=" module ">',
+  ]) {
     assert.throws(
       () => inlineScriptHashes(`${tag}x()</script>`),
       /module/,
       tag
     );
   }
+});
+
+test("doesn't read data-type or data-src as type or src", () => {
+  const html =
+    '<script data-type="module">x()</script><script data-src="/a.js">y()</script>';
+  assert.deepEqual(inlineScriptHashes(html), [hashOf("x()"), hashOf("y()")]);
+});
+
+test("skips a script whose src is spaced around the equals sign", () => {
+  assert.deepEqual(inlineScriptHashes('<script src = "/a.js"></script>'), []);
 });
 
 test("reads a quoted > in an attribute as part of the tag", () => {

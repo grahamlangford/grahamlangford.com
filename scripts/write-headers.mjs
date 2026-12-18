@@ -7,8 +7,8 @@ import { join } from "node:path";
 // Cloudflare ignores a _headers line longer than this.
 export const MAX_LINE = 2000;
 
-// Types a browser runs as script; anything else, like JSON-LD, is data and
-// isn't subject to script-src.
+// JSON-LD and other data blocks aren't script. A JS type missing here goes
+// unhashed, so the CSP blocks it and check:a11y reports it.
 const SCRIPT_TYPES = new Set([
   "",
   "text/javascript",
@@ -27,10 +27,10 @@ export function inlineScriptHashes(html, label = "a page") {
   for (const [, attrs = "", body = ""] of html.matchAll(
     /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script>/gi
   )) {
-    if (/\ssrc=/i.test(attrs)) continue;
+    if (/\ssrc\s*=/i.test(attrs)) continue;
     const [, double, single, bare] =
       /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attrs) ?? [];
-    const type = (double ?? single ?? bare ?? "").toLowerCase();
+    const type = (double ?? single ?? bare ?? "").trim().toLowerCase();
     if (!SCRIPT_TYPES.has(type)) continue;
     if (type === "module") {
       // Astro's client router follows one with a data: URL script, which
