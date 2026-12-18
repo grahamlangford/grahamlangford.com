@@ -17,23 +17,25 @@ p {
 
 /**
  * Runs in the page. 1.4.10 lets code blocks and tables scroll inside
- * themselves, so only hidden or clip boxes count as clipping text.
+ * themselves, so only an axis that hides or clips its overflow counts.
  * @returns {Measurement}
  */
 function measure() {
   const root = document.documentElement;
   /** @type {Element[]} */
   const found = [];
-  for (const el of document.body.querySelectorAll("*")) {
+  for (const el of [document.body, ...document.body.querySelectorAll("*")]) {
     if (!(el instanceof HTMLElement)) continue;
     const style = getComputedStyle(el);
-    if (!/hidden|clip/.test(`${style.overflowX} ${style.overflowY}`)) continue;
-    if (
-      el.scrollWidth <= el.clientWidth + 1 &&
-      el.scrollHeight <= el.clientHeight + 1
-    ) {
-      continue;
-    }
+    // Paint containment clips both axes, like overflow: clip.
+    const contained = /paint|content|strict/.test(style.contain);
+    const clipsX =
+      (contained || /hidden|clip/.test(style.overflowX)) &&
+      el.scrollWidth > el.clientWidth + 1;
+    const clipsY =
+      (contained || /hidden|clip/.test(style.overflowY)) &&
+      el.scrollHeight > el.clientHeight + 1;
+    if (!clipsX && !clipsY) continue;
     if (el.clientWidth <= 1 || el.clientHeight <= 1) continue;
     if (style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none") {
       continue;
@@ -70,27 +72,29 @@ export function formatReflow(label, { overflow, clipped }) {
  */
 export async function reflowProblems(page, label) {
   const viewport = page.viewportSize();
-  /** @param {string} at */
-  const withSpacing = async at => {
+  /**
+   * @param {string} at
+   * @param {boolean} reflow whether sideways scrolling counts (only at 320px)
+   */
+  const withSpacing = async (at, reflow) => {
     const style = await page.addStyleTag({ content: TEXT_SPACING });
     const measurement = await page.evaluate(measure);
     await page.evaluate(tag => {
       tag.parentNode?.removeChild(tag);
     }, style);
+    if (!reflow) measurement.overflow = 0;
     return formatReflow(`${label} ${at}, text spacing`, measurement);
   };
 
-  // Text spacing at the page's own width too: 1.4.12 has no width, and
-  // desktop-only UI is hidden at 320px. Sideways scrolling there isn't 1.4.10.
-  const problems = (await withSpacing("as loaded")).filter(
-    line => !line.includes("scrolls sideways")
-  );
+  // Text spacing at the loaded width too: 1.4.12 has no width, and
+  // desktop-only UI is hidden at 320px.
+  const problems = await withSpacing("as loaded", false);
 
   const at = `at ${String(REFLOW_WIDTH)}px`;
   await page.setViewportSize({ width: REFLOW_WIDTH, height: 640 });
   problems.push(
     ...formatReflow(`${label} ${at}`, await page.evaluate(measure)),
-    ...(await withSpacing(at))
+    ...(await withSpacing(at, true))
   );
   if (viewport) await page.setViewportSize(viewport);
   return problems;
