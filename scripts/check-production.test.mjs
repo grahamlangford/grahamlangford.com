@@ -439,3 +439,26 @@ test("securityTxtProblems accepts an https Contact and flags 370 days out", () =
     ["Expires 2027-12-23T00:00:00Z is more than a year away"]
   );
 });
+
+test("securityTxtProblems takes an offset and rejects an impossible date", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  const contact = "Contact: mailto:a@b.test\n";
+  assert.deepEqual(
+    securityTxtProblems(`${contact}Expires: 2027-06-01T00:00:00+02:00\n`, now),
+    []
+  );
+  assert.deepEqual(
+    securityTxtProblems(`${contact}Expires: 2027-13-45T00:00:00Z\n`, now),
+    [`Expires "2027-13-45T00:00:00Z" isn't an RFC 3339 date-time`]
+  );
+});
+
+test("security.txt with no content type is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ [SECURITY_TXT]: { ...SECURITY_TXT_PAGE, headers: SECURE } })
+  );
+  assert.deepEqual(failures, [
+    `${SECURITY_TXT}: content-type is "", expected "${SECURITY_TXT_TYPE}"`,
+  ]);
+});
