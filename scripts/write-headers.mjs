@@ -18,12 +18,12 @@ const SCRIPT_TYPES = new Set([
 ]);
 
 /**
- * Hashes of one page's inline scripts, in CSP source form.
+ * One page's inline scripts that run, with their types: not src scripts, and
+ * not data blocks like JSON-LD.
  * @param {string} html
- * @param {string} [label] where the page is, for the error
  */
-export function inlineScriptHashes(html, label = "a page") {
-  const hashes = [];
+export function inlineScripts(html) {
+  const scripts = [];
   for (const [, attrs = "", body = ""] of html.matchAll(
     /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script[^>]*>/gi
   )) {
@@ -31,7 +31,18 @@ export function inlineScriptHashes(html, label = "a page") {
     const [, double, single, bare] =
       /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attrs) ?? [];
     const type = (double ?? single ?? bare ?? "").trim().toLowerCase();
-    if (!SCRIPT_TYPES.has(type)) continue;
+    if (SCRIPT_TYPES.has(type)) scripts.push({ type, body });
+  }
+  return scripts;
+}
+
+/**
+ * Hashes of one page's inline scripts, in CSP source form.
+ * @param {string} html
+ * @param {string} [label] where the page is, for the error
+ */
+export function inlineScriptHashes(html, label = "a page") {
+  return inlineScripts(html).map(({ type, body }) => {
     if (type === "module") {
       // Astro's client router follows one with a data: URL script, which
       // script-src blocks (astro/dist/transitions/router.js, runScripts).
@@ -41,11 +52,8 @@ export function inlineScriptHashes(html, label = "a page") {
     }
     // The browser hashes the text after the parser turns CR LF into LF.
     const text = body.replace(/\r\n?/g, "\n");
-    hashes.push(
-      `'sha256-${createHash("sha256").update(text).digest("base64")}'`
-    );
-  }
-  return hashes;
+    return `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+  });
 }
 
 /**

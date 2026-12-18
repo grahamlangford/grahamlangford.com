@@ -10,6 +10,7 @@ import {
   importsIn,
   overBudget,
   pageLabel,
+  sitePath,
   tightest,
 } from "./check-size.mjs";
 
@@ -24,6 +25,7 @@ test("finds scripts, stylesheets, module preloads, and islands", () => {
 
 test("counts inline scripts and styles, not data blocks", () => {
   const html = `<script>let a = 1;</script><script type="application/ld+json">{}</script>
+<script type="text/template"><p></p></script>
 <script src="/s.js"></script><style>p{color:red}</style>`;
   const { inline } = assetsIn(html);
   assert.deepEqual(inline.js, ["let a = 1;"]);
@@ -34,6 +36,15 @@ test("follows static, bare, and dynamic relative imports, in any quotes", () => 
   const code =
     'import{a}from"./a.js";import"./b.js";await import(`./c.js`);import("../d.js");import("https://x/e.js")';
   assert.deepEqual(importsIn(code), ["./a.js", "./b.js", "./c.js", "../d.js"]);
+});
+
+test("resolves a page's URLs to site paths, and refuses other sites", () => {
+  assert.equal(sitePath("/_astro/a.js", "/posts/x/"), "/_astro/a.js");
+  assert.equal(sitePath("../a.js", "/posts/x/"), "/posts/a.js");
+  assert.throws(
+    () => sitePath("https://cdn.example/a.js", "/posts/x/"),
+    /\/posts\/x\/ loads https:\/\/cdn\.example\/a\.js from another site/
+  );
 });
 
 test("labels a page by the path it's served at", () => {
@@ -77,23 +88,23 @@ test("adds every chunk a page reaches once, with page budgets", () => {
     writeFileSync(join(dist, "search/index.html"), page);
     const gz = (/** @type {string} */ text) =>
       gzipSync(text, { level: 9 }).length;
-    const js = gz(shared) + gz(entry) + gz(lazy);
+    const jsTotal = gz(shared) + gz(entry) + gz(lazy);
     const { sizes, problems } = checkSize(
       dist,
-      { js: js - 1, css: 100 },
-      { "/search/": { js } }
+      { js: jsTotal - 1, css: 100 },
+      { "/search/": { js: jsTotal } }
     );
     assert.deepEqual(
       sizes
-        .map(({ label, js: bytes, css }) => ({ label, bytes, css }))
+        .map(({ label, js, css }) => ({ label, js, css }))
         .sort((a, b) => a.label.localeCompare(b.label)),
       [
-        { label: "/", bytes: js, css: gz("p{}") },
-        { label: "/search/", bytes: js, css: gz("p{}") },
+        { label: "/", js: jsTotal, css: gz("p{}") },
+        { label: "/search/", js: jsTotal, css: gz("p{}") },
       ]
     );
     assert.deepEqual(problems, [
-      `/: JS is ${String(js)} bytes gzipped, over its ${String(js - 1)}-byte budget`,
+      `/: JS is ${String(jsTotal)} bytes gzipped, over its ${String(jsTotal - 1)}-byte budget`,
     ]);
   } finally {
     rmSync(dist, { recursive: true });

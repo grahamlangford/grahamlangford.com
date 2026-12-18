@@ -1,65 +1,45 @@
 // Fails when a page's JavaScript or CSS, gzipped, passes its budget. Counts
-// what a page loads as it opens: its scripts, stylesheets, islands, and the
-// chunks they import, plus inline scripts and styles. Not what loads later on
-// demand, like Pagefind's index and UI.
+// what a page loads as it opens: its scripts, stylesheets, islands, the chunks
+// they import (import() too, since Pagefind's UI comes that way), and inline
+// scripts and styles. Not fetches made later, like Pagefind's index.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 import { gzipSync } from "node:zlib";
+import { inlineScripts } from "./write-headers.mjs";
 
-// Gzipped bytes, with room above each page today (December 2026: 7.4 kB JS
-// at most, 14.1 kB CSS). Raise one on purpose, in the PR that needs it.
-export const BUDGETS = { js: 12_000, css: 18_000 };
+// Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS).
+const BUDGETS = { js: 12_000, css: 18_000 };
 // Pagefind's UI (27 kB) loads with the search page: 35.7 kB JS in all.
-export const PAGE_BUDGETS = { "/search/": { js: 45_000 } };
+const PAGE_BUDGETS = { "/search/": { js: 45_000 } };
+
+/** @typedef {{ js: number, css: number }} Sizes */
+/** @typedef {Sizes & { label: string, budget: Sizes }} PageSize */
 
 /**
- * Site paths an opening tag loads as script or stylesheet.
- * @param {string} tag
- * @returns {{ js: string[], css: string[] }}
- */
-function urlsInTag(tag) {
-  const attr = (/** @type {string} */ name) =>
-    new RegExp(`\\s${name}="([^"]*)"`, "i").exec(tag)?.[1];
-  const present = (/** @type {(string | undefined)[]} */ urls) =>
-    urls.filter(url => url !== undefined);
-  if (/^<script\b/i.test(tag)) return { js: present([attr("src")]), css: [] };
-  if (/^<astro-island\b/i.test(tag)) {
-    return {
-      js: present([attr("component-url"), attr("renderer-url")]),
-      css: [],
-    };
-  }
-  if (!/^<link\b/i.test(tag)) return { js: [], css: [] };
-  const rel = attr("rel") ?? "";
-  const href = present([attr("href")]);
-  return {
-    js: /\bmodulepreload\b/i.test(rel) ? href : [],
-    css: /\bstylesheet\b/i.test(rel) ? href : [],
-  };
-}
-
-/**
- * Site paths of the scripts and stylesheets a page loads, and its inline
- * script and style text.
+ * URLs of the scripts and stylesheets a page loads, and its inline script and
+ * style text.
  * @param {string} html
  */
 export function assetsIn(html) {
   /** @type {{ js: string[], css: string[], inline: { js: string[], css: string[] } }} */
   const found = { js: [], css: [], inline: { js: [], css: [] } };
   for (const [tag] of html.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
-    const urls = urlsInTag(tag);
-    found.js.push(...urls.js);
-    found.css.push(...urls.css);
+    const attr = (/** @type {string} */ name) =>
+      new RegExp(`\\s${name}="([^"]*)"`, "i").exec(tag)?.[1];
+    const rel = attr("rel") ?? "";
+    const isLink = /^<link\b/i.test(tag);
+    const urls = /^<script\b/i.test(tag)
+      ? [attr("src")]
+      : /^<astro-island\b/i.test(tag)
+        ? [attr("component-url"), attr("renderer-url")]
+        : isLink && /\bmodulepreload\b/i.test(rel)
+          ? [attr("href")]
+          : [];
+    for (const url of urls) if (url) found.js.push(url);
+    const href = attr("href");
+    if (isLink && /\bstylesheet\b/i.test(rel) && href) found.css.push(href);
   }
-  for (const [, attrs = "", body = ""] of html.matchAll(
-    /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script[^>]*>/gi
-  )) {
-    // Data blocks, like JSON-LD, aren't script.
-    const data = /\stype="application\/ld\+json"/i.test(attrs);
-    if (!data && !/\ssrc\s*=/i.test(attrs) && body.trim()) {
-      found.inline.js.push(body);
-    }
-  }
+  found.inline.js = inlineScripts(html).map(({ body }) => body);
   for (const [, body = ""] of html.matchAll(
     /<style(?:[^>"]|"[^"]*")*>([\s\S]*?)<\/style[^>]*>/gi
   )) {
@@ -81,26 +61,55 @@ export function importsIn(code) {
 }
 
 /**
- * Gzipped bytes of every file reachable from the page's entries, each once.
- * @param {string} dist
- * @param {string[]} entries site paths
- * @param {boolean} followImports
+ * The site path a URL on a page points to. Throws on another origin, which
+ * the CSP would block and this check can't measure.
+ * @param {string} url
+ * @param {string} page the page's own path
  */
-function bytesOf(dist, entries, followImports) {
-  const seen = new Set();
-  const queue = entries.filter(path => path.startsWith("/"));
-  let total = 0;
-  while (queue.length > 0) {
-    const path = /** @type {string} */ (queue.shift());
-    if (seen.has(path)) continue;
-    seen.add(path);
-    const code = readFileSync(join(dist, path));
-    total += gzipSync(code, { level: 9 }).length;
-    if (followImports) {
-      for (const spec of importsIn(code.toString("utf8"))) {
-        queue.push(posix.join(posix.dirname(path), spec));
-      }
+export function sitePath(url, page) {
+  const resolved = new URL(url, `https://site${page}`);
+  if (resolved.origin !== "https://site") {
+    throw new Error(`${page} loads ${url} from another site`);
+  }
+  return resolved.pathname;
+}
+
+/**
+ * Reads, gzips, and finds the imports of each file once, across all pages.
+ * @param {string} dist
+ */
+function fileCache(dist) {
+  /** @type {Map<string, { bytes: number, imports: string[] }>} */
+  const files = new Map();
+  return (/** @type {string} */ path) => {
+    let file = files.get(path);
+    if (!file) {
+      const code = readFileSync(join(dist, path));
+      file = {
+        bytes: gzipSync(code, { level: 9 }).length,
+        imports: importsIn(code.toString("utf8")).map(spec =>
+          posix.join(posix.dirname(path), spec)
+        ),
+      };
+      files.set(path, file);
     }
+    return file;
+  };
+}
+
+/**
+ * Gzipped bytes of every file reachable from the entries, each once.
+ * @param {ReturnType<typeof fileCache>} read
+ * @param {string[]} entries site paths
+ */
+function bytesOf(read, entries) {
+  const seen = new Set(entries);
+  let total = 0;
+  // A Set iterates over what's added during the loop, so this walks the graph.
+  for (const path of seen) {
+    const file = read(path);
+    total += file.bytes;
+    for (const next of file.imports) seen.add(next);
   }
   return total;
 }
@@ -111,8 +120,8 @@ const inlineBytes = texts =>
 
 /**
  * @param {string} label
- * @param {{ js: number, css: number }} size
- * @param {{ js: number, css: number }} budgets
+ * @param {Sizes} size
+ * @param {Sizes} budgets
  */
 export function overBudget(label, size, budgets) {
   return /** @type {const} */ (["js", "css"]).flatMap(kind =>
@@ -137,22 +146,27 @@ export function pageLabel(file) {
 
 /**
  * @param {string} dist
- * @param {{ js: number, css: number }} budgets
- * @param {Record<string, Partial<{ js: number, css: number }>>} pageBudgets
+ * @param {Sizes} budgets
+ * @param {Record<string, Partial<Sizes>>} pageBudgets
  */
 export function checkSize(dist, budgets = BUDGETS, pageBudgets = PAGE_BUDGETS) {
-  const pages = readdirSync(dist, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith(".html"))
-    .map(entry => join(entry.parentPath, entry.name));
+  const read = fileCache(dist);
   const problems = [];
-  /** @type {{ label: string, js: number, css: number, budget: { js: number, css: number } }[]} */
+  /** @type {PageSize[]} */
   const sizes = [];
-  for (const file of pages) {
+  for (const entry of readdirSync(dist, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile() || !entry.name.endsWith(".html")) continue;
+    const file = join(entry.parentPath, entry.name);
     const label = pageLabel(relative(dist, file));
     const assets = assetsIn(readFileSync(file, "utf8"));
+    const paths = (/** @type {string[]} */ urls) =>
+      urls.map(url => sitePath(url, label));
     const size = {
-      js: bytesOf(dist, assets.js, true) + inlineBytes(assets.inline.js),
-      css: bytesOf(dist, assets.css, false) + inlineBytes(assets.inline.css),
+      js: bytesOf(read, paths(assets.js)) + inlineBytes(assets.inline.js),
+      css: bytesOf(read, paths(assets.css)) + inlineBytes(assets.inline.css),
     };
     const budget = { ...budgets, ...pageBudgets[label] };
     sizes.push({ label, ...size, budget });
@@ -163,7 +177,7 @@ export function checkSize(dist, budgets = BUDGETS, pageBudgets = PAGE_BUDGETS) {
 
 /**
  * The page closest to its budget, for each kind.
- * @param {{ label: string, js: number, css: number, budget: { js: number, css: number } }[]} sizes
+ * @param {PageSize[]} sizes
  */
 export function tightest(sizes) {
   return /** @type {const} */ (["js", "css"]).map(kind => {
