@@ -72,14 +72,9 @@ function attachCopyButtons() {
     const wrapper = document.createElement("div");
     wrapper.style.position = "relative";
 
-    const computedStyle = getComputedStyle(codeBlock);
-    const hasFileNameOffset =
-      computedStyle.getPropertyValue("--file-name-offset").trim() !== "";
-
-    const topClass = hasFileNameOffset ? "top-(--file-name-offset)" : "-top-3";
-
     const copyButton = document.createElement("button");
-    copyButton.className = `copy-code absolute end-3 ${topClass} rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium`;
+    // Sits on the top-right border; a file-name caption stops 5rem short of it (fileName.ts).
+    copyButton.className = `copy-code absolute end-3 -top-3 rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium`;
     copyButton.textContent = copyButtonLabel;
     codeBlock.setAttribute("tabindex", "0");
     codeBlock.appendChild(copyButton);

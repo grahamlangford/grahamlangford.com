@@ -3,8 +3,7 @@
 @layer base {
   /* ===== Override default Tailwind Typography styles ===== */
   .app-prose {
-    /* A long word or bare URL breaks instead of widening the page at 320px. */
-    @apply prose wrap-break-word;
+    @apply prose;
 
     /* Theme the plugin's palette, so elements only it styles (dt, kbd) follow
        light and dark mode. */
@@ -57,7 +56,7 @@
     }
 
     a {
-      @apply text-accent hover:text-accent-2 link-underline wrap-break-word focus-visible:no-underline;
+      @apply text-accent hover:text-accent-2 link-underline focus-visible:no-underline;
     }
 
     ul {
@@ -123,7 +122,7 @@
     }
 
     code {
-      @apply bg-muted/75 text-foreground rounded p-1 wrap-break-word before:content-none after:content-none;
+      @apply bg-muted/75 text-foreground rounded p-1 before:content-none after:content-none;
     }
 
     .astro-code code {
@@ -131,7 +130,7 @@
     }
 
     blockquote {
-      @apply border-s-accent/80 [&_p]:text-muted-foreground wrap-break-word;
+      @apply border-s-accent/80 [&_p]:text-muted-foreground;
     }
 
     details:not(.callout) {
