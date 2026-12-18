@@ -91,11 +91,25 @@ test("the CSP's script hashes may differ from build to build", async () => {
   assert.deepEqual(failures, []);
 });
 
-test("an RSS feed with no posts skips the post check", async () => {
+test("an RSS feed with no posts is reported", async () => {
   const empty = { "/rss.xml": { body: "<rss><channel></channel></rss>" } };
-  const { failures, checked } = await checkProduction(SITE, site(empty));
-  assert.deepEqual(failures, []);
-  assert.ok(!checked.some(url => url.includes("/posts/a/")));
+  const { failures } = await checkProduction(SITE, site(empty));
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
+});
+
+test("a first item with no link is reported, not skipped for the second", async () => {
+  const two = {
+    "/rss.xml": {
+      body: `<rss><channel><item><title>New</title></item><item><link>${SITE}/posts/old/</link></item></channel></rss>`,
+    },
+  };
+  const { failures, checked } = await checkProduction(SITE, site(two));
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
+  assert.ok(!checked.includes(`${SITE}/posts/old/`));
 });
 
 test("a feed item with no readable link is reported", async () => {
@@ -105,7 +119,9 @@ test("a feed item with no readable link is reported", async () => {
     },
   };
   const { failures } = await checkProduction(SITE, site(broken));
-  assert.deepEqual(failures, [`${SITE}/rss.xml: first item has no <link>`]);
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
 });
 
 test("a feed item with attributes and no link is reported too", async () => {
@@ -115,13 +131,25 @@ test("a feed item with attributes and no link is reported too", async () => {
     },
   };
   const { failures } = await checkProduction(SITE, site(broken));
-  assert.deepEqual(failures, [`${SITE}/rss.xml: first item has no <link>`]);
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
 });
 
 test("a feed whose body fails to download is reported", async () => {
   const cut = { "/rss.xml": { bodyError: new Error("socket hang up") } };
   const { failures } = await checkProduction(SITE, site(cut));
-  assert.deepEqual(failures, [`${SITE}/rss.xml: Error: socket hang up`]);
+  assert.deepEqual(failures, [`${SITE}/rss.xml: socket hang up`]);
+});
+
+test("a network error names its cause, not just fetch failed", async () => {
+  const dns = new TypeError("fetch failed", {
+    cause: new Error("getaddrinfo ENOTFOUND"),
+  });
+  const { failures } = await checkProduction(SITE, site({ "/posts/": dns }));
+  assert.deepEqual(failures, [
+    `${SITE}/posts/: fetch failed: Error: getaddrinfo ENOTFOUND`,
+  ]);
 });
 
 test("a page that is down is reported", async () => {
@@ -253,6 +281,12 @@ test("www must redirect to the apex itself, not a look-alike host", async () => 
 test("firstPostLink reads the first item's link and ignores the channel link", () => {
   const rss = `<rss><channel><link>${SITE}/</link><item><link> ${SITE}/posts/b/ </link></item><item><link>${SITE}/posts/c/</link></item></channel></rss>`;
   assert.equal(firstPostLink(rss), `${SITE}/posts/b/`);
+  assert.equal(
+    firstPostLink(
+      `<rss><channel><item xml:lang="en"><link>${SITE}/posts/d/</link></item></channel></rss>`
+    ),
+    `${SITE}/posts/d/`
+  );
   assert.equal(
     firstPostLink(`<rss><channel><link>${SITE}/</link></channel></rss>`),
     undefined

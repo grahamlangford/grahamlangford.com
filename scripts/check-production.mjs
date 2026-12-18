@@ -37,9 +37,18 @@ async function get(url) {
   try {
     return await once();
   } catch (error) {
-    console.warn(`${url}: retrying after ${String(error)}`);
+    console.warn(`${url}: retrying after ${describe(error)}`);
     return once();
   }
+}
+
+/** @param {unknown} error */
+function describe(error) {
+  if (!(error instanceof Error)) return String(error);
+  // Node's fetch says only "fetch failed" and keeps the reason (DNS, TLS) in cause.
+  return error.cause
+    ? `${error.message}: ${String(error.cause)}`
+    : error.message;
 }
 
 /**
@@ -47,8 +56,8 @@ async function get(url) {
  * @returns {string | undefined}
  */
 export function firstPostLink(rss) {
-  const item = /<item>[\s\S]*?<link>([^<]+)<\/link>/.exec(rss);
-  return item?.[1]?.trim();
+  const item = /<item[\s>][\s\S]*?<\/item>/.exec(rss)?.[0] ?? "";
+  return /<link>([^<]+)<\/link>/.exec(item)?.[1]?.trim();
 }
 
 /**
@@ -76,9 +85,7 @@ export async function checkProduction(site = SITE, fetchPage = get) {
       if (reply.status === status) return reply;
       failures.push(`${url}: HTTP ${reply.status}, expected ${status}`);
     } catch (error) {
-      failures.push(
-        `${url}: ${error instanceof Error ? error.message : String(error)}`
-      );
+      failures.push(`${url}: ${describe(error)}`);
     }
     return undefined;
   };
@@ -105,19 +112,19 @@ export async function checkProduction(site = SITE, fetchPage = get) {
   await page("/");
   await page("/posts/");
 
-  const rss = await expect("/rss.xml", 200);
-  const feed = rss
-    ? await rss.text().catch((/** @type {unknown} */ error) => {
-        failures.push(`${site}/rss.xml: ${String(error)}`);
-        return "";
-      })
-    : "";
-  const post = firstPostLink(feed);
-  if (post) await page(post);
-  else if (/<item[\s>]/.test(feed)) {
-    failures.push(
-      `${new URL("/rss.xml", site).href}: first item has no <link>`
-    );
+  const feedUrl = new URL("/rss.xml", site).href;
+  const rss = await expect(feedUrl, 200);
+  if (rss) {
+    const feed = await rss.text().catch((/** @type {unknown} */ error) => {
+      failures.push(`${feedUrl}: ${describe(error)}`);
+      return undefined;
+    });
+    const post = feed === undefined ? undefined : firstPostLink(feed);
+    if (post) await page(post);
+    else if (feed !== undefined) {
+      // A post is published, so an empty feed means the feed broke.
+      failures.push(`${feedUrl}: no post with a <link> in its first item`);
+    }
   }
 
   await expect("/sitemap-index.xml", 200);
