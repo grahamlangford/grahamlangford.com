@@ -36,7 +36,8 @@ async function get(url) {
   // One retry, so a single dropped connection doesn't send an alert.
   try {
     return await once();
-  } catch {
+  } catch (error) {
+    console.warn(`${url}: retrying after ${String(error)}`);
     return once();
   }
 }
@@ -105,8 +106,19 @@ export async function checkProduction(site = SITE, fetchPage = get) {
   await page("/posts/");
 
   const rss = await expect("/rss.xml", 200);
-  const post = rss ? firstPostLink(await rss.text()) : undefined;
+  const feed = rss
+    ? await rss.text().catch((/** @type {unknown} */ error) => {
+        failures.push(`${site}/rss.xml: ${String(error)}`);
+        return "";
+      })
+    : "";
+  const post = firstPostLink(feed);
   if (post) await page(post);
+  else if (/<item[\s>]/.test(feed)) {
+    failures.push(
+      `${new URL("/rss.xml", site).href}: first item has no <link>`
+    );
+  }
 
   await expect("/sitemap-index.xml", 200);
   await page(`/production-check-${Date.now()}/`, 404);

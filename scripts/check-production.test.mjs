@@ -97,6 +97,16 @@ test("an RSS feed with no posts skips the post check", async () => {
   assert.ok(!checked.some(url => url.includes("/posts/a/")));
 });
 
+test("a feed item with no readable link is reported", async () => {
+  const broken = {
+    "/rss.xml": {
+      body: "<rss><channel><item><title>A</title></item></channel></rss>",
+    },
+  };
+  const { failures } = await checkProduction(SITE, site(broken));
+  assert.deepEqual(failures, [`${SITE}/rss.xml: first item has no <link>`]);
+});
+
 test("a page that is down is reported", async () => {
   const { failures } = await checkProduction(
     SITE,
