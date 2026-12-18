@@ -88,16 +88,30 @@ export function contentSecurityPolicy(scriptHashes) {
 export const SECURITY_TXT = "/.well-known/security.txt";
 export const SECURITY_TXT_TYPE = "text/plain; charset=utf-8";
 
+/**
+ * The headers every page gets, as [name, value] pairs.
+ * @param {string} csp
+ * @returns {[string, string][]}
+ */
+export function pageHeaders(csp) {
+  return [
+    ["Content-Security-Policy", csp],
+    ["Strict-Transport-Security", "max-age=31536000; includeSubDomains"],
+    ["X-Content-Type-Options", "nosniff"],
+    ["Referrer-Policy", "strict-origin-when-cross-origin"],
+    [
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    ],
+    ["Cross-Origin-Opener-Policy", "same-origin"],
+  ];
+}
+
 /** @param {string} csp */
 export function headersFile(csp) {
   const lines = [
     "/*",
-    `  Content-Security-Policy: ${csp}`,
-    "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
-    "  X-Content-Type-Options: nosniff",
-    "  Referrer-Policy: strict-origin-when-cross-origin",
-    "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-    "  Cross-Origin-Opener-Policy: same-origin",
+    ...pageHeaders(csp).map(([name, value]) => `  ${name}: ${value}`),
     "",
     // RFC 9116 requires the charset, and Cloudflare sends .txt files as bare text/plain.
     SECURITY_TXT,

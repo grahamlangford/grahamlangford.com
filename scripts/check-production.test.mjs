@@ -2,23 +2,27 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  DAY,
+  RENEW_DAYS,
+  SITE as LIVE_SITE,
   checkProduction,
   expectedHeaders,
   firstPostLink,
+  securityTxtExpires,
   securityTxtProblems,
 } from "./check-production.mjs";
+import { SECURITY_TXT, SECURITY_TXT_TYPE } from "./write-headers.mjs";
 
 const SITE = "https://example.com";
 const SECURE = Object.fromEntries(expectedHeaders());
 const CSP = SECURE["content-security-policy"] ?? "";
-const DAY = 24 * 60 * 60 * 1000;
 /** @param {number} days */
 const inDays = days => new Date(Date.now() + days * DAY).toISOString();
 /** @param {string} expires */
 const securityTxt = expires =>
   `Contact: mailto:security@example.com\nExpires: ${expires}\n`;
-const SECURITY_TXT = {
-  headers: { ...SECURE, "content-type": "text/plain; charset=utf-8" },
+const SECURITY_TXT_PAGE = {
+  headers: { ...SECURE, "content-type": SECURITY_TXT_TYPE },
   body: securityTxt(inDays(200)),
 };
 const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a/</link></item></channel></rss>`;
@@ -35,7 +39,7 @@ function defaultPage(isWww, pathname) {
   if (pathname === "/production-check-")
     return { status: 404, headers: SECURE };
   if (pathname === "/rss.xml") return { body: RSS_WITH_POST };
-  if (pathname === "/.well-known/security.txt") return SECURITY_TXT;
+  if (pathname === SECURITY_TXT) return SECURITY_TXT_PAGE;
   return { headers: SECURE };
 }
 
@@ -310,9 +314,9 @@ test("security.txt expiring within 30 days is reported", async () => {
   const { failures } = await checkProduction(
     SITE,
     site({
-      "/.well-known/security.txt": {
-        ...SECURITY_TXT,
-        body: securityTxt(inDays(29)),
+      [SECURITY_TXT]: {
+        ...SECURITY_TXT_PAGE,
+        body: securityTxt(inDays(RENEW_DAYS - 1)),
       },
     })
   );
@@ -327,8 +331,8 @@ test("security.txt without the utf-8 charset is reported", async () => {
   const { failures } = await checkProduction(
     SITE,
     site({
-      "/.well-known/security.txt": {
-        ...SECURITY_TXT,
+      [SECURITY_TXT]: {
+        ...SECURITY_TXT_PAGE,
         headers: { ...SECURE, "content-type": "text/plain" },
       },
     })
@@ -341,7 +345,7 @@ test("security.txt without the utf-8 charset is reported", async () => {
 test("a missing security.txt is reported", async () => {
   const { failures } = await checkProduction(
     SITE,
-    site({ "/.well-known/security.txt": { status: 404, headers: SECURE } })
+    site({ [SECURITY_TXT]: { status: 404, headers: SECURE } })
   );
   assert.deepEqual(failures, [
     `${SITE}/.well-known/security.txt: HTTP 404, expected 200`,
@@ -378,12 +382,10 @@ test("securityTxtProblems names each missing or bad field", () => {
 
 test("the published security.txt is valid until a month before it expires", () => {
   const text = readFileSync("public/.well-known/security.txt", "utf8");
-  const expires = Date.parse(/^Expires: (\S+)$/m.exec(text)?.[1] ?? "");
+  const expires = Date.parse(securityTxtExpires(text) ?? "");
   assert.ok(!Number.isNaN(expires));
-  assert.deepEqual(securityTxtProblems(text, new Date(expires - 31 * DAY)), []);
+  const renewBy = new Date(expires - (RENEW_DAYS + 1) * DAY);
+  assert.deepEqual(securityTxtProblems(text, renewBy), []);
   assert.match(text, /^Contact: mailto:security@grahamlangford\.com$/m);
-  assert.match(
-    text,
-    /^Canonical: https:\/\/grahamlangford\.com\/\.well-known\/security\.txt$/m
-  );
+  assert.ok(text.includes(`\nCanonical: ${LIVE_SITE}${SECURITY_TXT}\n`));
 });

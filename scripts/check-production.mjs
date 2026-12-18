@@ -3,11 +3,11 @@ import {
   SECURITY_TXT,
   SECURITY_TXT_TYPE,
   contentSecurityPolicy,
-  headersFile,
+  pageHeaders,
 } from "./write-headers.mjs";
 
 // The same URL as astro-paper.config.ts's site.url, which plain node can't import.
-const SITE = "https://grahamlangford.com";
+export const SITE = "https://grahamlangford.com";
 
 // Script hashes change with every build, so the CSP is compared without them.
 const HASH = / 'sha256-[A-Za-z0-9+/=]+'/g;
@@ -17,12 +17,11 @@ const HASH = / 'sha256-[A-Za-z0-9+/=]+'/g;
  * @returns {Map<string, string>}
  */
 export function expectedHeaders() {
-  // Only the first block, /*: the blocks after it are for single paths.
-  const [everyPage = ""] = headersFile(contentSecurityPolicy([])).split("\n\n");
   return new Map(
-    [...everyPage.matchAll(/^\s+([\w-]+): (.+)$/gm)].map(
-      ([, name = "", value = ""]) => [name.toLowerCase(), value]
-    )
+    pageHeaders(contentSecurityPolicy([])).map(([name, value]) => [
+      name.toLowerCase(),
+      value,
+    ])
   );
 }
 
@@ -70,8 +69,16 @@ export function firstPostLink(rss) {
 }
 
 // Days of warning before security.txt expires; GitHub emails the failed run.
-const RENEW_DAYS = 30;
-const DAY = 24 * 60 * 60 * 1000;
+export const RENEW_DAYS = 30;
+export const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * A security.txt's Expires value, as written.
+ * @param {string} text
+ */
+export function securityTxtExpires(text) {
+  return /^Expires: (\S+)$/m.exec(text)?.[1];
+}
 
 /**
  * What's wrong with a security.txt (RFC 9116), as of `now`.
@@ -85,21 +92,20 @@ export function securityTxtProblems(text, now) {
   if (!/^Contact: (?:mailto:|https:)\S+$/m.test(text)) {
     problems.push("no Contact line");
   }
-  const expires = /^Expires: (\S+)$/m.exec(text)?.[1];
-  const time = expires === undefined ? Number.NaN : Date.parse(expires);
-  if (Number.isNaN(time)) {
+  const expires = securityTxtExpires(text);
+  if (expires === undefined) {
+    problems.push("no Expires line");
+    return problems;
+  }
+  const left = Date.parse(expires) - now.getTime();
+  if (Number.isNaN(left)) problems.push(`Expires "${expires}" isn't a date`);
+  else if (left < RENEW_DAYS * DAY) {
     problems.push(
-      expires === undefined
-        ? "no Expires line"
-        : `Expires "${expires}" isn't a date`
+      `expires ${expires}; set Expires to a date less than a year away`
     );
-  } else if (time - now.getTime() < RENEW_DAYS * DAY) {
-    problems.push(
-      `expires ${expires ?? ""}; set Expires to a date less than a year away`
-    );
-  } else if (time - now.getTime() > 366 * DAY) {
+  } else if (left > 366 * DAY) {
     // RFC 9116 §2.5.5: less than a year, so a forgotten file goes stale.
-    problems.push(`Expires ${expires ?? ""} is more than a year away`);
+    problems.push(`Expires ${expires} is more than a year away`);
   }
   return problems;
 }
