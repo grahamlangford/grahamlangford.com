@@ -14,8 +14,6 @@ type Props = {
   ogImage?: string;
   ogImageAlt?: string;
   canonicalURL?: string;
-  /** Preload regular-weight Monaspace, for a page whose code shows near the top. */
-  preloadCodeFont?: boolean;
 };
 
 const { site } = config;
@@ -25,7 +23,6 @@ const {
   description = site.description,
   ogImage = resolveDefaultOgImagePath(config),
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
-  preloadCodeFont = false,
 } = Astro.props;
 
 // Only the generated site card has known text to describe; a custom image
@@ -59,13 +56,10 @@ const rssHref = getAssetPath("rss.xml");
       cssVariable="--font-mona-sans"
       preload={[{ subset: "latin", weight: 400, style: "normal" }]}
     />
-    <!-- Bold Monaspace sets the site title in the header on every page. -->
+    <!-- Regular Monaspace is above the fold on every page: breadcrumb, dates, prompt. -->
     <Font
       cssVariable="--font-monaspace-neon"
-      preload={[
-        { weight: 700, style: "normal" },
-        ...(preloadCodeFont ? [{ weight: 400, style: "normal" }] : []),
-      ]}
+      preload={[{ weight: 400, style: "normal" }]}
     />
 
     <!-- Primary meta -->

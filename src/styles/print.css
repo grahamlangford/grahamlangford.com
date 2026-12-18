@@ -1,24 +1,9 @@
-/* Paper is light: the dark theme applies on screen only (theme.css, typography.css). */
+/* Paper gets the light theme: the dark one applies on screen only (theme.css,
+   and the dark variant in global.css). Page chrome hides with print:hidden. */
 @media print {
-  :root {
-    --background: #fff;
-    --muted: #fff;
-  }
-
-  /* Page chrome that does nothing on paper. */
-  #skip-to-content,
-  #nav-menu,
-  .progress-container,
-  .heading-link,
-  .copy-code,
-  [aria-modal="true"] {
-    display: none !important;
-  }
-
   /* Overflow scrolls on screen; paper has no scrollbar, so wrap instead. */
-  .astro-code,
-  .astro-code code {
-    white-space: pre-wrap !important;
+  .astro-code {
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 

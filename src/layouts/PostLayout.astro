@@ -48,14 +48,7 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
 );
 ---
 
-<Layout
-  {title}
-  {description}
-  {ogImage}
-  {ogImageAlt}
-  {canonicalURL}
-  preloadCodeFont
->
+<Layout {title} {description} {ogImage} {ogImageAlt} {canonicalURL}>
   <Fragment slot="head">
     <!-- Override og:type for article pages -->
     <meta property="og:type" content="article" />

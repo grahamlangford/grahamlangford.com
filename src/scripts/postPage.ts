@@ -1,7 +1,7 @@
 function createProgressBar() {
   const progressContainer = document.createElement("div");
   progressContainer.className =
-    "progress-container fixed top-0 z-10 h-1 w-full bg-background";
+    "progress-container fixed top-0 z-10 h-1 w-full bg-background print:hidden";
 
   const progressBar = document.createElement("div");
   progressBar.className = "progress-bar h-1 w-0 bg-accent";
@@ -46,7 +46,7 @@ function addHeadingLinks() {
 
     const link = document.createElement("a");
     link.className =
-      "heading-link ms-2 no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100";
+      "heading-link ms-2 no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 print:hidden";
     link.href = `#${heading.id}`;
     link.setAttribute(
       "aria-label",
@@ -74,7 +74,7 @@ function attachCopyButtons() {
 
     const copyButton = document.createElement("button");
     // See the 5rem caption limit in fileName.ts.
-    copyButton.className = `copy-code absolute end-3 -top-3 rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium`;
+    copyButton.className = `copy-code absolute end-3 -top-3 rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium print:hidden`;
     copyButton.textContent = copyButtonLabel;
     codeBlock.setAttribute("tabindex", "0");
     codeBlock.appendChild(copyButton);
@@ -138,7 +138,7 @@ function initLightbox(article: HTMLElement) {
       alt ? `Image preview: ${alt}` : "Image preview"
     );
     dialog.className =
-      "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
+      "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none print:hidden";
 
     const closeButton = document.createElement("button");
     closeButton.type = "button";
