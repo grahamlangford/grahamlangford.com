@@ -38,7 +38,7 @@ test("counts inline scripts and styles, not data blocks", () => {
 
 test("finds static, bare, and dynamic imports, in any quotes", () => {
   const code =
-    'import{a}from"./a.js";import"./b.mjs";await import(`./c.js`);import(\'../d.js\');import("/e.js");import("react");import(`${base}f.js`)';
+    'import{a}from"./a.js";import"./b.mjs";await import(`./c.js`);import(\'../d.js\');import("/e.js");import("react");import(`${base}f.js`);import\'./g.js`';
   assert.deepEqual(importsIn(code), [
     "./a.js",
     "./b.mjs",
@@ -61,11 +61,12 @@ test("reads attributes in any quoting", () => {
   );
 });
 
-test("counts preloads and every island URL", () => {
-  const found = assetsIn(`<link rel="preload" as="script" href="/p.js">
+test("counts preloads and every island URL, by whole rel tokens", () => {
+  const found = assetsIn(`<link rel="preload" as="SCRIPT" href="/p.js">
 <link rel="preload" as="style" href="/p.css"><link rel="preload" as="font" href="/f.woff2">
-<link rel="alternate stylesheet" href="/alt.css">
-<astro-island component-url="/c.js" renderer-url="/r.js" before-hydration-url="/b.js"></astro-island>`);
+<link rel="alternate STYLESHEET" href="/alt.css"><link rel="stylesheet">
+<link rel="nostylesheet" href="/no.css"><link rel="x-preload" as="script" href="/no.js">
+<astro-island component-url="/c.js" renderer-url="/r.js" before-hydration-url="/b.js" props-url=""></astro-island>`);
   assert.deepEqual(found.js, ["/p.js", "/c.js", "/r.js", "/b.js"]);
   assert.deepEqual(found.css, ["/p.css", "/alt.css"]);
 });
@@ -127,7 +128,8 @@ test("adds every chunk and inline block a page reaches, each chunk once", () => 
     "_astro/entry.js": 'import"./shared.js";import(`./lazy.js`);',
     "_astro/lazy.js": 'import"./deep/leaf.js";export const y = 2;',
     "_astro/deep/leaf.js": 'import"../shared.js";export const z = 3;',
-    "_astro/shared.js": "export const x = 1;",
+    "_astro/shared.js": 'import"/_astro/root.js";export const x = 1;',
+    "_astro/root.js": "export const w = 0;",
     "_astro/island.js": 'import"./shared.js";export default 1;',
     "posts/x/renderer.js": "export default 2;",
   };
@@ -228,8 +230,23 @@ test("fails on an import it can't follow, instead of skipping it", () => {
         "index.html": '<script src="/_astro/a.js"></script>',
       },
       dist => {
-        assert.throws(() => checkSize(dist), /\/_astro\/a\.js imports/);
+        assert.throws(
+          () => checkSize(dist),
+          new RegExp(`/_astro/a\\.js imports ${RegExp.escape(spec)}, which`)
+        );
       }
     );
   }
+});
+
+test("exits 1 with a hint when dist has no pages", () => {
+  withDist({ "_astro/a.js": "" }, dist => {
+    const run = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("check-size.mjs", import.meta.url))],
+      { cwd: dirname(dist), encoding: "utf8" }
+    );
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /No pages in dist\//);
+  });
 });
