@@ -1,19 +1,24 @@
 // Checks the live site, not the build: CI proves a build is good, this proves the deploy is.
+import { contentSecurityPolicy, headersFile } from "./write-headers.mjs";
+
+// The same URL as astro-paper.config.ts's site.url, which plain node can't import.
 const SITE = "https://grahamlangford.com";
 
-const ONE_YEAR = 31_536_000;
+// Script hashes change with every build, so the CSP is compared without them.
+const HASH = / 'sha256-[A-Za-z0-9+/=]+'/g;
 
-/** @type {Record<string, (value: string) => boolean>} */
-export const REQUIRED_HEADERS = {
-  "strict-transport-security": value =>
-    Number(/max-age=(\d+)/.exec(value)?.[1] ?? 0) >= ONE_YEAR,
-  "content-security-policy": value =>
-    value.includes("default-src 'self'") &&
-    value.includes("frame-ancestors 'none'"),
-  "x-content-type-options": value => value === "nosniff",
-  "referrer-policy": value => value.length > 0,
-  "permissions-policy": value => value.length > 0,
-};
+/**
+ * Every header the build writes for every page, with its exact value.
+ * @returns {Map<string, string>}
+ */
+export function expectedHeaders() {
+  const file = headersFile(contentSecurityPolicy([]));
+  return new Map(
+    [...file.matchAll(/^\s+([\w-]+): (.+)$/gm)].map(
+      ([, name = "", value = ""]) => [name.toLowerCase(), value]
+    )
+  );
+}
 
 /**
  * @typedef {{ status: number, headers: Headers, text: () => Promise<string> }} Reply
@@ -22,31 +27,17 @@ export const REQUIRED_HEADERS = {
 
 /** @type {Get} */
 async function get(url) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await fetch(url, {
-        redirect: "manual",
-        signal: AbortSignal.timeout(15_000),
-        headers: { "user-agent": "grahamlangford.com production check" },
-      });
-    } catch (error) {
-      // One retry, so a single dropped connection doesn't page anyone.
-      if (attempt >= 2) throw error;
-    }
-  }
-}
-
-/**
- * @param {Reply} reply
- * @param {string} label
- * @param {string[]} failures
- */
-function checkHeaders(reply, label, failures) {
-  for (const [name, accepts] of Object.entries(REQUIRED_HEADERS)) {
-    const value = reply.headers.get(name);
-    if (value === null) failures.push(`${label}: missing ${name}`);
-    else if (!accepts(value))
-      failures.push(`${label}: unexpected ${name}: ${value}`);
+  const once = () =>
+    fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+      headers: { "user-agent": "grahamlangford.com production check" },
+    });
+  // One retry, so a single dropped connection doesn't send an alert.
+  try {
+    return await once();
+  } catch {
+    return once();
   }
 }
 
@@ -69,6 +60,7 @@ export async function checkProduction(site = SITE, fetchPage = get) {
   const failures = [];
   /** @type {string[]} */
   const checked = [];
+  const expected = expectedHeaders();
 
   /**
    * @param {string} path
@@ -80,45 +72,55 @@ export async function checkProduction(site = SITE, fetchPage = get) {
     checked.push(url);
     try {
       const reply = await fetchPage(url);
-      if (reply.status !== status) {
-        failures.push(`${url}: HTTP ${reply.status}, expected ${status}`);
-        return undefined;
-      }
-      return reply;
+      if (reply.status === status) return reply;
+      failures.push(`${url}: HTTP ${reply.status}, expected ${status}`);
     } catch (error) {
       failures.push(
         `${url}: ${error instanceof Error ? error.message : String(error)}`
       );
-      return undefined;
     }
+    return undefined;
   };
 
-  const home = await expect("/", 200);
-  if (home) checkHeaders(home, "/", failures);
+  /**
+   * A page that must load with every header the build writes.
+   * @param {string} path
+   * @param {number} [status]
+   */
+  const page = async (path, status = 200) => {
+    const reply = await expect(path, status);
+    if (!reply) return undefined;
+    const label = new URL(path, site).pathname;
+    for (const [name, want] of expected) {
+      const value = reply.headers.get(name);
+      if (value === null) failures.push(`${label}: missing ${name}`);
+      else if (value.replace(HASH, "") !== want) {
+        failures.push(`${label}: ${name} is "${value}", expected "${want}"`);
+      }
+    }
+    return reply;
+  };
 
-  const posts = await expect("/posts/", 200);
-  if (posts) checkHeaders(posts, "/posts/", failures);
+  await page("/");
+  await page("/posts/");
 
   const rss = await expect("/rss.xml", 200);
   const post = rss ? firstPostLink(await rss.text()) : undefined;
-  if (post) {
-    const reply = await expect(post, 200);
-    if (reply) checkHeaders(reply, post, failures);
-  }
+  if (post) await page(post);
 
   await expect("/sitemap-index.xml", 200);
-
-  const missing = await expect(`/production-check-${Date.now()}/`, 404);
-  if (missing) checkHeaders(missing, "404 page", failures);
+  await page(`/production-check-${Date.now()}/`, 404);
 
   const www = new URL(site);
   www.hostname = `www.${www.hostname}`;
   const redirect = await expect(www.href, 301);
-  const location = redirect?.headers.get("location");
-  if (redirect && !location?.startsWith(site)) {
-    failures.push(
-      `${www.href}: redirects to ${location ?? "nowhere"}, expected ${site}`
-    );
+  if (redirect) {
+    const location = redirect.headers.get("location");
+    if (!location?.startsWith(site)) {
+      failures.push(
+        `${www.href}: redirects to ${location ?? "nowhere"}, expected ${site}`
+      );
+    }
   }
 
   return { failures, checked };

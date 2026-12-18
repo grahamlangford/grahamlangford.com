@@ -1,37 +1,49 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkProduction, firstPostLink } from "./check-production.mjs";
+import {
+  checkProduction,
+  expectedHeaders,
+  firstPostLink,
+} from "./check-production.mjs";
 
 const SITE = "https://example.com";
-const SECURE = {
-  "strict-transport-security": "max-age=31536000; includeSubDomains",
-  "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
-  "x-content-type-options": "nosniff",
-  "referrer-policy": "strict-origin-when-cross-origin",
-  "permissions-policy": "camera=()",
-};
+const SECURE = Object.fromEntries(expectedHeaders());
+const CSP = SECURE["content-security-policy"] ?? "";
 const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a/</link></item></channel></rss>`;
 
+/** @typedef {{ status?: number, headers?: Record<string, string>, body?: string } | Error} FakePage */
+
 /**
- * @param {Record<string, { status?: number, headers?: Record<string, string>, body?: string } | Error>} overrides
+ * @param {boolean} isWww
+ * @param {string} pathname
+ * @returns {FakePage}
+ */
+function defaultPage(isWww, pathname) {
+  if (isWww) return { status: 301, headers: { location: `${SITE}/` } };
+  if (pathname === "/production-check-")
+    return { status: 404, headers: SECURE };
+  if (pathname === "/rss.xml") return { body: RSS_WITH_POST };
+  return { headers: SECURE };
+}
+
+/**
+ * A fake site; `/production-check-` stands for the check's random 404 path.
+ * @param {Record<string, FakePage>} overrides
  */
 function site(overrides = {}) {
   /** @param {string} url */
   return url => {
-    const { pathname, hostname } = new URL(url);
-    /** @type {{ status?: number, headers?: Record<string, string>, body?: string } | Error | undefined} */
-    let page =
+    const { hostname } = new URL(url);
+    const pathname = new URL(url).pathname.replace(
+      /^\/production-check-.*/,
+      "/production-check-"
+    );
+    const isWww = hostname.startsWith("www.");
+    const page =
       overrides[url] ??
-      (hostname.startsWith("www.") ? undefined : overrides[pathname]);
+      (isWww ? undefined : overrides[pathname]) ??
+      defaultPage(isWww, pathname);
     if (page instanceof Error) return Promise.reject(page);
-    if (!page) {
-      if (hostname.startsWith("www."))
-        page = { status: 301, headers: { location: `${SITE}/` } };
-      else if (pathname.startsWith("/production-check-"))
-        page = { status: 404, headers: SECURE };
-      else if (pathname === "/rss.xml") page = { body: RSS_WITH_POST };
-      else page = { headers: SECURE };
-    }
     const body = page.body ?? "";
     return Promise.resolve({
       status: page.status ?? 200,
@@ -41,11 +53,41 @@ function site(overrides = {}) {
   };
 }
 
+test("expects every header the build writes", () => {
+  assert.deepEqual(
+    [...expectedHeaders().keys()],
+    [
+      "content-security-policy",
+      "strict-transport-security",
+      "x-content-type-options",
+      "referrer-policy",
+      "permissions-policy",
+      "cross-origin-opener-policy",
+    ]
+  );
+  assert.match(CSP, /^default-src 'self';.* frame-ancestors 'none'/);
+});
+
 test("a healthy site passes, including the newest post", async () => {
   const { failures, checked } = await checkProduction(SITE, site());
   assert.deepEqual(failures, []);
   assert.ok(checked.includes(`${SITE}/posts/a/`));
   assert.ok(checked.some(url => url.startsWith("https://www.example.com")));
+});
+
+test("the CSP's script hashes may differ from build to build", async () => {
+  const hashed = {
+    ...SECURE,
+    "content-security-policy": CSP.replace(
+      /script-src ([^;]*)/,
+      "script-src $1 'sha256-abc+/=' 'sha256-def'"
+    ),
+  };
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/": { headers: hashed } })
+  );
+  assert.deepEqual(failures, []);
 });
 
 test("an RSS feed with no posts skips the post check", async () => {
@@ -77,52 +119,53 @@ test("each missing security header is named", async () => {
     site({ "/": { headers: { "x-content-type-options": "nosniff" } } })
   );
   assert.deepEqual(failures, [
-    "/: missing strict-transport-security",
     "/: missing content-security-policy",
+    "/: missing strict-transport-security",
     "/: missing referrer-policy",
     "/: missing permissions-policy",
+    "/: missing cross-origin-opener-policy",
   ]);
 });
 
-test("a weakened header is reported with its value", async () => {
+test("any change to a header's value is reported", async () => {
   const weak = {
     ...SECURE,
     "strict-transport-security": "max-age=300",
-    "content-security-policy": "default-src *",
-    "x-content-type-options": "sniff",
+    "referrer-policy": "unsafe-url",
+    "content-security-policy": CSP.replace("object-src 'none'; ", ""),
   };
   const { failures } = await checkProduction(
     SITE,
     site({ "/posts/": { headers: weak } })
   );
   assert.deepEqual(failures, [
-    "/posts/: unexpected strict-transport-security: max-age=300",
-    "/posts/: unexpected content-security-policy: default-src *",
-    "/posts/: unexpected x-content-type-options: sniff",
+    `/posts/: content-security-policy is "${weak["content-security-policy"]}", expected "${CSP}"`,
+    `/posts/: strict-transport-security is "max-age=300", expected "${SECURE["strict-transport-security"] ?? ""}"`,
+    `/posts/: referrer-policy is "unsafe-url", expected "${SECURE["referrer-policy"] ?? ""}"`,
   ]);
 });
 
-test("the newest post is held to the same headers", async () => {
+test("the newest post and the 404 page are held to the same headers", async () => {
   const { failures } = await checkProduction(
     SITE,
-    site({ "/posts/a/": { headers: {} } })
+    site({
+      "/posts/a/": { headers: {} },
+      "/production-check-": { status: 404, headers: {} },
+    })
   );
+  assert.ok(failures.includes("/posts/a/: missing content-security-policy"));
   assert.ok(
-    failures.includes(`${SITE}/posts/a/: missing content-security-policy`)
+    failures.some(f =>
+      /^\/production-check-\d+\/: missing content-security-policy$/.test(f)
+    )
   );
 });
 
 test("a 404 page that answers 200 is reported", async () => {
-  /** @type {import("./check-production.mjs").Get} */
-  const fetchPage = url =>
-    new URL(url).pathname.startsWith("/production-check-")
-      ? Promise.resolve({
-          status: 200,
-          headers: new Headers(SECURE),
-          text: () => Promise.resolve(""),
-        })
-      : site()(url);
-  const { failures } = await checkProduction(SITE, fetchPage);
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/production-check-": { status: 200, headers: SECURE } })
+  );
   assert.equal(failures.length, 1);
   assert.match(failures[0] ?? "", /HTTP 200, expected 404$/);
 });
@@ -147,15 +190,4 @@ test("firstPostLink reads the first item's link and ignores the channel link", (
     firstPostLink(`<rss><channel><link>${SITE}/</link></channel></rss>`),
     undefined
   );
-});
-
-test("a CSP that allows framing is reported", async () => {
-  const framed = { ...SECURE, "content-security-policy": "default-src 'self'" };
-  const { failures } = await checkProduction(
-    SITE,
-    site({ "/": { headers: framed } })
-  );
-  assert.deepEqual(failures, [
-    "/: unexpected content-security-policy: default-src 'self'",
-  ]);
 });
