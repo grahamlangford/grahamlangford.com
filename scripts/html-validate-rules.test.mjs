@@ -35,7 +35,10 @@ test("decodes numeric and named references", () => {
   assert.equal(decodeEntities("&AmP;"), "&AmP;");
   assert.equal(decodeEntities("&LT;&GT;&QUOT;&#X27;"), "<>\"'");
   assert.equal(decodeEntities("&#x10FFFF;"), String.fromCodePoint(0x10ffff));
-  assert.equal(decodeEntities("&#xDFFF;&#xE000;"), "\ufffd\ue000");
+  assert.equal(
+    decodeEntities("&#xD7FF;&#xDFFF;&#xE000;"),
+    "\ud7ff\ufffd\ue000"
+  );
   assert.equal(
     decodeEntities("&#1114112;&#x110000;&#0;&#xD800;"),
     "\ufffd".repeat(4)
