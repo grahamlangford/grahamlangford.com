@@ -36,9 +36,20 @@ test("counts inline scripts and styles, not data blocks", () => {
   assert.deepEqual(inline.css, ["p{color:red}"]);
 });
 
-test("finds static, bare, and dynamic imports, in any quotes", () => {
-  const code =
-    'import{a}from"./a.js";import"./b.mjs";await import(`./c.js`);import(\'../d.js\');import("/e.js");import("react");import(`${base}f.js`);import\'./g.js`';
+test("finds imports in code, not in strings, comments, or other calls", () => {
+  const code = [
+    'import{a}from"./a.js";',
+    'import"./b.mjs";',
+    "await import(`./c.js`);",
+    "import('../d.js');",
+    'import("/e.js");',
+    'import("react");',
+    "import(`${base}f.js`);",
+    "import(name);",
+    'Array.from("h");',
+    "export const s = \"import './i.js' from 'k'\";",
+    '/* from "j" */',
+  ].join("\n");
   assert.deepEqual(importsIn(code), [
     "./a.js",
     "./b.mjs",
@@ -249,4 +260,30 @@ test("exits 1 with a hint when dist has no pages", () => {
     assert.equal(run.status, 1);
     assert.match(run.stderr, /No pages in dist\//);
   });
+});
+
+test("ignores tags in comments and in script, style, and noscript text", () => {
+  const found = assetsIn(`<!-- <script src="/c.js"></script> -->
+<noscript><link rel="stylesheet" href="/n.css"></noscript>
+<script>const h = '<script src="/ghost.js"></' + 'script>';</script>
+<style>/* <link rel="stylesheet" href="/s.css"> */</style>
+<script src="/real.js"></script>`);
+  assert.deepEqual(found.js, ["/real.js"]);
+  assert.deepEqual(found.css, []);
+  assert.equal(found.inline.js.length, 1);
+});
+
+test("names the page and the file when a chunk is missing", () => {
+  withDist(
+    {
+      "_astro/a.js": 'import"./gone.js";',
+      "about/index.html": '<script src="/_astro/a.js"></script>',
+    },
+    dist => {
+      assert.throws(
+        () => checkSize(dist),
+        /^Error: \/about\/: Error: \/_astro\/gone\.js is missing from /
+      );
+    }
+  );
 });

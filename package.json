@@ -54,6 +54,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@types/hast": "3.0.5",
     "@types/lodash.kebabcase": "^4.1.9",
+    "es-module-lexer": "3.0.5",
     "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.3",
     "eslint-plugin-jsx-a11y": "6.10.2",

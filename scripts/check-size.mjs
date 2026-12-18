@@ -1,9 +1,12 @@
-// Counts only what loads as the page opens, including import() chunks (Pagefind's
-// UI arrives that way); later fetches, like Pagefind's index, aren't counted.
+// Counts every script and stylesheet a page can load, import() chunks and islands
+// included; fetches like Pagefind's index aren't.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
+import { init, parse } from "es-module-lexer";
 import { inlineScripts } from "./write-headers.mjs";
+
+await init();
 
 // Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS).
 const BUDGETS = { js: 12_000, css: 18_000 };
@@ -52,7 +55,14 @@ function linkKind(rel, as) {
 export function assetsIn(html) {
   /** @type {{ js: string[], css: string[], inline: { js: string[], css: string[] } }} */
   const found = { js: [], css: [], inline: { js: [], css: [] } };
-  for (const [tag] of html.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
+  // Tags in comments, and text in raw-text elements, don't load anything.
+  const markup = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(
+      /(<(script|style|noscript)\b(?:[^>"]|"[^"]*")*>)[\s\S]*?(<\/\2[^>]*>)/gi,
+      "$1$3"
+    );
+  for (const [tag] of markup.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
     const attrs = attributesOf(tag);
     const rel = ` ${attrs.get("rel") ?? ""} `.toLowerCase();
     const as = attrs.get("as")?.toLowerCase();
@@ -80,16 +90,15 @@ export function assetsIn(html) {
 }
 
 /**
- * What a module imports, statically or by import(), as written. Skips a
- * template built at run time, like Pagefind's `${base}pagefind.js`.
+ * What a module imports, statically or by import(), as written. Skips an
+ * import() of a value built at run time, like Pagefind's `${base}pagefind.js`.
  * @param {string} code
  */
 export function importsIn(code) {
-  return [
-    ...code.matchAll(/(?:\bfrom|\bimport)\s*(?:\(\s*)?(["'`])([^"'`]+)\1/g),
-  ]
-    .map(([, , spec = ""]) => spec)
-    .filter(spec => !spec.includes("${"));
+  const [imports] = parse(code);
+  return imports.flatMap(entry =>
+    entry.type === "dynamic" && entry.glob ? [] : (entry.specifier ?? [])
+  );
 }
 
 /**
@@ -116,7 +125,12 @@ function fileCache(dist) {
   return (/** @type {string} */ path) => {
     let file = files.get(path);
     if (!file) {
-      const code = readFileSync(join(dist, path));
+      let code;
+      try {
+        code = readFileSync(join(dist, path));
+      } catch (error) {
+        throw new Error(`${path} is missing from ${dist}`, { cause: error });
+      }
       file = {
         bytes: gzipSync(code, { level: 9 }).length,
         imports: importsIn(code.toString("utf8")).map(spec => {
@@ -199,10 +213,15 @@ export function checkSize(dist, budgets = BUDGETS, pageBudgets = PAGE_BUDGETS) {
     const assets = assetsIn(readFileSync(file, "utf8"));
     const paths = (/** @type {string[]} */ urls) =>
       urls.map(url => sitePath(url, label));
-    const size = {
-      js: bytesOf(read, paths(assets.js)) + inlineBytes(assets.inline.js),
-      css: bytesOf(read, paths(assets.css)) + inlineBytes(assets.inline.css),
-    };
+    let size;
+    try {
+      size = {
+        js: bytesOf(read, paths(assets.js)) + inlineBytes(assets.inline.js),
+        css: bytesOf(read, paths(assets.css)) + inlineBytes(assets.inline.css),
+      };
+    } catch (error) {
+      throw new Error(`${label}: ${String(error)}`, { cause: error });
+    }
     const budget = { ...budgets, ...pageBudgets[label] };
     sizes.push({ label, ...size, budget });
     problems.push(...overBudget(label, size, budget));
