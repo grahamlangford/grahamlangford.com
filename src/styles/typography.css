@@ -164,8 +164,7 @@
     .line.diff.remove {
       @apply relative inline-block w-full bg-(--code-remove-bg) before:absolute before:-left-3 before:text-(--code-remove-marker) before:content-['-'];
     }
-    /* The tint is about 1.05:1 against the block, so a bar marks the line;
-       a border, unlike the tint, survives forced colors. */
+    /* The tint is ~1.05:1 against the block and forced colors drop it, so a border marks the line. */
     .line.highlighted {
       @apply relative inline-block w-full bg-(--code-highlight-bg) before:absolute before:inset-y-0 before:-left-3 before:border-s-[3px] before:border-(--accent) before:content-[''];
     }
