@@ -88,6 +88,13 @@ test("skips a script whose src is spaced around the equals sign", () => {
   assert.deepEqual(inlineScriptHashes('<script src = "/a.js"></script>'), []);
 });
 
+test("ends a script at any end tag the browser accepts", () => {
+  assert.deepEqual(
+    inlineScriptHashes("<script>a()</script ><script>b()</SCRIPT\n>"),
+    [hashOf("a()"), hashOf("b()")]
+  );
+});
+
 test("reads a quoted > in an attribute as part of the tag", () => {
   const html = '<script data-x="a>b">run();</script>';
   assert.deepEqual(inlineScriptHashes(html), [hashOf("run();")]);

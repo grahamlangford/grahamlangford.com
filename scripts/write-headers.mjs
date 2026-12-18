@@ -25,7 +25,7 @@ const SCRIPT_TYPES = new Set([
 export function inlineScriptHashes(html, label = "a page") {
   const hashes = [];
   for (const [, attrs = "", body = ""] of html.matchAll(
-    /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script>/gi
+    /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script[^>]*>/gi
   )) {
     if (/\ssrc\s*=/i.test(attrs)) continue;
     const [, double, single, bare] =
