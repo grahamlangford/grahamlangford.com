@@ -56,18 +56,19 @@ export function inlineScriptHashes(html, label = "a page") {
   });
 }
 
+// Cloudflare Web Analytics' beacon, which Cloudflare injects at the edge, not in dist/.
+const OUTSIDE_SCRIPTS = ["https://static.cloudflareinsights.com/beacon.min.js"];
+
 /**
- * The site's CSP; 'wasm-unsafe-eval' is for Pagefind. The beacon is Cloudflare Web Analytics, which
- * Cloudflare injects at the edge and which reports to this origin's /cdn-cgi/rum. Styles stay 'unsafe-inline': hashing Shiki's style
+ * The site's CSP; 'wasm-unsafe-eval' is for Pagefind. Styles stay 'unsafe-inline': hashing Shiki's style
  * attributes and Astro's style block per transition:name would outgrow Cloudflare's line limit.
  * @param {Iterable<string>} scriptHashes
  */
 export function contentSecurityPolicy(scriptHashes) {
   const scripts = [...new Set(scriptHashes)].sort().join(" ");
-  const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
   return [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' ${beacon} ${scripts}`.trimEnd(),
+    `script-src 'self' 'wasm-unsafe-eval' ${OUTSIDE_SCRIPTS.join(" ")} ${scripts}`.trimEnd(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",

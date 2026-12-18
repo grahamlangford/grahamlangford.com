@@ -104,7 +104,7 @@ test("lists each hash once, sorted, so builds are reproducible", () => {
   const csp = contentSecurityPolicy(["'sha256-b'", "'sha256-a'", "'sha256-b'"]);
   assert.match(
     csp,
-    /script-src 'self' 'wasm-unsafe-eval' https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js 'sha256-a' 'sha256-b';/
+    /script-src 'self' 'wasm-unsafe-eval' [^;']*'sha256-a' 'sha256-b';/
   );
 });
 

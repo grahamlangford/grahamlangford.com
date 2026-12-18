@@ -121,8 +121,10 @@ Rules:
 ## Analytics
 
 Cloudflare Web Analytics, cookie-free, is turned on in the Cloudflare dashboard with automatic
-setup: Cloudflare injects its beacon at the edge, so it isn't in the built HTML, and it reports
-to this origin's `/cdn-cgi/rum`. The CSP allows that one script by URL in `scripts/write-headers.mjs`.
+setup. Cloudflare injects its beacon at the edge and it reports to this origin's `/cdn-cgi/rum`,
+so the CSP allows only the beacon script (`OUTSIDE_SCRIPTS` in `scripts/write-headers.mjs`). The
+beacon isn't in `dist/`, so `check:size` and `check:csp` don't see it: every page carries a few
+kB more JavaScript than its budget counts.
 
 ## Site config
 
