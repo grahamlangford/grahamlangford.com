@@ -12,8 +12,8 @@ const NAMED = {
 };
 
 /**
- * Decode the character references Astro writes into text, so a length is
- * measured as a reader sees it. An unknown named reference is left as written.
+ * Decode the character references Astro writes into text; an unknown named
+ * reference is left as written.
  * @param {string} text
  */
 export function decodeEntities(text) {
