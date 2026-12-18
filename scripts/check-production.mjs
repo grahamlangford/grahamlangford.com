@@ -78,24 +78,16 @@ const DATE_TIME =
   /^(\d{4})-(\d{2})-(\d{2})t(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:z|[+-]\d{2}:\d{2})$/i;
 
 /**
- * An RFC 3339 date-time's instant, or NaN. Date.parse rolls 2027-02-30 over to March.
+ * An RFC 3339 date-time's instant, or NaN. Date.parse rejects most out-of-range fields,
+ * but rolls a day past the month's end (2027-02-30) and hour 24 into the next day.
  * @param {string} value
  */
 function parseDateTime(value) {
-  const parts = DATE_TIME.exec(value)?.slice(1).map(Number);
+  const parts = DATE_TIME.exec(value)?.slice(1, 5).map(Number);
   if (parts === undefined) return Number.NaN;
-  const [year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0] =
-    parts;
-  const written = new Date(
-    Date.UTC(year, month - 1, day, hour, minute, second)
-  );
-  const real =
-    written.getUTCFullYear() === year &&
-    written.getUTCMonth() === month - 1 &&
-    written.getUTCDate() === day &&
-    written.getUTCHours() === hour &&
-    written.getUTCMinutes() === minute;
-  return real ? Date.parse(value.toUpperCase()) : Number.NaN;
+  const [year = 0, month = 0, day = 0, hour = 0] = parts;
+  const real = new Date(Date.UTC(year, month - 1, day)).getUTCDate() === day;
+  return real && hour < 24 ? Date.parse(value.toUpperCase()) : Number.NaN;
 }
 
 /**

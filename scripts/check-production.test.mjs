@@ -489,3 +489,28 @@ test("securityTxtProblems reads field names and T and Z in any case", () => {
     []
   );
 });
+
+test("securityTxtProblems pins each boundary and rejects junk", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  const valid = "Expires: 2027-06-01T00:00:00Z";
+  /** @param {string} text */
+  const problems = text => securityTxtProblems(`${text}\n`, now);
+  /** @param {string} expires */
+  const at = expires =>
+    problems(`Contact: mailto:a@b.test\nExpires: ${expires}`);
+  for (const contact of ["Contact: foo", "Contact: mailto:"]) {
+    assert.deepEqual(problems(`${contact}\n${valid}`), ["no Contact line"]);
+  }
+  for (const bad of ["2027-06-01T00:75:00Z", "2027-13-01T00:00:00Z"]) {
+    assert.deepEqual(at(bad), [`Expires "${bad}" isn't an RFC 3339 date-time`]);
+  }
+  // Exactly 30 days and exactly 365 days out are the last days that pass.
+  assert.deepEqual(at("2027-01-17T00:00:00Z"), []);
+  assert.deepEqual(at("2027-01-16T23:59:59Z"), [
+    "expires 2027-01-16T23:59:59Z; set Expires to a date less than a year away",
+  ]);
+  assert.deepEqual(at("2027-12-18T00:00:00Z"), []);
+  assert.deepEqual(at("2027-12-19T00:00:00Z"), [
+    "Expires 2027-12-19T00:00:00Z is more than a year away",
+  ]);
+});
