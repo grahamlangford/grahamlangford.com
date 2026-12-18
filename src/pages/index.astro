@@ -35,15 +35,10 @@ const homePath = getRelativeLocaleUrl(locale, "");
   >
     <section id="hero" class="border-border border-b pt-8 pb-6">
       <p aria-hidden="true" class="text-accent mt-4 font-mono text-sm sm:mt-8">
-        ~/ $ cat README
+        ~/ $ cat README<span class="terminal-cursor">▍</span>
       </p>
       <h1 class="my-4 text-4xl font-bold sm:text-5xl">{site.title}</h1>
-      <p class="text-lg">
-        {site.description}
-        <span aria-hidden="true" class="terminal-cursor">
-          ▍
-        </span>
-      </p>
+      <p class="text-lg">{site.description}</p>
       <div class="mt-8 flex items-start gap-5">
         <p>
           I'm Graham Langford, a tech lead and staff software engineer. By

@@ -1,0 +1,37 @@
+---
+import GitHub from "@/assets/icons/socials/github.svg";
+import LinkedIn from "@/assets/icons/socials/linkedin.svg";
+import Mail from "@/assets/icons/socials/mail.svg";
+
+const links = [
+  {
+    href: "https://github.com/grahamlangford",
+    label: "GitHub: grahamlangford",
+    Icon: GitHub,
+  },
+  {
+    href: "https://www.linkedin.com/in/graham-langford/",
+    label: "LinkedIn: graham-langford",
+    Icon: LinkedIn,
+  },
+  {
+    href: "mailto:hello@grahamlangford.com",
+    label: "Email: hello@grahamlangford.com",
+    Icon: Mail,
+  },
+];
+---
+
+<ul class="not-prose my-5 space-y-3">
+  {links.map(({ href, label, Icon }) => (
+    <li>
+      <a
+        href={href}
+        class="text-accent hover:text-accent-2 link-underline inline-flex items-center gap-2 focus-visible:no-underline"
+      >
+        <Icon aria-hidden="true" class="size-6 shrink-0" />
+        {label}
+      </a>
+    </li>
+  ))}
+</ul>
