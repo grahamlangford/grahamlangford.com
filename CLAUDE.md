@@ -35,8 +35,8 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
 - `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
-  budget in `scripts/check-size.mjs`: every script and stylesheet the page can load, imported
-  chunks and islands included.
+  budget in `scripts/check-size.mjs`: every script and stylesheet the page names, and the
+  chunks and islands they import.
   Raise a budget on purpose, in the PR that needs it.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,

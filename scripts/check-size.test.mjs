@@ -288,3 +288,31 @@ test("names the page and the file when a chunk is missing", () => {
     }
   );
 });
+
+test("measures a stylesheet without parsing it as JavaScript", () => {
+  const css = ".font-\\[\\'Mona\\_Sans\\'\\]{font-family:'Mona Sans'}";
+  withDist(
+    {
+      "_astro/a.css": css,
+      "index.html": '<link rel="stylesheet" href="/_astro/a.css">',
+    },
+    dist => {
+      assert.equal(checkSize(dist).sizes[0]?.css, gz(css));
+    }
+  );
+});
+
+test("names a chunk it can't parse", () => {
+  withDist(
+    {
+      "_astro/a.js": "import {",
+      "index.html": '<script src="/_astro/a.js"></script>',
+    },
+    dist => {
+      assert.throws(
+        () => checkSize(dist),
+        /^Error: \/: \/_astro\/a\.js can't be parsed as JavaScript/
+      );
+    }
+  );
+});

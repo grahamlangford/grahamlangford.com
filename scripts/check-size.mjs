@@ -1,5 +1,5 @@
-// Counts every script and stylesheet a page can load, import() chunks and islands
-// included; fetches like Pagefind's index aren't.
+// Counts the scripts and stylesheets a page names, and what they import by a literal
+// path; an import() of a run-time path (Pagefind's pagefind.js) and fetches aren't.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -115,6 +115,26 @@ export function sitePath(url, page) {
 }
 
 /**
+ * The site paths a JavaScript file imports; none for CSS, which the JS lexer
+ * can't parse.
+ * @param {string} path
+ * @param {string} code
+ */
+function jsImports(path, code) {
+  if (!/\.m?js$/.test(path)) return [];
+  let specs;
+  try {
+    specs = importsIn(code);
+  } catch (error) {
+    throw new Error(`${path} can't be parsed as JavaScript`, { cause: error });
+  }
+  return specs.map(spec => {
+    if (/^\.{0,2}\//.test(spec)) return sitePath(spec, path);
+    throw new Error(`${path} imports ${spec}, which this check can't follow`);
+  });
+}
+
+/**
  * Reads, gzips, and finds the imports of each file once, across all pages.
  * @param {string} dist
  */
@@ -132,12 +152,7 @@ function fileCache(dist) {
       }
       file = {
         bytes: gzipSync(code, { level: 9 }).length,
-        imports: importsIn(code.toString("utf8")).map(spec => {
-          if (/^\.{0,2}\//.test(spec)) return sitePath(spec, path);
-          throw new Error(
-            `${path} imports ${spec}, which this check can't follow`
-          );
-        }),
+        imports: jsImports(path, code.toString("utf8")),
       };
       files.set(path, file);
     }
