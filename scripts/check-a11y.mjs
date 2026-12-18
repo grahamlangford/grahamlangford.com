@@ -122,8 +122,8 @@ async function takeBlocked(page) {
   return [...fromPage, ...(logged.get(page)?.splice(0) ?? [])];
 }
 
-// A WebAssembly compile the policy blocks fires no securitypolicyviolation
-// event; Pagefind only logs the CompileError.
+// Pagefind compiles WebAssembly in a worker, out of reach of the page's
+// listener; its CompileError reaches the console.
 /** @type {WeakMap<import("playwright-core").Page, Blocked[]>} */
 const logged = new WeakMap();
 
@@ -226,10 +226,18 @@ async function checkTheme(browser, { origin, paths, csp }, theme) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${origin}/`, { waitUntil: "load" });
   await page.locator("#theme-btn").click();
+  // Resolves once the router has run the next page's scripts.
+  const loaded = page.evaluate(
+    () =>
+      new Promise(resolve => {
+        document.addEventListener("astro:page-load", resolve, { once: true });
+      })
+  );
   await page.locator('#menu-items a[href="/about/"]').click();
-  await page.waitForURL(`${origin}/about/`);
+  await loaded;
   problems.push(...(await audit(page, `/ → /about/ [${theme}, toggled]`)));
 
+  await context.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
   return { problems, lightboxChecked };
 }

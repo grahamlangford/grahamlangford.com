@@ -56,6 +56,22 @@ test("rejects an inline module script, which the client router can't run", () =>
   );
 });
 
+test("hashes the text the browser sees, with CR LF read as LF", () => {
+  assert.deepEqual(inlineScriptHashes("<script>a();\r\nb();\r</script>"), [
+    hashOf("a();\nb();\n"),
+  ]);
+});
+
+test("reads type however it's quoted", () => {
+  for (const tag of ["<script type='module'>", "<script type=module>"]) {
+    assert.throws(
+      () => inlineScriptHashes(`${tag}x()</script>`),
+      /module/,
+      tag
+    );
+  }
+});
+
 test("reads a quoted > in an attribute as part of the tag", () => {
   const html = '<script data-x="a>b">run();</script>';
   assert.deepEqual(inlineScriptHashes(html), [hashOf("run();")]);
@@ -106,6 +122,22 @@ test("collects hashes from every HTML page in the build, and only HTML", () => {
     assert.ok(csp.includes(hashOf("a()")), "script in a top-level page");
     assert.ok(csp.includes(hashOf("b()")), "script in a nested page");
     assert.ok(!csp.includes(hashOf("c()")), "a non-HTML file");
+  } finally {
+    rmSync(dist, { recursive: true });
+  }
+});
+
+test("names the page when the build has an inline module script", () => {
+  const dist = mkdtempSync(join(tmpdir(), "write-headers-"));
+  try {
+    mkdirSync(join(dist, "sub"));
+    writeFileSync(
+      join(dist, "sub", "m.html"),
+      '<script type="module">m()</script>'
+    );
+    assert.throws(() => {
+      writeHeaders(dist);
+    }, /sub[\\/]m\.html has an inline module script/);
   } finally {
     rmSync(dist, { recursive: true });
   }

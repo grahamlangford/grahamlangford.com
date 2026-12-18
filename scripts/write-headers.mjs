@@ -18,8 +18,7 @@ const SCRIPT_TYPES = new Set([
 ]);
 
 /**
- * Hashes of one page's inline scripts, in CSP source form. Reads attributes
- * as Astro writes them: double-quoted.
+ * Hashes of one page's inline scripts, in CSP source form.
  * @param {string} html
  * @param {string} [label] where the page is, for the error
  */
@@ -29,7 +28,9 @@ export function inlineScriptHashes(html, label = "a page") {
     /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script>/gi
   )) {
     if (/\ssrc=/i.test(attrs)) continue;
-    const type = /\stype="([^"]*)"/i.exec(attrs)?.[1]?.toLowerCase() ?? "";
+    const [, double, single, bare] =
+      /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attrs) ?? [];
+    const type = (double ?? single ?? bare ?? "").toLowerCase();
     if (!SCRIPT_TYPES.has(type)) continue;
     if (type === "module") {
       // Astro's client router follows one with a data: URL script, which
@@ -38,18 +39,18 @@ export function inlineScriptHashes(html, label = "a page") {
         `${label} has an inline module script. Load it from a file: drop is:inline, or keep it a classic script.`
       );
     }
+    // The browser hashes the text after the parser turns CR LF into LF.
+    const text = body.replace(/\r\n?/g, "\n");
     hashes.push(
-      `'sha256-${createHash("sha256").update(body).digest("base64")}'`
+      `'sha256-${createHash("sha256").update(text).digest("base64")}'`
     );
   }
   return hashes;
 }
 
 /**
- * Pagefind runs its search index as WebAssembly. Styles stay 'unsafe-inline':
- * Shiki colors each code token with a style attribute, and Astro adds a style
- * block per transition:name, one per post and tag, so hashes would outgrow
- * Cloudflare's line limit. A style can't run code.
+ * The site's CSP; 'wasm-unsafe-eval' is for Pagefind. Styles stay 'unsafe-inline': hashing Shiki's style
+ * attributes and Astro's style block per transition:name would outgrow Cloudflare's line limit.
  * @param {Iterable<string>} scriptHashes
  */
 export function contentSecurityPolicy(scriptHashes) {
