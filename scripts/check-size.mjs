@@ -9,7 +9,7 @@ import { inlineScripts } from "./write-headers.mjs";
 await init();
 
 // Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS). Raise it
-// only for a change every page carries; Cloudflare's edge-injected beacon isn't one (CLAUDE.md).
+// only for a change every page carries in dist/; Cloudflare's edge-injected beacon is exempt (CLAUDE.md).
 const BUDGETS = { js: 12_000, css: 18_000 };
 
 // Kept within HEADROOM of each page's use, so an entry can't outlive the bytes it allows.
