@@ -33,6 +33,7 @@ export default {
     featured: "Featured",
     recentPosts: "Recent Posts",
     allPosts: "All Posts",
+    moreAboutMe: "More about me",
   },
   pages: {
     tagTitle: "Tag",

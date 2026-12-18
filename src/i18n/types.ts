@@ -32,6 +32,7 @@ export interface UIStrings {
     featured: string;
     recentPosts: string;
     allPosts: string;
+    moreAboutMe: string;
   };
   pages: {
     tagTitle: string;
