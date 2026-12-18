@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   DAY,
+  MAX_DAYS,
   RENEW_DAYS,
   SITE as LIVE_SITE,
   checkProduction,
@@ -360,7 +361,15 @@ test("securityTxtProblems names each missing or bad field", () => {
   ]);
   assert.deepEqual(
     securityTxtProblems("Contact: mailto:a@b.test\nExpires: soon\n", now),
-    [`Expires "soon" isn't a date`]
+    [`Expires "soon" isn't an RFC 3339 date-time`]
+  );
+  assert.deepEqual(
+    securityTxtProblems("Contact: mailto:a@b.test\nExpires: 2027-06-01\n", now),
+    [`Expires "2027-06-01" isn't an RFC 3339 date-time`]
+  );
+  assert.deepEqual(
+    securityTxtProblems("Contact: mailto:a@b.test\nExpires: Jun 1 2027\n", now),
+    [`Expires "Jun 1 2027" isn't an RFC 3339 date-time`]
   );
   assert.deepEqual(
     securityTxtProblems(
@@ -386,6 +395,11 @@ test("the published security.txt is valid until a month before it expires", () =
   assert.ok(!Number.isNaN(expires));
   const renewBy = new Date(expires - (RENEW_DAYS + 1) * DAY);
   assert.deepEqual(securityTxtProblems(text, renewBy), []);
+  // Time left only shrinks, so checking this against the real clock can't go stale.
+  assert.ok(
+    expires - Date.now() <= MAX_DAYS * DAY,
+    "Expires is over a year away"
+  );
   assert.match(text, /^Contact: mailto:security@grahamlangford\.com$/m);
   assert.ok(text.includes(`\nCanonical: ${LIVE_SITE}${SECURITY_TXT}\n`));
 });

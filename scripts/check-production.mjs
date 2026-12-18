@@ -71,13 +71,18 @@ export function firstPostLink(rss) {
 // Days of warning before security.txt expires; GitHub emails the failed run.
 export const RENEW_DAYS = 30;
 export const DAY = 24 * 60 * 60 * 1000;
+// RFC 9116 §2.5.5: less than a year, so a forgotten file goes stale.
+export const MAX_DAYS = 366;
+// RFC 3339 date-time, which RFC 9116 requires; Date.parse also takes a bare date.
+const DATE_TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /**
  * A security.txt's Expires value, as written.
  * @param {string} text
  */
 export function securityTxtExpires(text) {
-  return /^Expires: (\S+)$/m.exec(text)?.[1];
+  return /^Expires:(.*)$/m.exec(text)?.[1]?.trim();
 }
 
 /**
@@ -98,13 +103,13 @@ export function securityTxtProblems(text, now) {
     return problems;
   }
   const left = Date.parse(expires) - now.getTime();
-  if (Number.isNaN(left)) problems.push(`Expires "${expires}" isn't a date`);
-  else if (left < RENEW_DAYS * DAY) {
+  if (!DATE_TIME.test(expires) || Number.isNaN(left)) {
+    problems.push(`Expires "${expires}" isn't an RFC 3339 date-time`);
+  } else if (left < RENEW_DAYS * DAY) {
     problems.push(
       `expires ${expires}; set Expires to a date less than a year away`
     );
-  } else if (left > 366 * DAY) {
-    // RFC 9116 §2.5.5: less than a year, so a forgotten file goes stale.
+  } else if (left > MAX_DAYS * DAY) {
     problems.push(`Expires ${expires} is more than a year away`);
   }
   return problems;

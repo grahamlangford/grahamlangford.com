@@ -8,8 +8,8 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 ## Commands
 
 - `pnpm dev`: local dev server
-- `pnpm build`: `astro check`, build, Pagefind index, then `dist/_headers` (security headers, and a
-  CSP that allows each inline script by its hash, so scripts need no CSP edit; a new outside
+- `pnpm build`: `astro check`, build, Pagefind index, then `dist/_headers` (security headers, security.txt's
+  content type, and a CSP that allows each inline script by its hash, so scripts need no CSP edit; a new outside
   origin, like a font, embed, or analytics, does, in `scripts/write-headers.mjs`). Must pass before
   any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
@@ -60,8 +60,9 @@ runs on a PR. GitHub emails a failed scheduled run to whoever last changed its c
 the Actions tab after a deploy. GitHub pauses scheduled workflows after 60 days with no commits, and
 emails before it does.
 UptimeRobot (free plan) checks the homepage, `/search`, and `/rss.xml` every 5 minutes and emails on
-an outage; this workflow covers what it can't: headers, redirects, the 404 page, and the newest
-post.
+an outage; this workflow covers what it can't: headers, redirects, the 404 page, the newest post, and
+`public/.well-known/security.txt`, which fails 30 days before its `Expires`: renew it to under a
+year out.
 
 ## Guardrails
 
