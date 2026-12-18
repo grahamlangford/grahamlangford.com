@@ -105,7 +105,8 @@ Rules:
   Shiki notation comments work: `// [!code highlight]`, `// [!code ++]`, `// [!code --]`.
 - React components go in `src/components/react/` and are imported in `.mdx` posts with a
   `client:visible` directive. Only use one when interaction teaches something text can't;
-  each one adds JavaScript to that post.
+  each one adds JavaScript to that post. React alone is about 69 kB gzipped, so a post with one
+  needs its own entry in `PAGE_BUDGETS` (`scripts/check-size.mjs`).
 
 ## Site config
 

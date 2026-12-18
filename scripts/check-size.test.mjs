@@ -9,6 +9,7 @@ import { gzipSync } from "node:zlib";
 import {
   assetsIn,
   checkSize,
+  attributesOf,
   importsIn,
   overBudget,
   PAGE_BUDGETS,
@@ -35,10 +36,38 @@ test("counts inline scripts and styles, not data blocks", () => {
   assert.deepEqual(inline.css, ["p{color:red}"]);
 });
 
-test("follows static, bare, and dynamic relative imports, in any quotes", () => {
+test("finds static, bare, and dynamic imports, in any quotes", () => {
   const code =
-    'import{a}from"./a.js";import"./b.js";await import(`./c.js`);import("../d.js");import("https://x/e.js")';
-  assert.deepEqual(importsIn(code), ["./a.js", "./b.js", "./c.js", "../d.js"]);
+    'import{a}from"./a.js";import"./b.mjs";await import(`./c.js`);import(\'../d.js\');import("/e.js");import("react");import(`${base}f.js`)';
+  assert.deepEqual(importsIn(code), [
+    "./a.js",
+    "./b.mjs",
+    "./c.js",
+    "../d.js",
+    "/e.js",
+    "react",
+  ]);
+});
+
+test("reads attributes in any quoting", () => {
+  assert.deepEqual(
+    [...attributesOf(`<script  SRC = '/a.js' defer type=module data-x="a'b">`)],
+    [
+      ["src", "/a.js"],
+      ["defer", ""],
+      ["type", "module"],
+      ["data-x", "a'b"],
+    ]
+  );
+});
+
+test("counts preloads and every island URL", () => {
+  const found = assetsIn(`<link rel="preload" as="script" href="/p.js">
+<link rel="preload" as="style" href="/p.css"><link rel="preload" as="font" href="/f.woff2">
+<link rel="alternate stylesheet" href="/alt.css">
+<astro-island component-url="/c.js" renderer-url="/r.js" before-hydration-url="/b.js"></astro-island>`);
+  assert.deepEqual(found.js, ["/p.js", "/c.js", "/r.js", "/b.js"]);
+  assert.deepEqual(found.css, ["/p.css", "/alt.css"]);
 });
 
 test("resolves a page's URLs to site paths, and refuses other sites", () => {
@@ -189,4 +218,18 @@ test("exits 1 and names the page when one is over budget", () => {
       );
     }
   );
+});
+
+test("fails on an import it can't follow, instead of skipping it", () => {
+  for (const spec of ["react", "https://cdn.example/a.js"]) {
+    withDist(
+      {
+        "_astro/a.js": `import"${spec}";`,
+        "index.html": '<script src="/_astro/a.js"></script>',
+      },
+      dist => {
+        assert.throws(() => checkSize(dist), /\/_astro\/a\.js imports/);
+      }
+    );
+  }
 });

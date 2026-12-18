@@ -1,7 +1,7 @@
 // Counts only what loads as the page opens, including import() chunks (Pagefind's
 // UI arrives that way); later fetches, like Pagefind's index, aren't counted.
 import { readdirSync, readFileSync } from "node:fs";
-import { join, posix, relative } from "node:path";
+import { join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
 import { inlineScripts } from "./write-headers.mjs";
 
@@ -14,6 +14,37 @@ export const PAGE_BUDGETS = { "/search/": { js: 45_000 } };
 /** @typedef {Sizes & { label: string, budget: Sizes }} PageSize */
 
 /**
+ * An opening tag's attributes, lowercased names to values, in any quoting.
+ * @param {string} tag
+ */
+export function attributesOf(tag) {
+  /** @type {Map<string, string>} */
+  const attrs = new Map();
+  for (const [, name = "", double, single, bare] of tag.matchAll(
+    /\s([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
+  )) {
+    attrs.set(name.toLowerCase(), double ?? single ?? bare ?? "");
+  }
+  return attrs;
+}
+
+/**
+ * Whether a <link> loads script or style as the page opens.
+ * @param {string} rel space-padded, lowercased
+ * @param {string | undefined} as
+ */
+function linkKind(rel, as) {
+  const preload = rel.includes(" preload ");
+  if (rel.includes(" modulepreload ") || (preload && as === "script")) {
+    return "js";
+  }
+  if (rel.includes(" stylesheet ") || (preload && as === "style")) {
+    return "css";
+  }
+  return undefined;
+}
+
+/**
  * URLs of the scripts and stylesheets a page loads, and its inline script and
  * style text.
  * @param {string} html
@@ -22,20 +53,22 @@ export function assetsIn(html) {
   /** @type {{ js: string[], css: string[], inline: { js: string[], css: string[] } }} */
   const found = { js: [], css: [], inline: { js: [], css: [] } };
   for (const [tag] of html.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
-    const attr = (/** @type {string} */ name) =>
-      new RegExp(`\\s${name}="([^"]*)"`, "i").exec(tag)?.[1];
-    const rel = attr("rel") ?? "";
-    const isLink = /^<link\b/i.test(tag);
-    const urls = /^<script\b/i.test(tag)
-      ? [attr("src")]
-      : /^<astro-island\b/i.test(tag)
-        ? [attr("component-url"), attr("renderer-url")]
-        : isLink && /\bmodulepreload\b/i.test(rel)
-          ? [attr("href")]
-          : [];
-    for (const url of urls) if (url) found.js.push(url);
-    const href = attr("href");
-    if (isLink && /\bstylesheet\b/i.test(rel) && href) found.css.push(href);
+    const attrs = attributesOf(tag);
+    const rel = ` ${attrs.get("rel") ?? ""} `.toLowerCase();
+    const as = attrs.get("as")?.toLowerCase();
+    const href = attrs.get("href");
+    if (/^<script\b/i.test(tag)) {
+      const src = attrs.get("src");
+      if (src) found.js.push(src);
+    } else if (/^<astro-island\b/i.test(tag)) {
+      // component-url, renderer-url, before-hydration-url, and any to come.
+      for (const [name, url] of attrs) {
+        if (name.endsWith("-url") && url) found.js.push(url);
+      }
+    } else if (/^<link\b/i.test(tag) && href) {
+      const kind = linkKind(rel, as);
+      if (kind) found[kind].push(href);
+    }
   }
   found.inline.js = inlineScripts(html).map(({ body }) => body);
   for (const [, body = ""] of html.matchAll(
@@ -47,20 +80,21 @@ export function assetsIn(html) {
 }
 
 /**
- * Relative chunks a module imports, statically or by import().
+ * What a module imports, statically or by import(), as written. Skips a
+ * template built at run time, like Pagefind's `${base}pagefind.js`.
  * @param {string} code
  */
 export function importsIn(code) {
   return [
-    ...code.matchAll(
-      /(?:\bfrom|\bimport)\s*(?:\(\s*)?["'`](\.{1,2}\/[^"'`]+\.js)["'`]/g
-    ),
-  ].map(([, path = ""]) => path);
+    ...code.matchAll(/(?:\bfrom|\bimport)\s*(?:\(\s*)?(["'`])([^"'`]+)\1/g),
+  ]
+    .map(([, , spec = ""]) => spec)
+    .filter(spec => !spec.includes("${"));
 }
 
 /**
- * The site path a URL on a page points to. Throws on another origin, which
- * the CSP would block and this check can't measure.
+ * The site path a URL on a page points to. Throws on an absolute URL, which
+ * this check can't measure.
  * @param {string} url
  * @param {string} page the page's own path
  */
@@ -85,9 +119,12 @@ function fileCache(dist) {
       const code = readFileSync(join(dist, path));
       file = {
         bytes: gzipSync(code, { level: 9 }).length,
-        imports: importsIn(code.toString("utf8")).map(spec =>
-          posix.join(posix.dirname(path), spec)
-        ),
+        imports: importsIn(code.toString("utf8")).map(spec => {
+          if (/^\.{0,2}\//.test(spec)) return sitePath(spec, path);
+          throw new Error(
+            `${path} imports ${spec}, which this check can't follow`
+          );
+        }),
       };
       files.set(path, file);
     }
@@ -188,6 +225,10 @@ export function tightest(sizes) {
 
 if (import.meta.main) {
   const { sizes, problems } = checkSize("dist");
+  if (sizes.length === 0) {
+    console.error("No pages in dist/. Run pnpm build first.");
+    process.exit(1);
+  }
   if (problems.length > 0) {
     console.error(`Over budget (${String(problems.length)}):`);
     for (const line of problems) console.error(`  ${line}`);
