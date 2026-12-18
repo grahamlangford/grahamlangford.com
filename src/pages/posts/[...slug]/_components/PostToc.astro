@@ -18,6 +18,7 @@ const items = buildTocTree(headings);
     <a href="#article" class="toc-skip">
       {t.a11y.skipTableOfContents}
     </a>
+    <!-- [html-validate-disable-next unique-landmark: hidden while the TOC popover can open] -->
     <nav aria-labelledby="toc-side-label" data-toc-nav>
       <h2 id="toc-side-label" class="toc-label">
         {label}

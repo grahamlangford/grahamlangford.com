@@ -34,6 +34,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
   and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
+- `pnpm check:html`: after a build, html-validate's recommended rules (`.htmlvalidate.mjs`), on every
+  page in `dist/`, except Pagefind's. Disable a rule for one element with
+  `<!-- [html-validate-disable-next <rule>: <why>] -->`. A `style` attribute may set CSS
+  variables only (Shiki's token colors); put anything else in a class.
 - `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
   budget in `scripts/check-size.mjs`: every script and stylesheet the page names, and the
   chunks and islands they import. A page that needs more gets its own entry in `PAGE_BUDGETS`,
@@ -43,7 +47,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` again), and Accessibility (a
+(`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, `check:html`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` and `check:html` again), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 

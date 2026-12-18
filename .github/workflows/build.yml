@@ -31,11 +31,13 @@ jobs:
         run: pnpm run check:csp
       - name: Check each page's JavaScript and CSS against its budget
         run: pnpm run check:size
+      - name: Validate each page's HTML
+        run: pnpm run check:html
       - name: Validate Cloudflare config
         run: pnpm wrangler deploy --dry-run
         env:
           WRANGLER_SEND_METRICS: "false"
-      # Drafts too, so a post's author meets its budget, not the PR that publishes it.
+      # Drafts too, so a post's author meets these checks, not the PR that publishes it.
       - name: Build, unpublished posts included
         run: pnpm run build
         env:
@@ -44,3 +46,5 @@ jobs:
         run: pnpm run check:size
         env:
           INCLUDE_UNPUBLISHED: "true"
+      - name: Validate drafts' HTML
+        run: pnpm run check:html
