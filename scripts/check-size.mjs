@@ -1,7 +1,5 @@
-// Fails when a page's JavaScript or CSS, gzipped, passes its budget. Counts
-// what a page loads as it opens: its scripts, stylesheets, islands, the chunks
-// they import (import() too, since Pagefind's UI comes that way), and inline
-// scripts and styles. Not fetches made later, like Pagefind's index.
+// Counts only what loads as the page opens, including import() chunks (Pagefind's
+// UI arrives that way); later fetches, like Pagefind's index, aren't counted.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -10,7 +8,7 @@ import { inlineScripts } from "./write-headers.mjs";
 // Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS).
 const BUDGETS = { js: 12_000, css: 18_000 };
 // Pagefind's UI (27 kB) loads with the search page: 35.7 kB JS in all.
-const PAGE_BUDGETS = { "/search/": { js: 45_000 } };
+export const PAGE_BUDGETS = { "/search/": { js: 45_000 } };
 
 /** @typedef {{ js: number, css: number }} Sizes */
 /** @typedef {Sizes & { label: string, budget: Sizes }} PageSize */

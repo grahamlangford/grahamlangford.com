@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import {
@@ -9,6 +11,7 @@ import {
   checkSize,
   importsIn,
   overBudget,
+  PAGE_BUDGETS,
   pageLabel,
   sitePath,
   tightest,
@@ -59,54 +62,131 @@ test("reports each kind over its budget, and not one at it", () => {
   ]);
 });
 
-test("names the page closest to its budget", () => {
-  const budget = { js: 100, css: 100 };
+test("names the page closest to its budget, not the biggest", () => {
   assert.deepEqual(
     tightest([
-      { label: "/a/", js: 50, css: 90, budget },
-      { label: "/b/", js: 300, css: 10, budget: { js: 400, css: 100 } },
+      { label: "/a/", js: 200, css: 90, budget: { js: 210, css: 100 } },
+      { label: "/b/", js: 300, css: 95, budget: { js: 1000, css: 1000 } },
     ]),
-    ["JS 300 of 400 bytes on /b/", "CSS 90 of 100 bytes on /a/"]
+    ["JS 200 of 210 bytes on /a/", "CSS 90 of 100 bytes on /a/"]
   );
 });
 
-test("adds every chunk a page reaches once, with page budgets", () => {
-  const dist = mkdtempSync(join(tmpdir(), "size-"));
+const gz = (/** @type {string} */ text) => gzipSync(text, { level: 9 }).length;
+
+/**
+ * A built site in a temp directory, removed after the callback.
+ * @param {Record<string, string>} files paths relative to dist
+ * @param {(dist: string) => void} callback
+ */
+function withDist(files, callback) {
+  const root = mkdtempSync(join(tmpdir(), "size-"));
+  const dist = join(root, "dist");
   try {
-    mkdirSync(join(dist, "_astro"));
-    mkdirSync(join(dist, "search"));
-    const shared = "export const x = 1;";
-    const entry = 'import"./shared.js";import(`./lazy.js`);';
-    const lazy = 'import"./shared.js";export const y = 2;';
-    writeFileSync(join(dist, "_astro/shared.js"), shared);
-    writeFileSync(join(dist, "_astro/entry.js"), entry);
-    writeFileSync(join(dist, "_astro/lazy.js"), lazy);
-    writeFileSync(join(dist, "_astro/a.css"), "p{}");
-    const page =
-      '<script type="module" src="/_astro/entry.js"></script><link rel="stylesheet" href="/_astro/a.css">';
-    writeFileSync(join(dist, "index.html"), page);
-    writeFileSync(join(dist, "search/index.html"), page);
-    const gz = (/** @type {string} */ text) =>
-      gzipSync(text, { level: 9 }).length;
-    const jsTotal = gz(shared) + gz(entry) + gz(lazy);
-    const { sizes, problems } = checkSize(
-      dist,
-      { js: jsTotal - 1, css: 100 },
-      { "/search/": { js: jsTotal } }
-    );
-    assert.deepEqual(
-      sizes
-        .map(({ label, js, css }) => ({ label, js, css }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-      [
-        { label: "/", js: jsTotal, css: gz("p{}") },
-        { label: "/search/", js: jsTotal, css: gz("p{}") },
-      ]
-    );
-    assert.deepEqual(problems, [
-      `/: JS is ${String(jsTotal)} bytes gzipped, over its ${String(jsTotal - 1)}-byte budget`,
-    ]);
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dist, path)), { recursive: true });
+      writeFileSync(join(dist, path), text);
+    }
+    callback(dist);
   } finally {
-    rmSync(dist, { recursive: true });
+    rmSync(root, { recursive: true });
   }
+}
+
+test("adds every chunk and inline block a page reaches, each chunk once", () => {
+  const chunks = {
+    "_astro/entry.js": 'import"./shared.js";import(`./lazy.js`);',
+    "_astro/lazy.js": 'import"./deep/leaf.js";export const y = 2;',
+    "_astro/deep/leaf.js": 'import"../shared.js";export const z = 3;',
+    "_astro/shared.js": "export const x = 1;",
+    "_astro/island.js": 'import"./shared.js";export default 1;',
+    "posts/x/renderer.js": "export default 2;",
+  };
+  const inline = ["let a = 1;", "let b = 2;"]; // as written in the page
+  const style = "p{color:red}";
+  // A nested page, with page-relative URLs, and an island beside the script.
+  const page = `<script type="module" src="../../_astro/entry.js"></script>
+<astro-island component-url="../../_astro/island.js" renderer-url="./renderer.js"></astro-island>
+<link rel="stylesheet" href="../../_astro/a.css">
+<script>let a = 1;</script><script>let b = 2;</script><style>${style}</style>`;
+  withDist(
+    { ...chunks, "_astro/a.css": "p{}", "posts/x/index.html": page },
+    dist => {
+      const { sizes, problems } = checkSize(
+        dist,
+        { js: 100_000, css: 100_000 },
+        {}
+      );
+      assert.deepEqual(sizes, [
+        {
+          label: "/posts/x/",
+          js:
+            Object.values(chunks).reduce((sum, code) => sum + gz(code), 0) +
+            inline.reduce((sum, code) => sum + gz(code), 0),
+          css: gz("p{}") + gz(style),
+          budget: { js: 100_000, css: 100_000 },
+        },
+      ]);
+      assert.deepEqual(problems, []);
+    }
+  );
+});
+
+test("a page budget overrides only the kinds it names", () => {
+  const css = "p{color:red}".repeat(50);
+  withDist(
+    {
+      "_astro/a.js": "export const x = 1;",
+      "_astro/a.css": css,
+      "index.html":
+        '<script type="module" src="/_astro/a.js"></script><link rel="stylesheet" href="/_astro/a.css">',
+      "search/index.html":
+        '<script type="module" src="/_astro/a.js"></script><link rel="stylesheet" href="/_astro/a.css">',
+    },
+    dist => {
+      const js = gz("export const x = 1;");
+      const { problems } = checkSize(
+        dist,
+        { js: js - 1, css: gz(css) - 1 },
+        { "/search/": { js } }
+      );
+      assert.deepEqual(problems.sort(), [
+        `/: CSS is ${String(gz(css))} bytes gzipped, over its ${String(gz(css) - 1)}-byte budget`,
+        `/: JS is ${String(js)} bytes gzipped, over its ${String(js - 1)}-byte budget`,
+        `/search/: CSS is ${String(gz(css))} bytes gzipped, over its ${String(gz(css) - 1)}-byte budget`,
+      ]);
+    }
+  );
+});
+
+test("the search page's budget is keyed by the label it gets", () => {
+  assert.ok(Object.hasOwn(PAGE_BUDGETS, pageLabel("search/index.html")));
+});
+
+test("exits 1 and names the page when one is over budget", () => {
+  const big = Array.from(
+    { length: 4000 },
+    (_, i) => `let v${String(i)} = ${String(i * 7919)};`
+  ).join("");
+  withDist(
+    {
+      "_astro/big.js": big,
+      "index.html": '<script src="/_astro/big.js"></script>',
+    },
+    dist => {
+      const run = spawnSync(
+        process.execPath,
+        [fileURLToPath(new URL("check-size.mjs", import.meta.url))],
+        {
+          cwd: dirname(dist),
+          encoding: "utf8",
+        }
+      );
+      assert.equal(run.status, 1);
+      assert.match(
+        run.stderr,
+        /Over budget \(1\):\n {2}\/: JS is \d+ bytes gzipped/
+      );
+    }
+  );
 });
