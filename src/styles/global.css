@@ -42,8 +42,14 @@
 }
 
 /* Blinks for under 5 seconds, then holds still (WCAG 2.2.2). */
+/* Drawn, not typed: the code font has no cursor glyph, and the fallback's sits
+   at the left of a wider cell and past the capitals. This bar fills one
+   code-font cell from the baseline to the top of the capitals. A border, not a
+   background, so it stays visible in forced-colors mode. */
 @utility terminal-cursor {
-  @apply text-accent ms-0.5 font-mono;
+  @apply text-accent inline-block h-[1cap] w-0 align-baseline font-mono;
+  border-inline-start: 0.6ch solid currentColor;
+  margin-inline: 0.2ch;
 
   @media (prefers-reduced-motion: no-preference) {
     animation: terminal-blink 1s steps(1) 4;
