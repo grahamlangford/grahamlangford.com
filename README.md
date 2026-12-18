@@ -3,8 +3,8 @@
 Source for [grahamlangford.com](https://grahamlangford.com), a blog about agentic programming:
 guardrails, hooks, skills, and routines.
 
-Built with [Astro](https://astro.build/) and the [AstroPaper](https://github.com/satnaing/astro-paper)
-theme (MIT, see `LICENSE`), with React for the occasional interactive example. Hosted as
+Built with [Astro](https://astro.build/), starting from the
+[AstroPaper](https://github.com/satnaing/astro-paper) theme (MIT, see `LICENSE`), with React for the occasional interactive example. Hosted as
 static files on Cloudflare.
 
 ```sh
