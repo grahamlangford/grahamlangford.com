@@ -118,6 +118,12 @@ Rules:
   each one adds JavaScript to that post. React alone is about 69 kB gzipped, so a post with one
   needs its own entry in `PAGE_BUDGETS` (`scripts/check-size.mjs`), in the PR that adds it.
 
+## Analytics
+
+Cloudflare Web Analytics, cookie-free, is turned on in the Cloudflare dashboard with automatic
+setup: Cloudflare injects its beacon at the edge, so it isn't in the built HTML, and it reports
+to this origin's `/cdn-cgi/rum`. The CSP allows that one script by URL in `scripts/write-headers.mjs`.
+
 ## Site config
 
 Edit `astro-paper.config.ts` for title, socials, and features. `src/config.ts` only applies
