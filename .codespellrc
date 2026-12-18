@@ -4,4 +4,4 @@
 check-hidden = true
 skip = pnpm-lock.yaml,*.svg,*.png,*.jpg,*.webp,*.woff2
 # Accepted spellings codespell would "correct".
-ignore-words-list = unparseable
+ignore-words-list = fallow,unparseable
