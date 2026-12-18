@@ -11,10 +11,11 @@ on:
   pull_request:
     paths:
       - .github/workflows/external-links.yml
+      - .github/actions/setup/**
       - lychee.toml
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:

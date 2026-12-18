@@ -45,7 +45,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   Raise the site-wide `BUDGETS` only for a change every page carries. With `INCLUDE_UNPUBLISHED=true`,
   drafts and future posts are checked too, and an entry for a page that isn't built fails.
 
-CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
+CI is five required workflows, whose jobs run in parallel: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
 (`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, `check:html`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` and `check:html` again), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. External links (lychee, config in `lychee.toml`) is
@@ -70,8 +70,8 @@ reason, or one that no longer suppresses anything, fails lint.
   Dependabot's cooldown matches. A security fix that can't wait gets an exact
   `minimumReleaseAgeExclude` entry with the date it clears.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
-  `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
-  `main` ruleset's required checks.
+  `permissions: {}`, no persisted checkout credentials. A new job in a required workflow must be added to
+  the `main` ruleset's required checks.
 - **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
   `astro check`, ESLint, and Prettier before a turn ends and sends any errors back to fix. A tree
   that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
