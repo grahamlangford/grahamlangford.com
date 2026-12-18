@@ -38,7 +38,7 @@
   --callout-example: #4c1d95;
 }
 
-/* Dark theme values, on screen only, so paper gets the light theme. */
+/* Dark theme values. Screen only; see print.css. */
 @media screen {
   [data-theme="dark"] {
     --background: #071316;
