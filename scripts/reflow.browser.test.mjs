@@ -67,6 +67,32 @@ test("reports paint containment clipping text", async () => {
   );
 });
 
+test("reports every paint-containing value clipping tall text", async () => {
+  for (const contain of ["paint", "content", "strict"]) {
+    const found = await problems(
+      `<main>${TALL}</main>`,
+      `main{contain:${contain};width:200px;height:20px}`
+    );
+    assert.ok(found.includes("/t/ at 320px: clips text in main"), contain);
+  }
+});
+
+test("doesn't count layout containment as clipping", async () => {
+  const found = await problems(
+    `<main>${TALL}</main>`,
+    "main{contain:layout;width:200px;height:20px}"
+  );
+  assert.deepEqual(found, []);
+});
+
+test("reports text spacing clipping mobile-only text at 320px", async () => {
+  const found = await problems(
+    "<main>Fits on one line, then wraps.</main><p>x</p>",
+    "main{width:300px;height:1.6em;overflow:hidden;font:16px monospace}@media (min-width:640px){main{display:none}}"
+  );
+  assert.deepEqual(found, ["/t/ at 320px, text spacing: clips text in main"]);
+});
+
 test("doesn't report an axis that scrolls", async () => {
   const box = `<div style="width:200px;height:20px;overflow-x:hidden">${TALL}</div>`;
   assert.deepEqual(await problems(box), []);
