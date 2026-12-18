@@ -4,21 +4,33 @@ import { Rule } from "html-validate";
 /** @type {Record<string, string>} */
 const NAMED = {
   amp: "&",
+  AMP: "&",
   lt: "<",
+  LT: "<",
   gt: ">",
+  GT: ">",
   quot: '"',
+  QUOT: '"',
   apos: "'",
   nbsp: "\u00a0",
 };
 
+/** @param {number} code */
+function fromCode(code) {
+  // A browser shows U+FFFD for these.
+  const invalid =
+    code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff);
+  return invalid ? "\ufffd" : String.fromCodePoint(code);
+}
+
 /**
  * Decode the character references Astro writes into text; an unknown named
- * reference is left as written.
+ * reference is left as written. Names are case-sensitive, as in HTML.
  * @param {string} text
  */
 export function decodeEntities(text) {
   return text.replace(
-    /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/giu,
+    /&(?:#(\d+)|#[xX]([\da-fA-F]+)|([a-zA-Z]+));/gu,
     /**
      * @param {string} whole
      * @param {string | undefined} dec
@@ -26,10 +38,9 @@ export function decodeEntities(text) {
      * @param {string | undefined} name
      */
     (whole, dec, hex, name) => {
-      if (dec !== undefined) return String.fromCodePoint(Number(dec));
-      if (hex !== undefined)
-        return String.fromCodePoint(Number.parseInt(hex, 16));
-      return NAMED[String(name).toLowerCase()] ?? whole;
+      if (dec !== undefined) return fromCode(Number(dec));
+      if (hex !== undefined) return fromCode(Number.parseInt(hex, 16));
+      return NAMED[String(name)] ?? whole;
     }
   );
 }
