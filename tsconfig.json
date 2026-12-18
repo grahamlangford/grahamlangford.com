@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strictest",
-  "include": [".astro/types.d.ts", "**/*"],
+  "include": [".astro/types.d.ts", ".htmlvalidate.mjs", "**/*"],
   "exclude": ["dist", "public/pagefind"],
   "compilerOptions": {
     // Astro props pass `undefined` for absent optional values throughout.
