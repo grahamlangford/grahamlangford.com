@@ -36,6 +36,7 @@ const items = withToc ? buildTocTree(headings) : [];
 
 {withToc && (
   <div id="toc-popover" class="toc-popover" popover data-pagefind-ignore>
+    <!-- [html-validate-disable-next unique-landmark: closed, or the side TOC is hidden] -->
     <nav aria-labelledby="toc-popover-label" data-toc-nav>
       <h2 id="toc-popover-label" class="toc-label">
         {t.post.tableOfContents}

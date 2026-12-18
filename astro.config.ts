@@ -15,6 +15,7 @@ import {
   transformerNotationWordHighlight,
 } from "@shikijs/transformers";
 import { transformerFileName } from "./src/utils/transformers/fileName";
+import { transformerStyleToClass } from "./src/utils/transformers/styleToClass";
 import { abyssCodeTheme, sandCodeTheme } from "./src/utils/codeThemes";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
 import { calloutIcons } from "./src/utils/calloutIcons";
@@ -62,6 +63,7 @@ export default defineConfig({
         transformerNotationHighlight(),
         transformerNotationWordHighlight(),
         transformerNotationDiff({ matchAlgorithm: "v3" }),
+        transformerStyleToClass(),
       ],
     },
   },

@@ -61,9 +61,11 @@ const ariaCurrent = (path: string) =>
     </a>
     <nav
       id="nav-menu"
+      aria-label="Site"
       class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
     >
       <button
+        type="button"
         id="menu-btn"
         class="focus-outline self-end p-2 sm:hidden"
         aria-label={t.a11y.openMenu}
@@ -146,6 +148,7 @@ const ariaCurrent = (path: string) =>
         {features.lightAndDarkMode && (
           <li class="col-span-1 flex items-center justify-center">
             <button
+              type="button"
               id="theme-btn"
               class="focus-outline hover:[&>svg]:text-accent-2 relative size-12 p-4 sm:size-8"
               title={t.a11y.darkTheme}

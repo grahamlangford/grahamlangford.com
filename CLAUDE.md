@@ -34,6 +34,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
   and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
+- `pnpm check:html`: after a build, html-validate's recommended rules (`.htmlvalidate.mjs`), on every
+  page in `dist/`, except Pagefind's. Disable a rule for one element with
+  `<!-- [html-validate-disable-next <rule>: <why>] -->`. A `style` attribute may set CSS
+  variables only (Shiki's token colors); put anything else in a class.
 - `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
   budget in `scripts/check-size.mjs`: every script and stylesheet the page names, and the
   chunks and islands they import. A page that needs more gets its own entry in `PAGE_BUDGETS`,
@@ -41,11 +45,12 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   Raise the site-wide `BUDGETS` only for a change every page carries. With `INCLUDE_UNPUBLISHED=true`,
   drafts and future posts are checked too, and an entry for a page that isn't built fails.
 
-CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
+CI is five required workflows, whose jobs run in parallel: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` again), and Accessibility (a
-build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
-path-filter a workflow: a required check that never runs blocks the PR.
+(`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, `check:html`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` and `check:html` again), and Accessibility (a
+build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. External links (lychee, config in `lychee.toml`) is
+not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
+path-filter a required workflow: a required check that never runs blocks the PR.
 
 ## Guardrails
 
@@ -65,8 +70,8 @@ reason, or one that no longer suppresses anything, fails lint.
   Dependabot's cooldown matches. A security fix that can't wait gets an exact
   `minimumReleaseAgeExclude` entry with the date it clears.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
-  `permissions: {}`, no persisted checkout credentials. A new job's name must be added to the
-  `main` ruleset's required checks.
+  `permissions: {}`, no persisted checkout credentials. A new job in a required workflow must be added to
+  the `main` ruleset's required checks.
 - **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
   `astro check`, ESLint, and Prettier before a turn ends and sends any errors back to fix. A tree
   that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
