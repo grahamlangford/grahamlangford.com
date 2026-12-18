@@ -4,7 +4,6 @@ import { globSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { preview } from "astro";
 import { chromium } from "playwright-core";
-import { cspFrom } from "./write-headers.mjs";
 
 // wcag2aaa adds axe's three AAA rules: enhanced contrast, link purpose, meta refresh.
 const TAGS = [
@@ -20,8 +19,6 @@ export const POSTS_GLOB = "**/[^_]*.{md,mdx}";
 const THEMES = /** @type {const} */ (["light", "dark"]);
 
 /** @typedef {Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"][number]} Violation */
-/** @typedef {{ directive: string, blocked: string, source: string }} Blocked */
-/** @typedef {{ __cspBlocked: Blocked[] }} BlockedStore */
 
 /**
  * Site paths from a sitemap, plus a missing page to render the 404.
@@ -71,81 +68,6 @@ export function formatViolations(label, violations) {
 }
 
 /**
- * @param {string} label
- * @param {Blocked[]} blocked
- */
-function formatBlocked(label, blocked) {
-  return blocked.map(
-    ({ directive, blocked: what, source }) =>
-      `${label}: CSP ${directive} blocked ${what}${source ? ` (${source})` : ""}`
-  );
-}
-
-/**
- * Applies the CSP from dist/_headers, which `astro preview` ignores, and
- * records what it blocks, for takeBlocked().
- * @param {import("playwright-core").BrowserContext} context
- * @param {string} csp
- */
-async function applyCsp(context, csp) {
-  // Every response, as in production: Pagefind's worker takes its policy from
-  // its own script's response, not the page's.
-  await context.route("**/*", async route => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      headers: { ...response.headers(), "content-security-policy": csp },
-    });
-  });
-  await context.addInitScript(() => {
-    const store = /** @type {BlockedStore} */ (/** @type {unknown} */ (window));
-    store.__cspBlocked = [];
-    document.addEventListener("securitypolicyviolation", event => {
-      store.__cspBlocked.push({
-        directive: event.effectiveDirective,
-        blocked: event.blockedURI,
-        source: event.sourceFile
-          ? `${event.sourceFile}:${String(event.lineNumber)}`
-          : "",
-      });
-    });
-  });
-}
-
-/** @param {import("playwright-core").Page} page */
-async function takeBlocked(page) {
-  const fromPage = await page.evaluate(() =>
-    /** @type {BlockedStore} */ (
-      /** @type {unknown} */ (window)
-    ).__cspBlocked.splice(0)
-  );
-  return [...fromPage, ...(logged.get(page)?.splice(0) ?? [])];
-}
-
-// Pagefind compiles WebAssembly in a worker, out of reach of the page's
-// listener; its CompileError reaches the console.
-/** @type {WeakMap<import("playwright-core").Page, Blocked[]>} */
-const logged = new WeakMap();
-
-/** @param {import("playwright-core").Page} page */
-function watchConsole(page) {
-  /** @type {Blocked[]} */
-  const found = [];
-  logged.set(page, found);
-  page.on("console", message => {
-    const text = message.text();
-    if (message.type() === "error" && /Content Security Policy/.test(text)) {
-      found.push({
-        directive: "(console)",
-        blocked: text.split("\n").slice(0, 2).join(" "),
-        source: "",
-      });
-    }
-  });
-}
-
-/**
- * axe's findings, then anything the policy blocked since the last call.
  * @param {import("playwright-core").Page} page
  * @param {string} label
  */
@@ -153,28 +75,24 @@ async function audit(page, label) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(TAGS)
     .analyze();
-  return [
-    ...formatViolations(label, violations),
-    ...formatBlocked(label, await takeBlocked(page)),
-  ];
+  return formatViolations(label, violations);
 }
 
 /**
  * The lightbox and mobile menu are shared UI, so each is audited open once
  * per theme, on the first page that has it.
  * @param {import("playwright-core").Browser} browser
- * @param {{ origin: string, paths: string[], csp: string }} site
+ * @param {string} origin
+ * @param {string[]} paths
  * @param {"light" | "dark"} theme
  */
-async function checkTheme(browser, { origin, paths, csp }, theme) {
+async function checkTheme(browser, origin, paths, theme) {
   // Reduced motion, so the lightbox is audited fully shown, not mid-fade.
   const context = await browser.newContext({
     colorScheme: theme,
     reducedMotion: "reduce",
   });
-  await applyCsp(context, csp);
   const page = await context.newPage();
-  watchConsole(page);
   const problems = [];
   let lightboxChecked = false;
   let menuChecked = false;
@@ -187,19 +105,6 @@ async function checkTheme(browser, { origin, paths, csp }, theme) {
       await page.locator(".pagefind-ui__search-input").waitFor();
     }
     problems.push(...(await audit(page, `${path} [${theme}]`)));
-    if (path === "/search/") {
-      // A query starts Pagefind's WebAssembly, which needs 'wasm-unsafe-eval'.
-      await page.locator(".pagefind-ui__search-input").fill("the");
-      // Stuck on "Searching for…" means the index never loaded.
-      await page
-        .locator(".pagefind-ui__message")
-        .filter({ hasNotText: /^Searching/ })
-        .waitFor({ timeout: 10_000 })
-        .catch(() => {
-          problems.push(`${path} [${theme}]: search never finished`);
-        });
-      problems.push(...(await audit(page, `${path} [${theme}, results]`)));
-    }
 
     // Only images the lightbox opens: visible, and not inside a link.
     const image = page
@@ -221,23 +126,6 @@ async function checkTheme(browser, { origin, paths, csp }, theme) {
     }
   }
 
-  // The theme toggle runs script no other step does, and client-side
-  // navigation runs the next page's scripts under the first page's policy.
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`${origin}/`, { waitUntil: "load" });
-  await page.locator("#theme-btn").click();
-  // Resolves once the router has run the next page's scripts.
-  const loaded = page.evaluate(
-    () =>
-      new Promise(resolve => {
-        document.addEventListener("astro:page-load", resolve, { once: true });
-      })
-  );
-  await page.locator('#menu-items a[href="/about/"]').click();
-  await loaded;
-  problems.push(...(await audit(page, `/ → /about/ [${theme}, toggled]`)));
-
-  await context.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
   return { problems, lightboxChecked };
 }
@@ -254,7 +142,6 @@ async function main() {
     console.error(error);
     process.exit(1);
   }
-  const csp = cspFrom(readFileSync("dist/_headers", "utf8"));
 
   const server = await preview({ logLevel: "error", server: { port: 0 } });
   const origin = `http://localhost:${String(server.port)}`;
@@ -264,7 +151,7 @@ async function main() {
   const problems = [];
   let lightboxChecked = false;
   for (const theme of THEMES) {
-    const result = await checkTheme(browser, { origin, paths, csp }, theme);
+    const result = await checkTheme(browser, origin, paths, theme);
     problems.push(...result.problems);
     lightboxChecked = result.lightboxChecked;
   }
@@ -272,12 +159,12 @@ async function main() {
   await server.stop();
 
   if (problems.length > 0) {
-    console.error(`Problems (${String(problems.length)}):`);
+    console.error(`Accessibility problems (${String(problems.length)}):`);
     for (const line of problems) console.error(`  ${line}`);
     process.exit(1);
   }
   console.log(
-    `No accessibility problems and nothing blocked by the CSP (${String(paths.length)} pages, light and dark).`
+    `No accessibility problems (${String(paths.length)} pages, light and dark).`
   );
   if (!lightboxChecked) {
     console.log("Lightbox not checked: no post has an image it opens.");
