@@ -28,49 +28,77 @@ export const transformerFileName = ({
       (typeof inlineStyle === "string" ? inlineStyle : "") +
       `--file-name-offset: ${fileNameOffset};`;
 
-    const raw = this.options.meta?.__raw?.split(" ");
-
-    if (!raw) return;
-
-    const metaMap = new Map<string, string>();
-
-    for (const item of raw) {
-      const [key, value] = item.split("=");
-      if (!key || !value) continue;
-      metaMap.set(key, value.replace(/["'`]/g, ""));
-    }
-
-    const file = metaMap.get("file");
-
+    const file = fileFromMeta(this.options.meta?.__raw);
     if (!file) return;
 
     // Add additional margin and top padding to code block
     this.addClassToHast(
       node,
-      `mt-8 pt-4.5 ${style === "v1" ? "rounded-tl-none" : ""}`
+      style === "v1" ? "mt-0 pt-4.5 rounded-tl-none" : "mt-8 pt-4.5"
     );
 
-    // Add file name to code block
+    if (style === "v1") return;
+
     node.children.push({
       type: "element",
       tagName: "span",
       properties: {
         class: [
-          "absolute py-1 text-foreground font-mono text-xs leading-4",
-          hideDot
-            ? "px-2"
-            : "pl-4 pr-2 before:inline-block before:size-1 before:bg-green-500 before:rounded-full before:absolute before:top-[45%] before:left-2",
-          style === "v1"
-            ? "left-0 -top-6 rounded-t-md border border-b-0 bg-muted/50"
-            : "left-2 top-(--file-name-offset) border rounded-md bg-background",
+          "absolute py-1 text-foreground font-mono text-xs leading-4 left-2 top-(--file-name-offset) border rounded-md bg-background",
+          dotClasses(hideDot),
         ],
       },
-      children: [
-        {
-          type: "text",
-          value: file,
-        },
-      ],
+      children: [{ type: "text", value: file }],
     });
   },
+  root(root) {
+    const file = fileFromMeta(this.options.meta?.__raw);
+    if (!file || style !== "v1") return;
+
+    // A caption above the block, in normal flow, so a long path that wraps at
+    // 320px pushes the code down instead of covering what's above. It stops
+    // short of the copy button on the block's top-right border. One figure,
+    // because Astro keeps only the highlighter's first node.
+    const pre = root.children.find(
+      (child): child is Extract<typeof child, { type: "element" }> =>
+        child.type === "element" && child.tagName === "pre"
+    );
+    if (!pre) return;
+    root.children = [
+      {
+        type: "element",
+        tagName: "figure",
+        properties: { class: "my-0" },
+        children: [
+          {
+            type: "element",
+            tagName: "figcaption",
+            properties: {
+              class: [
+                "relative mt-8 mb-0 w-fit max-w-[calc(100%-5rem)] py-1 text-foreground font-mono text-xs leading-4 wrap-anywhere rounded-t-md border border-b-0 bg-muted/50",
+                dotClasses(hideDot),
+              ],
+            },
+            children: [{ type: "text", value: file }],
+          },
+          pre,
+        ],
+      },
+    ];
+  },
 });
+
+/** The `file="…"` value from a code block's meta string. */
+function fileFromMeta(meta: string | undefined) {
+  for (const item of meta?.split(" ") ?? []) {
+    const [key, value] = item.split("=");
+    if (key === "file" && value) return value.replace(/["'`]/g, "");
+  }
+  return undefined;
+}
+
+function dotClasses(hideDot: boolean) {
+  return hideDot
+    ? "px-2"
+    : "pl-4 pr-2 before:inline-block before:size-1 before:bg-green-500 before:rounded-full before:absolute before:top-[45%] before:left-2";
+}

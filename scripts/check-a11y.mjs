@@ -4,6 +4,7 @@ import { globSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { preview } from "astro";
 import { chromium } from "playwright-core";
+import { reflowProblems } from "./reflow.mjs";
 
 // wcag2aaa adds axe's three AAA rules: enhanced contrast, link purpose, meta refresh.
 const TAGS = [
@@ -105,6 +106,8 @@ async function checkTheme(browser, origin, paths, theme) {
       await page.locator(".pagefind-ui__search-input").waitFor();
     }
     problems.push(...(await audit(page, `${path} [${theme}]`)));
+    // Layout, not color, so one theme is enough.
+    if (theme === "light") problems.push(...(await reflowProblems(page, path)));
 
     // Only images the lightbox opens: visible, and not inside a link.
     const image = page
