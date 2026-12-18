@@ -27,19 +27,25 @@ function measure() {
   for (const el of [document.body, ...document.body.querySelectorAll("*")]) {
     if (!(el instanceof HTMLElement)) continue;
     const style = getComputedStyle(el);
-    // Paint containment clips both axes, like overflow: clip.
-    const contained = /paint|content|strict/.test(style.contain);
+    // Paint containment clips an axis left visible, like overflow: clip.
+    // content-visibility: auto contains paint without showing it in contain.
+    const contained =
+      /paint|content|strict/.test(style.contain) ||
+      style.contentVisibility === "auto";
+    /** @param {string} overflow */
+    const clips = overflow =>
+      /hidden|clip/.test(overflow) || (contained && overflow === "visible");
+    // An ellipsis truncates only sideways, a line clamp only downward.
     const clipsX =
-      (contained || /hidden|clip/.test(style.overflowX)) &&
+      style.textOverflow !== "ellipsis" &&
+      clips(style.overflowX) &&
       el.scrollWidth > el.clientWidth + 1;
     const clipsY =
-      (contained || /hidden|clip/.test(style.overflowY)) &&
+      style.webkitLineClamp === "none" &&
+      clips(style.overflowY) &&
       el.scrollHeight > el.clientHeight + 1;
     if (!clipsX && !clipsY) continue;
     if (el.clientWidth <= 1 || el.clientHeight <= 1) continue;
-    if (style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none") {
-      continue;
-    }
     if (found.some(outer => outer.contains(el)) || !el.innerText.trim()) {
       continue;
     }

@@ -38,7 +38,6 @@ export const transformerFileName = (): ShikiTransformer => ({
   },
 });
 
-/** The `file="…"` value from a code block's meta string. */
 function fileFromMeta(meta: string | undefined) {
   for (const item of meta?.split(" ") ?? []) {
     const [key, value] = item.split("=");

@@ -28,6 +28,7 @@ async function problems(body, css = "") {
     `<html style="overflow-y:scroll"><style>${css}</style><body>${body}</body></html>`
   );
   const found = await reflowProblems(page, "/t/");
+  assert.deepEqual(page.viewportSize(), { width: 1024, height: 768 });
   await page.close();
   return found;
 }
@@ -131,4 +132,48 @@ test("reports text spacing clipping desktop-only text at the loaded width", asyn
   assert.deepEqual(found, [
     "/t/ as loaded, text spacing: clips text in div.desk",
   ]);
+});
+
+test("an ellipsis still reports text clipped downward", async () => {
+  /** @param {string} css */
+  const box = css =>
+    `<div class="b" style="width:100px;height:1.2em;white-space:nowrap;overflow:hidden;${css}">${TALL}</div>`;
+  const css = "@media (max-width:639px){.b{height:1em}}";
+  const plain = await problems(box(""), css);
+  const ellipsis = await problems(box("text-overflow:ellipsis"), css);
+  assert.ok(plain.length > 0);
+  assert.ok(
+    ellipsis.some(line => line.includes("text spacing")),
+    ellipsis.join("\n")
+  );
+});
+
+test("a line clamp still reports text clipped sideways", async () => {
+  const clamp =
+    "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3";
+  const box = `<div class="c" style="width:100px;overflow:hidden;${clamp}"><code style="white-space:nowrap">${TALL}</code></div>`;
+  const found = await problems(box);
+  assert.ok(
+    found.includes("/t/ at 320px: clips text in div.c"),
+    found.join("\n")
+  );
+});
+
+test("reports content-visibility: auto clipping tall text", async () => {
+  const found = await problems(
+    `<main>${TALL}</main>`,
+    "main{content-visibility:auto;width:200px;height:20px}"
+  );
+  assert.ok(
+    found.includes("/t/ at 320px: clips text in main"),
+    found.join("\n")
+  );
+});
+
+test("doesn't report a contained box on the axis that scrolls", async () => {
+  const found = await problems(
+    `<pre>${TALL}</pre>`,
+    "pre{contain:paint;overflow-x:auto;width:200px}"
+  );
+  assert.deepEqual(found, []);
 });
