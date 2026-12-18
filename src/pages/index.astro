@@ -45,6 +45,18 @@ const homePath = getRelativeLocaleUrl(locale, "");
         </span>
       </p>
       <div class="mt-8 flex items-start gap-5">
+        <p>
+          I'm Graham Langford, a tech lead and staff software engineer. By
+          November 2026, 99% of my team's merged pull requests came from an AI
+          agent. Here I write about getting agents to produce work worth
+          merging, and the future of software engineering in an agentic world.{" "}
+          <a
+            href={getRelativeLocaleUrl(locale, "about")}
+            class="text-accent hover:text-accent-2 link-underline whitespace-nowrap focus-visible:no-underline"
+          >
+            {t.home.moreAboutMe}
+          </a>
+        </p>
         <!-- Decorative: the text beside it names who it is. -->
         <Image
           src={headshot}
@@ -55,18 +67,6 @@ const homePath = getRelativeLocaleUrl(locale, "");
           loading="eager"
           class="shrink-0 rounded-full"
         />
-        <p>
-          I'm Graham Langford, a tech lead and staff software engineer. By
-          November 2026, 99% of my team's merged pull requests came from an AI
-          agent. Here I write about the setup that makes that safe to merge, and
-          what the job is becoming.{" "}
-          <a
-            href={getRelativeLocaleUrl(locale, "about")}
-            class="text-accent hover:text-accent-2 link-underline whitespace-nowrap focus-visible:no-underline"
-          >
-            {t.home.moreAboutMe}
-          </a>
-        </p>
       </div>
     </section>
 
