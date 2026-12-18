@@ -26,11 +26,11 @@ const t = useTranslations(Astro.currentLocale);
     target="_blank"
     rel="noopener noreferrer"
     class:list={[
-      "hover:text-accent-2 text-muted-foreground flex justify-baseline gap-1.5 print:hidden",
+      "hover:text-accent-2 text-muted-foreground flex items-baseline gap-1.5 print:hidden",
       className,
     ]}
   >
-    <IconEdit class="inline-block" />
+    <IconEdit aria-hidden="true" class="size-[1.25em] self-center" />
     <span>{t.post.editPage}</span>
   </a>
 )}

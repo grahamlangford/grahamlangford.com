@@ -41,9 +41,17 @@
   @apply max-w-app mx-auto w-full px-4;
 }
 
-/* Blinks for under 5 seconds, then holds still (WCAG 2.2.2). */
+/* Drawn, since the code font has no cursor glyph; a border survives forced colors.
+   Blinks for under 5 seconds, then holds still (WCAG 2.2.2). */
 @utility terminal-cursor {
-  @apply text-accent ms-0.5 font-mono;
+  @apply text-accent inline-block w-0 align-baseline font-mono;
+  height: 0.7em;
+  border-inline-start: 0.6ch solid currentColor;
+  margin-inline: 0.2ch;
+
+  @supports (height: 1cap) {
+    height: 1cap;
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     animation: terminal-blink 1s steps(1) 4;
