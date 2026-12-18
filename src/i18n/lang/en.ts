@@ -19,7 +19,6 @@ export default {
     tagLabel: "Tags",
     backToTop: "Back to top",
     tableOfContents: "Table of contents",
-    goBack: "Go back",
     editPage: "Edit page",
     previousPost: "Previous Post",
     nextPost: "Next Post",

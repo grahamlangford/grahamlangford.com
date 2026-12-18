@@ -20,7 +20,6 @@ export default defineAstroPaperConfig({
     lightAndDarkMode: true,
     dynamicOgImage: true,
     showArchives: false,
-    showBackButton: true,
     editPost: {
       enabled: true,
       url: "https://github.com/grahamlangford/grahamlangford.com/edit/main/",

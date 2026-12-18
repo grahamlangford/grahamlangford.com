@@ -18,7 +18,6 @@ export interface UIStrings {
     backToTop: string;
     /** Optional until v8, so older locale files still type-check. */
     tableOfContents?: string;
-    goBack: string;
     editPage: string;
     previousPost: string;
     nextPost: string;
