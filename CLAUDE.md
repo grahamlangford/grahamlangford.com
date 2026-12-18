@@ -38,6 +38,8 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   page in `dist/`, except Pagefind's. Disable a rule for one element with
   `<!-- [html-validate-disable-next <rule>: <why>] -->`. A `style` attribute may set CSS
   variables only (Shiki's token colors); put anything else in a class.
+  `long-title` is replaced by `site/long-title` (`scripts/html-validate-rules.mjs`), which
+  counts the title with character references decoded.
 - `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
   budget in `scripts/check-size.mjs`: every script and stylesheet the page names, and the
   chunks and islands they import. A page that needs more gets its own entry in `PAGE_BUDGETS`,
