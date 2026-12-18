@@ -12,9 +12,12 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports, and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
+  `scripts/reflow.browser.test.mjs` runs page fixtures in Chrome, so it needs Chrome installed.
 - `pnpm check:a11y`: after a build, runs axe (WCAG 2.2 AA, plus the AAA contrast, link-purpose, and meta-refresh rules) on every page in the
   sitemap and the 404, in light and dark themes, with the mobile menu open, and a post's
-  lightbox once a post has an image it opens.
+  lightbox once a post has an image it opens. Each page, and the open mobile menu, is also checked at 320px wide,
+  plain and with WCAG 1.4.12 text spacing, for sideways scrolling and clipped text, and with text
+  spacing at the width it loaded at, for clipped text (`scripts/reflow.mjs`).
   Needs Chrome installed. Build with `INCLUDE_UNPUBLISHED=true` to check drafts and future posts too. Never
   set it as a Cloudflare build variable: Workers Builds applies those to production as well.
 - `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
