@@ -1,0 +1,294 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  checkProduction,
+  expectedHeaders,
+  firstPostLink,
+} from "./check-production.mjs";
+
+const SITE = "https://example.com";
+const SECURE = Object.fromEntries(expectedHeaders());
+const CSP = SECURE["content-security-policy"] ?? "";
+const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a/</link></item></channel></rss>`;
+
+/** @typedef {{ status?: number, headers?: Record<string, string>, body?: string, bodyError?: Error } | Error} FakePage */
+
+/**
+ * @param {boolean} isWww
+ * @param {string} pathname
+ * @returns {FakePage}
+ */
+function defaultPage(isWww, pathname) {
+  if (isWww) return { status: 301, headers: { location: `${SITE}/` } };
+  if (pathname === "/production-check-")
+    return { status: 404, headers: SECURE };
+  if (pathname === "/rss.xml") return { body: RSS_WITH_POST };
+  return { headers: SECURE };
+}
+
+/**
+ * A fake site; `/production-check-` stands for the check's random 404 path.
+ * @param {Record<string, FakePage>} overrides
+ */
+function site(overrides = {}) {
+  /** @param {string} url */
+  return url => {
+    const { hostname } = new URL(url);
+    const pathname = new URL(url).pathname.replace(
+      /^\/production-check-.*/,
+      "/production-check-"
+    );
+    const isWww = hostname.startsWith("www.");
+    const page =
+      overrides[url] ??
+      (isWww ? undefined : overrides[pathname]) ??
+      defaultPage(isWww, pathname);
+    if (page instanceof Error) return Promise.reject(page);
+    const body = page.body ?? "";
+    return Promise.resolve({
+      status: page.status ?? 200,
+      headers: new Headers(page.headers ?? {}),
+      text: () =>
+        page.bodyError ? Promise.reject(page.bodyError) : Promise.resolve(body),
+    });
+  };
+}
+
+test("expects every header the build writes", () => {
+  assert.deepEqual(
+    [...expectedHeaders().keys()],
+    [
+      "content-security-policy",
+      "strict-transport-security",
+      "x-content-type-options",
+      "referrer-policy",
+      "permissions-policy",
+      "cross-origin-opener-policy",
+    ]
+  );
+  assert.match(CSP, /^default-src 'self';.* frame-ancestors 'none'/);
+});
+
+test("a healthy site passes, including the newest post", async () => {
+  const { failures, checked } = await checkProduction(SITE, site());
+  assert.deepEqual(failures, []);
+  assert.ok(checked.includes(`${SITE}/posts/a/`));
+  assert.ok(checked.some(url => new URL(url).hostname === "www.example.com"));
+});
+
+test("the CSP's script hashes may differ from build to build", async () => {
+  const hashed = {
+    ...SECURE,
+    "content-security-policy": CSP.replace(
+      /script-src ([^;]*)/,
+      "script-src $1 'sha256-abc+/=' 'sha256-def'"
+    ),
+  };
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/": { headers: hashed } })
+  );
+  assert.deepEqual(failures, []);
+});
+
+test("an RSS feed with no posts is reported", async () => {
+  const empty = { "/rss.xml": { body: "<rss><channel></channel></rss>" } };
+  const { failures } = await checkProduction(SITE, site(empty));
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
+});
+
+test("a first item with no link is reported, not skipped for the second", async () => {
+  const two = {
+    "/rss.xml": {
+      body: `<rss><channel><item><title>New</title></item><item><link>${SITE}/posts/old/</link></item></channel></rss>`,
+    },
+  };
+  const { failures, checked } = await checkProduction(SITE, site(two));
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
+  assert.ok(!checked.includes(`${SITE}/posts/old/`));
+});
+
+test("a feed item with no readable link is reported", async () => {
+  const broken = {
+    "/rss.xml": {
+      body: "<rss><channel><item><title>A</title></item></channel></rss>",
+    },
+  };
+  const { failures } = await checkProduction(SITE, site(broken));
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
+});
+
+test("a feed item with attributes and no link is reported too", async () => {
+  const broken = {
+    "/rss.xml": {
+      body: '<rss><channel><item rdf:about="x"><title>A</title></item></channel></rss>',
+    },
+  };
+  const { failures } = await checkProduction(SITE, site(broken));
+  assert.deepEqual(failures, [
+    `${SITE}/rss.xml: no post with a <link> in its first item`,
+  ]);
+});
+
+test("a feed whose body fails to download is reported", async () => {
+  const cut = { "/rss.xml": { bodyError: new Error("socket hang up") } };
+  const { failures } = await checkProduction(SITE, site(cut));
+  assert.deepEqual(failures, [`${SITE}/rss.xml: socket hang up`]);
+});
+
+test("a network error names its cause, not just fetch failed", async () => {
+  const dns = new TypeError("fetch failed", {
+    cause: new Error("getaddrinfo ENOTFOUND"),
+  });
+  const { failures } = await checkProduction(SITE, site({ "/posts/": dns }));
+  assert.deepEqual(failures, [
+    `${SITE}/posts/: fetch failed: getaddrinfo ENOTFOUND`,
+  ]);
+});
+
+test("a page that is down is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/": { status: 500 } })
+  );
+  assert.deepEqual(failures, [`${SITE}/: HTTP 500, expected 200`]);
+});
+
+test("a fetch that throws is reported, not thrown", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/posts/": new Error("timeout") })
+  );
+  assert.deepEqual(failures, [`${SITE}/posts/: timeout`]);
+});
+
+test("each missing security header is named", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/": { headers: { "x-content-type-options": "nosniff" } } })
+  );
+  assert.deepEqual(failures, [
+    "/: missing content-security-policy",
+    "/: missing strict-transport-security",
+    "/: missing referrer-policy",
+    "/: missing permissions-policy",
+    "/: missing cross-origin-opener-policy",
+  ]);
+});
+
+test("any change to a header's value is reported", async () => {
+  const weak = {
+    ...SECURE,
+    "strict-transport-security": "max-age=300",
+    "referrer-policy": "unsafe-url",
+    "content-security-policy": CSP.replace("object-src 'none'; ", ""),
+  };
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/posts/": { headers: weak } })
+  );
+  assert.deepEqual(failures, [
+    `/posts/: content-security-policy is "${weak["content-security-policy"]}", expected "${CSP}"`,
+    `/posts/: strict-transport-security is "max-age=300", expected "${SECURE["strict-transport-security"] ?? ""}"`,
+    `/posts/: referrer-policy is "unsafe-url", expected "${SECURE["referrer-policy"] ?? ""}"`,
+  ]);
+});
+
+test("the newest post and the 404 page are held to the same headers", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      "/posts/a/": { headers: {} },
+      "/production-check-": { status: 404, headers: {} },
+    })
+  );
+  assert.ok(failures.includes("/posts/a/: missing content-security-policy"));
+  assert.ok(
+    failures.some(f =>
+      /^\/production-check-\d+\/: missing content-security-policy$/.test(f)
+    )
+  );
+});
+
+test("a 404 page that answers 200 is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/production-check-": { status: 200, headers: SECURE } })
+  );
+  assert.equal(failures.length, 1);
+  assert.match(failures[0] ?? "", /HTTP 200, expected 404$/);
+});
+
+test("www must redirect to the apex", async () => {
+  const wrong = {
+    "https://www.example.com/": {
+      status: 301,
+      headers: { location: "https://evil.test/" },
+    },
+  };
+  const { failures } = await checkProduction(SITE, site(wrong));
+  assert.deepEqual(failures, [
+    "https://www.example.com/: redirects to https://evil.test/, expected https://example.com",
+  ]);
+});
+
+test("a sitemap that is down is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/sitemap-index.xml": { status: 500 } })
+  );
+  assert.deepEqual(failures, [
+    `${SITE}/sitemap-index.xml: HTTP 500, expected 200`,
+  ]);
+});
+
+test("www must redirect to the apex itself, not a look-alike host", async () => {
+  const lookAlike = {
+    "https://www.example.com/": {
+      status: 301,
+      headers: { location: "https://example.com.evil.test/" },
+    },
+  };
+  const userinfo = {
+    "https://www.example.com/": {
+      status: 301,
+      headers: { location: "https://example.com@evil.test/" },
+    },
+  };
+  /** @param {string} location */
+  const to = location => ({
+    "https://www.example.com/": { status: 301, headers: { location } },
+  });
+  for (const pages of [
+    lookAlike,
+    userinfo,
+    to("http://example.com/"),
+    to("https://example.com:8443/"),
+    to("/"),
+    to("https://["),
+  ]) {
+    const { failures } = await checkProduction(SITE, site(pages));
+    assert.equal(failures.length, 1);
+  }
+});
+
+test("firstPostLink reads the first item's link and ignores the channel link", () => {
+  const rss = `<rss><channel><link>${SITE}/</link><item><link> ${SITE}/posts/b/ </link></item><item><link>${SITE}/posts/c/</link></item></channel></rss>`;
+  assert.equal(firstPostLink(rss), `${SITE}/posts/b/`);
+  assert.equal(
+    firstPostLink(
+      `<rss><channel><item xml:lang="en"><link>${SITE}/posts/d/</link></item></channel></rss>`
+    ),
+    `${SITE}/posts/d/`
+  );
+  assert.equal(
+    firstPostLink(`<rss><channel><link>${SITE}/</link></channel></rss>`),
+    undefined
+  );
+});

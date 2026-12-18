@@ -54,6 +54,15 @@ build that includes unpublished posts, then `check:a11y`). Jobs share `.github/a
 not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
 path-filter a required workflow: a required check that never runs blocks the PR.
 
+Production, also not required, runs `node scripts/check-production.mjs` once a day against the live
+site, including each page's headers against the ones `scripts/write-headers.mjs` writes. It never
+runs on a PR. GitHub emails a failed scheduled run to whoever last changed its cron line. Run it by hand from
+the Actions tab after a deploy. GitHub pauses scheduled workflows after 60 days with no commits, and
+emails before it does.
+UptimeRobot (free plan) checks the homepage, `/search`, and `/rss.xml` every 5 minutes and emails on
+an outage; this workflow covers what it can't: headers, redirects, the 404 page, and the newest
+post.
+
 ## Guardrails
 
 Fix the code, not the guardrail. If a rule is wrong for one line, disable it for that line only,
