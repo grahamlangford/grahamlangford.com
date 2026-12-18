@@ -73,7 +73,7 @@ test("a healthy site passes, including the newest post", async () => {
   const { failures, checked } = await checkProduction(SITE, site());
   assert.deepEqual(failures, []);
   assert.ok(checked.includes(`${SITE}/posts/a/`));
-  assert.ok(checked.some(url => url.startsWith("https://www.example.com")));
+  assert.ok(checked.includes("https://www.example.com/"));
 });
 
 test("the CSP's script hashes may differ from build to build", async () => {
