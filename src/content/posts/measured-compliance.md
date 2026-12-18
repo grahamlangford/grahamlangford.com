@@ -51,6 +51,8 @@ What worked was a second skill, `prose-check-before-post`, which I shared with t
 
 Trimmed, the measuring step looks like this:
 
+<figure>
+
 ```bash
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 gh api "repos/${REPO}/pulls/<n>" --jq .body > /tmp/body.md
@@ -59,6 +61,9 @@ grep -nE '^## ' /tmp/body.md                # real headings
 grep -nE '^\*\*[^*]+\*\*$' /tmp/body.md     # bold pseudo-headings
 awk '/^## What does this PR do\?/{f=1;next} /^## /{f=0} f' /tmp/body.md | wc -c
 ```
+
+<figcaption>Tested with gh 2.96 and the <code>grep</code>, <code>awk</code>, and <code>wc</code> that ship with macOS 15.</figcaption>
+</figure>
 
 The rule above it in the skill says: "A gate that outputs no numbers did not run."
 
