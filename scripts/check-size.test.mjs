@@ -230,9 +230,73 @@ test("exits 1 and names the page when one is over budget", () => {
         run.stderr,
         /Over budget \(1\):\n {2}\/: JS is \d+ bytes gzipped/
       );
-      assert.match(run.stderr, /its own limit in PAGE_BUDGETS/);
+      assert.match(
+        run.stderr,
+        /its own limit in PAGE_BUDGETS .*, with a reason, at most 25% above what it uses\. Don't raise BUDGETS/
+      );
     }
   );
+});
+
+/**
+ * Runs the CLI on a dist of small pages at the given paths.
+ * @param {string[]} pages
+ * @param {Record<string, string>} env
+ */
+function runOnPages(pages, env = {}) {
+  let result = { status: /** @type {number | null} */ (null), stderr: "" };
+  withDist(Object.fromEntries(pages.map(page => [page, "<p>hi</p>"])), dist => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("check-size.mjs", import.meta.url))],
+      {
+        cwd: dirname(dist),
+        encoding: "utf8",
+        env: { ...process.env, INCLUDE_UNPUBLISHED: "", ...env },
+      }
+    );
+    result = { status, stderr };
+  });
+  return result;
+}
+
+test("exits 1 on a page budget far above what its page uses", () => {
+  // The real /search/ entry, against a search page that loads nothing.
+  const run = runOnPages(["index.html", "search/index.html"]);
+  assert.equal(run.status, 1);
+  assert.match(
+    run.stderr,
+    /PAGE_BUDGETS entries to fix \(1\):\n {2}PAGE_BUDGETS\["\/search\/"\]\.js is \d+ bytes, but the page uses 0/
+  );
+});
+
+test("flags an entry for an unbuilt page only with INCLUDE_UNPUBLISHED", () => {
+  assert.equal(runOnPages(["index.html"]).status, 0);
+  const run = runOnPages(["index.html"], { INCLUDE_UNPUBLISHED: "true" });
+  assert.equal(run.status, 1);
+  assert.match(
+    run.stderr,
+    /PAGE_BUDGETS\["\/search\/"\] names a page that isn't built/
+  );
+});
+
+test("checkSize reports entry problems apart from overages", () => {
+  withDist({ "a/index.html": "<p>hi</p>" }, dist => {
+    const entries = {
+      "/a/": { js: 10, reason: "r" },
+      "/gone/": { js: 10, reason: "r" },
+    };
+    const loose =
+      'PAGE_BUDGETS["/a/"].js is 10 bytes, but the page uses 0: lower it to 0 or less';
+    const result = checkSize(dist, { js: 1, css: 1 }, entries);
+    assert.deepEqual(result.problems, []);
+    assert.deepEqual(result.entryProblems, [loose]);
+    assert.deepEqual(
+      checkSize(dist, { js: 1, css: 1 }, entries, { allPages: true })
+        .entryProblems,
+      [loose, 'PAGE_BUDGETS["/gone/"] names a page that isn\'t built']
+    );
+  });
 });
 
 test("fails on an import it can't follow, instead of skipping it", () => {
@@ -341,16 +405,25 @@ test("a page budget needs a reason", () => {
 test("a page budget may sit at most 25% above what the page uses", () => {
   assert.deepEqual(
     entryProblems(
-      [measured("/a/", 100), measured("/b/", 100)],
+      [
+        measured("/a/", 100),
+        measured("/b/", 100),
+        measured("/c/", 101),
+        measured("/d/", 101),
+      ],
       {
         "/a/": { js: 125, reason: "r" },
         "/b/": { js: 126, css: 1251, reason: "r" },
+        "/c/": { js: 126, reason: "r" },
+        "/d/": { js: 127, reason: "r" },
       },
       false
     ),
     [
       'PAGE_BUDGETS["/b/"].js is 126 bytes, but the page uses 100: lower it to 125 or less',
       'PAGE_BUDGETS["/b/"].css is 1251 bytes, but the page uses 1000: lower it to 1250 or less',
+      // 101 × 1.25 is 126.25: round down, not up.
+      'PAGE_BUDGETS["/d/"].js is 127 bytes, but the page uses 101: lower it to 126 or less',
     ]
   );
 });
