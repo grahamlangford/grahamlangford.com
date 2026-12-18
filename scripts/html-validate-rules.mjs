@@ -24,8 +24,7 @@ function fromCode(code) {
 }
 
 /**
- * Decode the character references Astro writes into text; an unknown named
- * reference is left as written. Names are case-sensitive, as in HTML.
+ * Names are case-sensitive, as in HTML, so `AMP` and `amp` are separate entries.
  * @param {string} text
  */
 export function decodeEntities(text) {
