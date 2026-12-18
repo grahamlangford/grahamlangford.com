@@ -80,6 +80,27 @@ async function audit(page, label) {
 }
 
 /**
+ * axe can't press keys, so this presses Escape itself.
+ * @param {import("playwright-core").Page} page
+ * @param {string} path
+ */
+async function escapeProblems(page, path) {
+  await page.locator("#menu-items a").first().focus();
+  await page.keyboard.press("Escape");
+  const closed = await page
+    .locator("#menu-btn")
+    .evaluate(
+      button =>
+        button.getAttribute("aria-expanded") === "false" &&
+        document.activeElement === button &&
+        document.getElementById("menu-items")?.checkVisibility() === false
+    );
+  return closed
+    ? []
+    : [`${path} [mobile menu]: Escape doesn't close it and refocus its button`];
+}
+
+/**
  * The lightbox and mobile menu are shared UI, so each is audited open once
  * per theme, on the first page that has it.
  * @param {import("playwright-core").Browser} browser
@@ -127,6 +148,7 @@ async function checkTheme(browser, origin, paths, theme) {
       problems.push(...(await audit(page, `${path} [${theme}, mobile menu]`)));
       if (theme === "light") {
         problems.push(...(await reflowProblems(page, `${path} [mobile menu]`)));
+        problems.push(...(await escapeProblems(page, path)));
       }
       menuChecked = true;
     }

@@ -177,16 +177,25 @@ const ariaCurrent = (path: string) =>
     const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
     const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
 
+    const isOpen = () => menuBtn.getAttribute("aria-expanded") === "true";
+
+    const setOpen = (open: boolean) => {
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      menuBtn.setAttribute("aria-label", open ? closeLabel : openLabel);
+      menuItems.classList.toggle("hidden", !open);
+      menuItems.classList.toggle("grid", open);
+      menuIcon.classList.toggle("hidden", open);
+      closeIcon.classList.toggle("hidden", !open);
+    };
+
     menuBtn.addEventListener("click", () => {
-      const openMenu = menuBtn.getAttribute("aria-expanded") === "true";
+      setOpen(!isOpen());
+    });
 
-      menuBtn.setAttribute("aria-expanded", openMenu ? "false" : "true");
-      menuBtn.setAttribute("aria-label", openMenu ? openLabel : closeLabel);
-
-      menuItems.classList.toggle("hidden");
-      menuItems.classList.toggle("grid");
-      menuIcon.classList.toggle("hidden");
-      closeIcon.classList.toggle("hidden");
+    menuBtn.closest("nav")?.addEventListener("keydown", e => {
+      if (e.key !== "Escape" || !isOpen()) return;
+      setOpen(false);
+      menuBtn.focus();
     });
   }
 
