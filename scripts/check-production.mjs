@@ -42,7 +42,10 @@ async function get(url) {
   }
 }
 
-/** @param {unknown} error */
+/**
+ * @param {unknown} error
+ * @returns {string}
+ */
 function describe(error) {
   if (!(error instanceof Error)) return String(error);
   // Node's fetch says only "fetch failed" and keeps the reason (DNS, TLS) in cause.
