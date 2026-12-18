@@ -1,7 +1,6 @@
 // Runs axe on the built site in Chrome, in both themes, after the page's
-// scripts have run, so it sees contrast and the UI they add. Pages get the
-// Content-Security-Policy from dist/_headers, as in production (`astro
-// preview` ignores _headers), and anything it blocks fails the run too.
+// scripts have run, so it sees contrast and the UI they add. Responses get the
+// CSP from dist/_headers (`astro preview` ignores it); anything blocked fails.
 import { globSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { preview } from "astro";
@@ -89,11 +88,9 @@ export function formatBlocked(label, blocked) {
  * @param {string} csp
  */
 async function applyCsp(context, csp) {
+  // Every response, as in production: Pagefind's worker takes its policy from
+  // its own script's response, not the page's.
   await context.route("**/*", async route => {
-    if (route.request().resourceType() !== "document") {
-      await route.continue();
-      return;
-    }
     const response = await route.fetch();
     await route.fulfill({
       response,
@@ -117,11 +114,34 @@ async function applyCsp(context, csp) {
 
 /** @param {import("playwright-core").Page} page */
 async function takeBlocked(page) {
-  return page.evaluate(() =>
+  const fromPage = await page.evaluate(() =>
     /** @type {BlockedStore} */ (
       /** @type {unknown} */ (window)
     ).__cspBlocked.splice(0)
   );
+  return [...fromPage, ...(logged.get(page)?.splice(0) ?? [])];
+}
+
+// A WebAssembly compile the policy blocks fires no securitypolicyviolation
+// event; Pagefind only logs the CompileError.
+/** @type {WeakMap<import("playwright-core").Page, Blocked[]>} */
+const logged = new WeakMap();
+
+/** @param {import("playwright-core").Page} page */
+function watchConsole(page) {
+  /** @type {Blocked[]} */
+  const found = [];
+  logged.set(page, found);
+  page.on("console", message => {
+    const text = message.text();
+    if (message.type() === "error" && /Content Security Policy/.test(text)) {
+      found.push({
+        directive: "(console)",
+        blocked: text.split("\n").slice(0, 2).join(" "),
+        source: "",
+      });
+    }
+  });
 }
 
 /**
@@ -154,6 +174,7 @@ async function checkTheme(browser, { origin, paths, csp }, theme) {
   });
   await applyCsp(context, csp);
   const page = await context.newPage();
+  watchConsole(page);
   const problems = [];
   let lightboxChecked = false;
   let menuChecked = false;
@@ -167,9 +188,16 @@ async function checkTheme(browser, { origin, paths, csp }, theme) {
     }
     problems.push(...(await audit(page, `${path} [${theme}]`)));
     if (path === "/search/") {
-      // A query loads Pagefind's WebAssembly, which needs the policy's say-so.
+      // A query starts Pagefind's WebAssembly, which needs 'wasm-unsafe-eval'.
       await page.locator(".pagefind-ui__search-input").fill("the");
-      await page.locator(".pagefind-ui__message").waitFor();
+      // Stuck on "Searching for…" means the index never loaded.
+      await page
+        .locator(".pagefind-ui__message")
+        .filter({ hasNotText: /^Searching/ })
+        .waitFor({ timeout: 10_000 })
+        .catch(() => {
+          problems.push(`${path} [${theme}]: search never finished`);
+        });
       problems.push(...(await audit(page, `${path} [${theme}, results]`)));
     }
 

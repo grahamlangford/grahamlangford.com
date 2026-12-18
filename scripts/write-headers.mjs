@@ -1,8 +1,5 @@
-// Writes dist/_headers, which Cloudflare applies to every response. The
-// Content-Security-Policy allows each inline script and style block the build
-// emitted by its hash, so editing one can't leave the policy blocking it.
-// Not Astro's security.csp: for a static build it's a <meta> tag, which
-// can't set frame-ancestors.
+// Script hashes come from the build, so editing an inline script can't leave the CSP blocking it.
+// Not Astro's security.csp: a static build gets a <meta> CSP, which can't set frame-ancestors.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,27 +9,25 @@ export const MAX_LINE = 2000;
 
 // Types a browser runs as script; anything else, like JSON-LD, is data and
 // isn't subject to script-src.
-const SCRIPT_TYPES = new Set(["", "text/javascript", "module"]);
-
-/** @param {string} body */
-const hash = body =>
-  `'sha256-${createHash("sha256").update(body).digest("base64")}'`;
+const SCRIPT_TYPES = new Set([
+  "",
+  "text/javascript",
+  "application/javascript",
+  "text/ecmascript",
+  "module",
+]);
 
 /**
- * Hashes of one page's inline scripts and style blocks, in CSP source form.
+ * Hashes of one page's inline scripts, in CSP source form. Reads attributes
+ * as Astro writes them: double-quoted.
  * @param {string} html
  * @param {string} [label] where the page is, for the error
  */
-export function inlineHashes(html, label = "a page") {
-  /** @type {{ scripts: string[], styles: string[] }} */
-  const found = { scripts: [], styles: [] };
-  for (const [, tag = "", attrs = "", body = ""] of html.matchAll(
-    /<(script|style)((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/\1>/gi
+export function inlineScriptHashes(html, label = "a page") {
+  const hashes = [];
+  for (const [, attrs = "", body = ""] of html.matchAll(
+    /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script>/gi
   )) {
-    if (tag.toLowerCase() === "style") {
-      found.styles.push(hash(body));
-      continue;
-    }
     if (/\ssrc=/i.test(attrs)) continue;
     const type = /\stype="([^"]*)"/i.exec(attrs)?.[1]?.toLowerCase() ?? "";
     if (!SCRIPT_TYPES.has(type)) continue;
@@ -43,25 +38,26 @@ export function inlineHashes(html, label = "a page") {
         `${label} has an inline module script. Load it from a file: drop is:inline, or keep it a classic script.`
       );
     }
-    found.scripts.push(hash(body));
+    hashes.push(
+      `'sha256-${createHash("sha256").update(body).digest("base64")}'`
+    );
   }
-  return found;
+  return hashes;
 }
 
-/** @param {Iterable<string>} hashes */
-const sources = hashes => [...new Set(hashes)].sort().join(" ");
-
 /**
- * Pagefind runs its search index as WebAssembly. Style attributes stay
- * 'unsafe-inline': Shiki colors code with them, and hashes can't allow them.
- * @param {{ scripts: Iterable<string>, styles: Iterable<string> }} hashes
+ * Pagefind runs its search index as WebAssembly. Styles stay 'unsafe-inline':
+ * Shiki colors each code token with a style attribute, and Astro adds a style
+ * block per transition:name, one per post and tag, so hashes would outgrow
+ * Cloudflare's line limit. A style can't run code.
+ * @param {Iterable<string>} scriptHashes
  */
-export function contentSecurityPolicy({ scripts, styles }) {
+export function contentSecurityPolicy(scriptHashes) {
+  const scripts = [...new Set(scriptHashes)].sort().join(" ");
   return [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' ${sources(scripts)}`.trimEnd(),
-    `style-src 'self' ${sources(styles)}`.trimEnd(),
-    "style-src-attr 'unsafe-inline'",
+    `script-src 'self' 'wasm-unsafe-eval' ${scripts}`.trimEnd(),
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
@@ -105,21 +101,15 @@ export function cspFrom(file) {
 
 /** @param {string} dist */
 export function writeHeaders(dist) {
-  /** @type {{ scripts: string[], styles: string[] }} */
-  const all = { scripts: [], styles: [] };
-  for (const entry of readdirSync(dist, {
-    recursive: true,
-    withFileTypes: true,
-  })) {
-    if (!entry.isFile() || !entry.name.endsWith(".html")) continue;
-    const path = join(entry.parentPath, entry.name);
-    const { scripts, styles } = inlineHashes(readFileSync(path, "utf8"), path);
-    all.scripts.push(...scripts);
-    all.styles.push(...styles);
-  }
+  const hashes = readdirSync(dist, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".html"))
+    .flatMap(entry => {
+      const path = join(entry.parentPath, entry.name);
+      return inlineScriptHashes(readFileSync(path, "utf8"), path);
+    });
   writeFileSync(
     join(dist, "_headers"),
-    headersFile(contentSecurityPolicy(all))
+    headersFile(contentSecurityPolicy(hashes))
   );
 }
 

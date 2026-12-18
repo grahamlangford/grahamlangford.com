@@ -68,8 +68,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     build: {
-      // Keep scripts out of the HTML. After an inline module script, the
-      // client router adds a data: URL script, which the CSP blocks.
+      // No inline module scripts: see inlineScriptHashes in scripts/write-headers.mjs.
       assetsInlineLimit: filePath =>
         filePath.endsWith(".js") ? false : undefined,
     },

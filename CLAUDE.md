@@ -9,9 +9,9 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 
 - `pnpm dev`: local dev server
 - `pnpm build`: `astro check`, build, Pagefind index, then `dist/_headers` (security headers, and a
-  CSP that allows each inline script and style block by its hash, so they need no CSP edit; a new
-  outside origin, like a font, embed or analytics, does, in `scripts/write-headers.mjs`). Must pass
-  before any commit.
+  CSP that allows each inline script by its hash, so scripts need no CSP edit; a new outside
+  origin, like a font, embed or analytics, does, in `scripts/write-headers.mjs`). Must pass before
+  any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
