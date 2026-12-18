@@ -1,0 +1,39 @@
+/* Paper is light: the dark theme applies on screen only (theme.css, typography.css). */
+@media print {
+  :root {
+    --background: #fff;
+    --muted: #fff;
+  }
+
+  /* Page chrome that does nothing on paper. */
+  #skip-to-content,
+  #nav-menu,
+  .progress-container,
+  .heading-link,
+  .copy-code,
+  [aria-modal="true"] {
+    display: none !important;
+  }
+
+  /* Overflow scrolls on screen; paper has no scrollbar, so wrap instead. */
+  .astro-code,
+  .astro-code code {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+
+  :is(pre, figure, table, blockquote, aside, img) {
+    break-inside: avoid;
+  }
+
+  :is(h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+
+  /* A printed link is only useful with its address. */
+  #main-content a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+  }
+}
