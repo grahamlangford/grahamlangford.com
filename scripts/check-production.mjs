@@ -72,17 +72,38 @@ export function firstPostLink(rss) {
 export const RENEW_DAYS = 30;
 export const DAY = 24 * 60 * 60 * 1000;
 // RFC 9116 §2.5.5: less than a year, so a forgotten file goes stale.
-export const MAX_DAYS = 366;
-// RFC 3339 date-time, which RFC 9116 requires; Date.parse also takes a bare date.
+export const MAX_DAYS = 365;
+// RFC 3339, which RFC 9116 requires; Date.parse also takes a bare date.
 const DATE_TIME =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+  /^(\d{4})-(\d{2})-(\d{2})t(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:z|[+-]\d{2}:\d{2})$/i;
 
 /**
- * A security.txt's Expires value, as written.
+ * An RFC 3339 date-time's instant, or NaN. Date.parse rolls 2027-02-30 over to March.
+ * @param {string} value
+ */
+function parseDateTime(value) {
+  const parts = DATE_TIME.exec(value)?.slice(1).map(Number);
+  if (parts === undefined) return Number.NaN;
+  const [year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0] =
+    parts;
+  const written = new Date(
+    Date.UTC(year, month - 1, day, hour, minute, second)
+  );
+  const real =
+    written.getUTCFullYear() === year &&
+    written.getUTCMonth() === month - 1 &&
+    written.getUTCDate() === day &&
+    written.getUTCHours() === hour &&
+    written.getUTCMinutes() === minute;
+  return real ? Date.parse(value.toUpperCase()) : Number.NaN;
+}
+
+/**
+ * A security.txt's Expires value, as written. Field names are case-insensitive.
  * @param {string} text
  */
 export function securityTxtExpires(text) {
-  return /^Expires:(.*)$/m.exec(text)?.[1]?.trim();
+  return /^expires:(.*)$/im.exec(text)?.[1]?.trim();
 }
 
 /**
@@ -94,7 +115,7 @@ export function securityTxtExpires(text) {
 export function securityTxtProblems(text, now) {
   /** @type {string[]} */
   const problems = [];
-  if (!/^Contact: (?:mailto:|https:)\S+$/m.test(text)) {
+  if (!/^contact:[ \t]*(?:mailto:|https:|tel:)\S+$/im.test(text)) {
     problems.push("no Contact line");
   }
   const expires = securityTxtExpires(text);
@@ -102,8 +123,8 @@ export function securityTxtProblems(text, now) {
     problems.push("no Expires line");
     return problems;
   }
-  const left = Date.parse(expires) - now.getTime();
-  if (!DATE_TIME.test(expires) || Number.isNaN(left)) {
+  const left = parseDateTime(expires) - now.getTime();
+  if (Number.isNaN(left)) {
     problems.push(`Expires "${expires}" isn't an RFC 3339 date-time`);
   } else if (left < RENEW_DAYS * DAY) {
     problems.push(

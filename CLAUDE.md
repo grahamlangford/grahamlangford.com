@@ -61,8 +61,8 @@ the Actions tab after a deploy. GitHub pauses scheduled workflows after 60 days 
 emails before it does.
 UptimeRobot (free plan) checks the homepage, `/search`, and `/rss.xml` every 5 minutes and emails on
 an outage; this workflow covers what it can't: headers, redirects, the 404 page, the newest post, and
-`public/.well-known/security.txt`, which fails 30 days before its `Expires`: renew it to under a
-year out.
+`public/.well-known/security.txt`: the check fails 30 days before its `Expires`, so renew it to
+under a year out.
 
 ## Guardrails
 

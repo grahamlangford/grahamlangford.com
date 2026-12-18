@@ -462,3 +462,30 @@ test("security.txt with no content type is reported", async () => {
     `${SECURITY_TXT}: content-type is "", expected "${SECURITY_TXT_TYPE}"`,
   ]);
 });
+
+test("securityTxtProblems pins the 30-day window and rejects impossible days", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  /** @param {string} rest */
+  const problems = rest =>
+    securityTxtProblems(`Contact: mailto:a@b.test\n${rest}\n`, now);
+  assert.deepEqual(problems("Expires: 2027-01-16T00:00:00Z"), [
+    "expires 2027-01-16T00:00:00Z; set Expires to a date less than a year away",
+  ]);
+  assert.deepEqual(problems("Expires: 2027-01-18T12:00:00Z"), []);
+  for (const bad of ["2027-02-30T00:00:00Z", "2027-06-01T24:00:00Z"]) {
+    assert.deepEqual(problems(`Expires: ${bad}`), [
+      `Expires "${bad}" isn't an RFC 3339 date-time`,
+    ]);
+  }
+});
+
+test("securityTxtProblems reads field names and T and Z in any case", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  assert.deepEqual(
+    securityTxtProblems(
+      "contact:tel:+1-555-0100\nexpires: 2027-06-01t00:00:00z\n",
+      now
+    ),
+    []
+  );
+});
