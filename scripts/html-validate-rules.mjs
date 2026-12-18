@@ -25,6 +25,7 @@ function fromCode(code) {
 
 /**
  * Names are case-sensitive, as in HTML, so `AMP` and `amp` are separate entries.
+ * Other named references stay encoded, so they count long.
  * @param {string} text
  */
 export function decodeEntities(text) {
