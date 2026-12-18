@@ -1,5 +1,4 @@
-/* Paper gets the light theme: the dark one applies on screen only (theme.css,
-   and the dark variant in global.css). Page chrome hides with print:hidden. */
+/* Paper gets the light theme: dark applies on screen only (theme.css, global.css's dark variant). */
 @media print {
   /* Overflow scrolls on screen; paper has no scrollbar, so wrap instead. */
   .astro-code {
