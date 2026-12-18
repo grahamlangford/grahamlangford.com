@@ -44,7 +44,7 @@ In November, we went further: every `as T` in production code now needs an `esli
 
 The written reason also gives an adversarial review agent something to check. It can push back when an agent disabled a rule instead of fixing the problem.
 
-Even the "a later slice" comments from September got a rule, written by a teammate. Phrases like that stop making sense the day the PR merges, but they don't stop a bug from shipping, so rules like that aren't where I'd start.
+Even the "a later slice" comments from September got a rule, written by a teammate. Phrases like that stop making sense the day the PR merges, but they don't stop a bug from shipping, so rules for them aren't where I'd start.
 
 ## Plugins and rules I've found valuable
 
@@ -110,8 +110,6 @@ In mid-December 2026, it wrote a pre-commit check instead of an ESLint rule. An 
 
 An automated reviewer caught it. Here's the routine's PR description, trimmed:
 
-<figure>
-
 ```text
 - Adds a `check-workflow-shells` pre-commit hook. It fails when a `run:`
   step whose shell resolves to `sh` or `dash` names `pipefail`.
@@ -126,9 +124,6 @@ An automated reviewer caught it. Here's the routine's PR description, trimmed:
   every mutant fails a test. Positive control: the hook flags the
   original workflow at each commit before the fix, and passes at the fix.
 ```
-
-<figcaption>Quoted from the routine's PR, trimmed.</figcaption>
-</figure>
 
 So the PR shows the rule would have caught the original bug.
 
