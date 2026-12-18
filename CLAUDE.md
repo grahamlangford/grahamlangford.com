@@ -57,6 +57,8 @@ site: the homepage, `/posts/`, the newest post, RSS, the sitemap, the 404 page, 
 and the security headers on each page. It never runs on a PR, so it is not a required check; a
 failed run emails the repo owner. Run it by hand from the Actions tab after a deploy. GitHub pauses
 scheduled workflows after 60 days with no commits, and emails before it does.
+UptimeRobot (free plan) checks the homepage, `/search`, and `/rss.xml` every 5 minutes and emails on
+an outage; this workflow covers what it can't: headers, redirects, the 404 page, and the newest post.
 
 ## Guardrails
 
