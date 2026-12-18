@@ -2,7 +2,8 @@
 export default {
   extends: ["html-validate:recommended"],
   rules: {
-    // Shiki and the post title's view-transition-name both write style attributes.
-    "no-inline-style": "off",
+    // CSS variables only: Shiki colors each token with them. Anything else
+    // belongs in a class; disable inline, with the reason, where it can't.
+    "no-inline-style": ["error", { allowedProperties: [], allowVariables: true }],
   },
 };
