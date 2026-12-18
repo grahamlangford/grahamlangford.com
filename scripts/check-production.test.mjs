@@ -183,6 +183,35 @@ test("www must redirect to the apex", async () => {
   ]);
 });
 
+test("a sitemap that is down is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ "/sitemap-index.xml": { status: 500 } })
+  );
+  assert.deepEqual(failures, [
+    `${SITE}/sitemap-index.xml: HTTP 500, expected 200`,
+  ]);
+});
+
+test("www must redirect to the apex itself, not a look-alike host", async () => {
+  const lookAlike = {
+    "https://www.example.com/": {
+      status: 301,
+      headers: { location: "https://example.com.evil.test/" },
+    },
+  };
+  const userinfo = {
+    "https://www.example.com/": {
+      status: 301,
+      headers: { location: "https://example.com@evil.test/" },
+    },
+  };
+  for (const pages of [lookAlike, userinfo]) {
+    const { failures } = await checkProduction(SITE, site(pages));
+    assert.equal(failures.length, 1);
+  }
+});
+
 test("firstPostLink reads the first item's link and ignores the channel link", () => {
   const rss = `<rss><channel><link>${SITE}/</link><item><link> ${SITE}/posts/b/ </link></item><item><link>${SITE}/posts/c/</link></item></channel></rss>`;
   assert.equal(firstPostLink(rss), `${SITE}/posts/b/`);

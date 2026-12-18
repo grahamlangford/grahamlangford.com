@@ -116,7 +116,7 @@ export async function checkProduction(site = SITE, fetchPage = get) {
   const redirect = await expect(www.href, 301);
   if (redirect) {
     const location = redirect.headers.get("location");
-    if (!location?.startsWith(site)) {
+    if (!location || new URL(location, www).origin !== new URL(site).origin) {
       failures.push(
         `${www.href}: redirects to ${location ?? "nowhere"}, expected ${site}`
       );

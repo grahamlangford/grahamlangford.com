@@ -2,8 +2,8 @@ name: Production
 
 permissions: {}
 
-# Checks the live site once a day, so a broken deploy or a lost security header is caught
-# within a day instead of when someone happens to visit. GitHub emails a failed scheduled run to whoever last changed the cron line.
+# Catches a broken deploy or a lost security header within a day, not whenever someone visits.
+# GitHub emails a failed scheduled run to whoever last changed the cron line.
 on:
   schedule:
     # 13:17 UTC is 7:17 a.m. in Chicago (8:17 in summer).
