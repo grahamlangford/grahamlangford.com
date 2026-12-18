@@ -35,10 +35,9 @@ const navLabels: Record<string, string> = {
 
 const [section, second = "", third] = breadcrumbList;
 
-// if breadcrumb is Home > Posts > [page] <etc>
-// replace Posts with localized "Posts (page number)"
-// A post's slug is never a number, so Home > Posts > [slug] is left as is.
-if (section === "posts" && (second === "" || !isNaN(Number(second)))) {
+// Home > Posts > [page] becomes "Posts (page N)". Page segments are numeric,
+// so a post slug of digits alone would be labelled as a page.
+if (section === "posts" && !isNaN(Number(second))) {
   breadcrumbList.splice(
     0,
     2,
