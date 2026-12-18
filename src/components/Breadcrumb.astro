@@ -59,7 +59,7 @@ if (section === "tags" && third !== undefined && !isNaN(Number(third))) {
 }
 ---
 
-<nav class="app-layout mt-8 mb-1" aria-label="breadcrumb">
+<nav class="app-layout mt-8 mb-1 print:hidden" aria-label="breadcrumb">
   <ul class="flex flex-wrap items-center gap-x-1 font-mono text-sm lowercase [&>li:not(:last-child)>a]:hover:text-foreground">
     <li class="flex items-center gap-x-1">
       <a href={getRelativeLocaleUrl(locale, "")} class="text-muted-foreground">
