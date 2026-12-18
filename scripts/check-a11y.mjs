@@ -80,8 +80,7 @@ async function audit(page, label) {
 }
 
 /**
- * Escape, pressed inside the open mobile menu, closes it and returns focus to
- * its button. axe can't press keys, so this checks it directly.
+ * axe can't press keys, so this presses Escape itself.
  * @param {import("playwright-core").Page} page
  * @param {string} path
  */
@@ -93,7 +92,8 @@ async function escapeProblems(page, path) {
     .evaluate(
       button =>
         button.getAttribute("aria-expanded") === "false" &&
-        document.activeElement === button
+        document.activeElement === button &&
+        document.getElementById("menu-items")?.checkVisibility() === false
     );
   return closed
     ? []
