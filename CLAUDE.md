@@ -123,8 +123,8 @@ Rules:
 Cloudflare Web Analytics, cookie-free, is turned on in the Cloudflare dashboard with automatic
 setup. Cloudflare injects its beacon at the edge and it reports to this origin's `/cdn-cgi/rum`,
 so the CSP allows only the beacon script (`OUTSIDE_SCRIPTS` in `scripts/write-headers.mjs`). The
-beacon isn't in `dist/`, so `check:size` and `check:csp` don't see it: every page carries a few
-kB more JavaScript than its budget counts.
+beacon isn't in `dist/`, so `check:size` and `check:csp` don't see it: every page carries about
+10 kB more gzipped JavaScript (measured 2026-12-18) than its budget counts.
 
 ## Site config
 
