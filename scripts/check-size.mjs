@@ -55,13 +55,12 @@ function linkKind(rel, as) {
 export function assetsIn(html) {
   /** @type {{ js: string[], css: string[], inline: { js: string[], css: string[] } }} */
   const found = { js: [], css: [], inline: { js: [], css: [] } };
-  // Tags in comments, and text in raw-text elements, don't load anything.
-  const markup = html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(
-      /(<(script|style|noscript)\b(?:[^>"]|"[^"]*")*>)[\s\S]*?(<\/\2[^>]*>)/gi,
-      "$1$3"
-    );
+  // Tags in comments, and text in raw-text elements, don't load anything. One
+  // pass, left to right, so "<!--" in a script or "<script>" in a comment stays put.
+  const markup = html.replace(
+    /<!--[\s\S]*?-->|(<(script|style|noscript)\b(?:[^>"]|"[^"]*")*>)[\s\S]*?(<\/\2[^>]*>)/gi,
+    (_match, open = "", _name, close = "") => `${String(open)}${String(close)}`
+  );
   for (const [tag] of markup.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
     const attrs = attributesOf(tag);
     const rel = ` ${attrs.get("rel") ?? ""} `.toLowerCase();
@@ -220,7 +219,8 @@ export function checkSize(dist, budgets = BUDGETS, pageBudgets = PAGE_BUDGETS) {
         css: bytesOf(read, paths(assets.css)) + inlineBytes(assets.inline.css),
       };
     } catch (error) {
-      throw new Error(`${label}: ${String(error)}`, { cause: error });
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`${label}: ${message}`, { cause: error });
     }
     const budget = { ...budgets, ...pageBudgets[label] };
     sizes.push({ label, ...size, budget });

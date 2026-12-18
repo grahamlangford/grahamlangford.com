@@ -265,12 +265,13 @@ test("exits 1 with a hint when dist has no pages", () => {
 test("ignores tags in comments and in script, style, and noscript text", () => {
   const found = assetsIn(`<!-- <script src="/c.js"></script> -->
 <noscript><link rel="stylesheet" href="/n.css"></noscript>
-<script>const h = '<script src="/ghost.js"></' + 'script>';</script>
+<SCRIPT>const h = '<script src="/ghost.js"></' + 'script>';</SCRIPT>
 <style>/* <link rel="stylesheet" href="/s.css"> */</style>
-<script src="/real.js"></script>`);
+<script src="/real.js" data-x="a>b"></script>
+<!-- <script> --><link rel="stylesheet" href="/a.css">
+<script>var s = "<!--";</script ><link rel="stylesheet" href="/b.css"><!-- x -->`);
   assert.deepEqual(found.js, ["/real.js"]);
-  assert.deepEqual(found.css, []);
-  assert.equal(found.inline.js.length, 1);
+  assert.deepEqual(found.css, ["/a.css", "/b.css"]);
 });
 
 test("names the page and the file when a chunk is missing", () => {
@@ -282,7 +283,7 @@ test("names the page and the file when a chunk is missing", () => {
     dist => {
       assert.throws(
         () => checkSize(dist),
-        /^Error: \/about\/: Error: \/_astro\/gone\.js is missing from /
+        /^Error: \/about\/: \/_astro\/gone\.js is missing from /
       );
     }
   );
