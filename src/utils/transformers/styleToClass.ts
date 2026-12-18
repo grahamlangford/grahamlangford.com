@@ -5,14 +5,13 @@ type Node = Parameters<
   NonNullable<ShikiTransformer["root"]>
 >[0]["children"][number];
 
-// Declarations Shiki writes, as the utility class that replaces each. Its color
-// variables stay inline: they differ per token.
+// Fixed declarations Astro's Shiki wrapper adds; per-token color variables stay inline.
 const CLASSES = new Map([
   ["overflow-x:auto", "overflow-x-auto"],
   ["user-select:none", "select-none"],
 ]);
 
-/** Moves the fixed declarations in Shiki's style attributes into classes. */
+/** Moves fixed declarations in code blocks' style attributes into classes. */
 export const transformerStyleToClass = (): ShikiTransformer => ({
   root(root) {
     const visit = (node: Node) => {
