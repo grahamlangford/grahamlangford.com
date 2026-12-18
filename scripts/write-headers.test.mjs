@@ -104,7 +104,7 @@ test("lists each hash once, sorted, so builds are reproducible", () => {
   const csp = contentSecurityPolicy(["'sha256-b'", "'sha256-a'", "'sha256-b'"]);
   assert.match(
     csp,
-    /script-src 'self' 'wasm-unsafe-eval' 'sha256-a' 'sha256-b';/
+    /script-src 'self' 'wasm-unsafe-eval' https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/ 'sha256-a' 'sha256-b';/
   );
 });
 
@@ -118,7 +118,7 @@ test("writes every header, with the policy's fixed directives", () => {
     headersFile(contentSecurityPolicy([])),
     [
       "/*",
-      "  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+      "  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
       "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
       "  X-Content-Type-Options: nosniff",
       "  Referrer-Policy: strict-origin-when-cross-origin",
