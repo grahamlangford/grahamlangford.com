@@ -9,7 +9,8 @@ import { inlineScripts } from "./write-headers.mjs";
 await init();
 
 // Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS). Raise it
-// only for a change every page carries, like a site-wide font or script.
+// only for a change every page carries, like a site-wide font or script. Cloudflare's
+// analytics beacon (about 10 kB) is added at the edge, so it's left out of every budget on purpose.
 const BUDGETS = { js: 12_000, css: 18_000 };
 
 // Kept within HEADROOM of each page's use, so an entry can't outlive the bytes it allows.
