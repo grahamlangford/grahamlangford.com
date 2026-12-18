@@ -38,22 +38,24 @@
   --callout-example: #4c1d95;
 }
 
-/* Dark theme values */
-[data-theme="dark"] {
-  --background: #071316;
-  --foreground: #e3f1f1;
-  --accent: #22d3ee;
-  --accent-2: #facc15;
-  --muted: #0e2126;
-  --muted-foreground: #8fb3b5;
-  --border: #173039;
-  --control-border: #4a7480;
-  --selection: #22d3ee;
-  --selection-foreground: #071316;
-  --code-add-bg: #0c2618;
-  --code-add-marker: #4ade80;
-  --code-remove-bg: #2a1418;
-  --code-remove-marker: #fda4af;
-  --code-highlight-bg: #11232a;
-  --callout-example: #c4b5fd;
+/* Dark theme values. Screen only; see print.css. */
+@media screen {
+  [data-theme="dark"] {
+    --background: #071316;
+    --foreground: #e3f1f1;
+    --accent: #22d3ee;
+    --accent-2: #facc15;
+    --muted: #0e2126;
+    --muted-foreground: #8fb3b5;
+    --border: #173039;
+    --control-border: #4a7480;
+    --selection: #22d3ee;
+    --selection-foreground: #071316;
+    --code-add-bg: #0c2618;
+    --code-add-marker: #4ade80;
+    --code-remove-bg: #2a1418;
+    --code-remove-marker: #fda4af;
+    --code-highlight-bg: #11232a;
+    --callout-example: #c4b5fd;
+  }
 }

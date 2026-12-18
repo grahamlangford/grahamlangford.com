@@ -56,7 +56,11 @@ const rssHref = getAssetPath("rss.xml");
       cssVariable="--font-mona-sans"
       preload={[{ subset: "latin", weight: 400, style: "normal" }]}
     />
-    <Font cssVariable="--font-monaspace-neon" />
+    <!-- Regular Monaspace is above the fold on every page: breadcrumb, dates, prompt. -->
+    <Font
+      cssVariable="--font-monaspace-neon"
+      preload={[{ weight: 400, style: "normal" }]}
+    />
 
     <!-- Primary meta -->
     <title>{title}</title>

@@ -22,7 +22,7 @@ const items = await Promise.all(
 );
 ---
 
-<div class="flex flex-wrap items-center gap-1">
+<div class="flex flex-wrap items-center gap-1 print:hidden">
   {items.map(({ url, title, Icon }) =>
     Icon ? (
       <LinkButton href={url} class="p-2 sm:p-1" title={title}>

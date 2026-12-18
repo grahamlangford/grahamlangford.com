@@ -1,0 +1,27 @@
+/* Paper gets the light theme: dark applies on screen only (theme.css, global.css's dark variant). */
+@media print {
+  /* Overflow scrolls on screen; paper has no scrollbar, so wrap instead. */
+  .astro-code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrapper {
+    overflow: visible;
+  }
+
+  :is(pre, figure, table, blockquote, aside, img) {
+    break-inside: avoid;
+  }
+
+  :is(h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+
+  /* A printed link is only useful with its address. */
+  #main-content a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+  }
+}

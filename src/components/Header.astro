@@ -42,7 +42,7 @@ const ariaCurrent = (path: string) =>
 <a
   id="skip-to-content"
   href="#main-content"
-  class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg motion-safe:transition-all focus:top-4"
+  class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg motion-safe:transition-all focus:top-4 print:hidden"
 >
   {t.a11y.skipToContent}
 </a>
@@ -62,7 +62,7 @@ const ariaCurrent = (path: string) =>
     <nav
       id="nav-menu"
       aria-label="Site"
-      class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
+      class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0 print:hidden"
     >
       <button
         type="button"

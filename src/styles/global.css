@@ -2,8 +2,15 @@
 @import "./theme.css";
 @import "./typography.css";
 @import "./callouts.css";
+@import "./print.css";
 
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
 
 @layer base {
   /* A long word or bare URL breaks instead of widening the page at 320px. */

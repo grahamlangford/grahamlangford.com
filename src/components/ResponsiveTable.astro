@@ -21,7 +21,7 @@ const variantClasses = {
 <div
   data-table-variant={variant}
   class:list={[
-    "overflow-hidden [&_table]:my-0 [&_table]:min-w-xl",
+    "overflow-hidden print:overflow-visible [&_table]:my-0 [&_table]:min-w-xl",
     variant === "minimal" && variantClasses.minimal,
     variant === "striped" && variantClasses.striped,
     variant === "striped-minimal" &&
@@ -31,7 +31,7 @@ const variantClasses = {
 >
   <div /* eslint-disable-next-line astro/jsx-a11y/no-noninteractive-tabindex -- a scrollable region must take keyboard focus so it can be scrolled (WCAG 2.1.1) */
     tabindex="0"
-    class="outline-accent relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
+    class="outline-accent relative w-full overflow-x-auto print:overflow-visible focus-visible:outline-2 focus-visible:-outline-offset-2"
   >
     <slot />
   </div>
