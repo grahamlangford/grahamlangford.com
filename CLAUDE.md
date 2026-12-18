@@ -34,10 +34,16 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
   and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
+- `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
+  budget in `scripts/check-size.mjs`: every script and stylesheet the page names, and the
+  chunks and islands they import. A page that needs more gets its own entry in `PAGE_BUDGETS`,
+  with a reason, at most 25% above what it uses; an entry for a page within `BUDGETS` fails.
+  Raise the site-wide `BUDGETS` only for a change every page carries. With `INCLUDE_UNPUBLISHED=true`,
+  drafts and future posts are checked too, and an entry for a page that isn't built fails.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links`, `check:csp`, and `wrangler deploy --dry-run`), and Accessibility (a
+(`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` again), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
@@ -102,7 +108,8 @@ Rules:
   Shiki notation comments work: `// [!code highlight]`, `// [!code ++]`, `// [!code --]`.
 - React components go in `src/components/react/` and are imported in `.mdx` posts with a
   `client:visible` directive. Only use one when interaction teaches something text can't;
-  each one adds JavaScript to that post.
+  each one adds JavaScript to that post. React alone is about 69 kB gzipped, so a post with one
+  needs its own entry in `PAGE_BUDGETS` (`scripts/check-size.mjs`), in the PR that adds it.
 
 ## Site config
 
