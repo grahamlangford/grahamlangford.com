@@ -232,7 +232,7 @@ test("exits 1 and names the page when one is over budget", () => {
       );
       assert.match(
         run.stderr,
-        /its own limit in PAGE_BUDGETS .*, with a reason, at most 25% above what it uses\. Don't raise BUDGETS/
+        /its own limit in PAGE_BUDGETS .*, with a reason, at most 25% above what it uses\. Raise BUDGETS, the limit for every page, only for a change every page carries/
       );
     }
   );
@@ -260,13 +260,13 @@ function runOnPages(pages, env = {}) {
   return result;
 }
 
-test("exits 1 on a page budget far above what its page uses", () => {
+test("exits 1 on a page budget its page no longer needs", () => {
   // The real /search/ entry, against a search page that loads nothing.
   const run = runOnPages(["index.html", "search/index.html"]);
   assert.equal(run.status, 1);
   assert.match(
     run.stderr,
-    /PAGE_BUDGETS entries to fix \(1\):\n {2}PAGE_BUDGETS\["\/search\/"\]\.js is \d+ bytes, but the page uses 0/
+    /PAGE_BUDGETS entries to fix \(1\):\n {2}PAGE_BUDGETS\["\/search\/"\]\.js isn't needed: the page uses 0/
   );
 });
 
@@ -286,15 +286,15 @@ test("checkSize reports entry problems apart from overages", () => {
       "/a/": { js: 10, reason: "r" },
       "/gone/": { js: 10, reason: "r" },
     };
-    const loose =
-      'PAGE_BUDGETS["/a/"].js is 10 bytes, but the page uses 0: lower it to 0 or less';
+    const unneeded =
+      'PAGE_BUDGETS["/a/"].js isn\'t needed: the page uses 0, within the site-wide 1; delete it';
     const result = checkSize(dist, { js: 1, css: 1 }, entries);
     assert.deepEqual(result.problems, []);
-    assert.deepEqual(result.entryProblems, [loose]);
+    assert.deepEqual(result.entryProblems, [unneeded]);
     assert.deepEqual(
       checkSize(dist, { js: 1, css: 1 }, entries, { allPages: true })
         .entryProblems,
-      [loose, 'PAGE_BUDGETS["/gone/"] names a page that isn\'t built']
+      [unneeded, 'PAGE_BUDGETS["/gone/"] names a page that isn\'t built']
     );
   });
 });
@@ -396,6 +396,7 @@ test("a page budget needs a reason", () => {
     entryProblems(
       [measured("/a/", 100)],
       { "/a/": { js: 100, reason: " " } },
+      { js: 50, css: 500 },
       false
     ),
     ['PAGE_BUDGETS["/a/"] needs a reason']
@@ -417,6 +418,7 @@ test("a page budget may sit at most 25% above what the page uses", () => {
         "/c/": { js: 126, reason: "r" },
         "/d/": { js: 127, reason: "r" },
       },
+      { js: 50, css: 500 },
       false
     ),
     [
@@ -430,10 +432,25 @@ test("a page budget may sit at most 25% above what the page uses", () => {
 
 test("an entry for a missing page fails only when every page was built", () => {
   const entries = { "/gone/": { js: 1, reason: "r" } };
-  assert.deepEqual(entryProblems([], entries, false), []);
-  assert.deepEqual(entryProblems([], entries, true), [
+  const budgets = { js: 50, css: 500 };
+  assert.deepEqual(entryProblems([], entries, budgets, false), []);
+  assert.deepEqual(entryProblems([], entries, budgets, true), [
     'PAGE_BUDGETS["/gone/"] names a page that isn\'t built',
   ]);
+});
+
+test("an entry for a page within the site-wide budget should go", () => {
+  assert.deepEqual(
+    entryProblems(
+      [measured("/a/", 50), measured("/b/", 51)],
+      { "/a/": { js: 60, reason: "r" }, "/b/": { js: 60, reason: "r" } },
+      { js: 50, css: 500 },
+      false
+    ),
+    [
+      'PAGE_BUDGETS["/a/"].js isn\'t needed: the page uses 50, within the site-wide 50; delete it',
+    ]
+  );
 });
 
 test("every PAGE_BUDGETS entry has a reason", () => {

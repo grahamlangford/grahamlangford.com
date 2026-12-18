@@ -8,11 +8,11 @@ import { inlineScripts } from "./write-headers.mjs";
 
 await init();
 
-// Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS).
+// Room above each page today (December 2026: 7.4 kB JS at most, 14.1 kB CSS). Raise it
+// only for a change every page carries, like a site-wide font or script.
 const BUDGETS = { js: 12_000, css: 18_000 };
 
-// A page that needs more than BUDGETS gets its own limit here, with a reason, at
-// most HEADROOM above what it uses, so an entry can't outlive the bytes it allows.
+// Kept within HEADROOM of each page's use, so an entry can't outlive the bytes it allows.
 /** @type {Record<string, PageBudget>} */
 export const PAGE_BUDGETS = {
   "/search/": { js: 44_000, reason: "Pagefind's search UI: 35.7 kB JS" },
@@ -263,18 +263,20 @@ export function checkSize(
   return {
     sizes,
     problems,
-    entryProblems: entryProblems(sizes, pageBudgets, allPages),
+    entryProblems: entryProblems(sizes, pageBudgets, budgets, allPages),
   };
 }
 
 /**
  * PAGE_BUDGETS entries with no reason, more than HEADROOM above what their page
- * uses, or, when every page was built, for a page that doesn't exist.
+ * uses, for a page within the site-wide budget, or, when every page was built,
+ * for a page that doesn't exist.
  * @param {PageSize[]} sizes
  * @param {Record<string, PageBudget>} pageBudgets
+ * @param {Sizes} budgets
  * @param {boolean} allPages
  */
-export function entryProblems(sizes, pageBudgets, allPages) {
+export function entryProblems(sizes, pageBudgets, budgets, allPages) {
   const measured = new Map(sizes.map(size => [size.label, size]));
   return Object.entries(pageBudgets).flatMap(([label, entry]) => {
     const where = `PAGE_BUDGETS["${label}"]`;
@@ -287,8 +289,15 @@ export function entryProblems(sizes, pageBudgets, allPages) {
     }
     for (const kind of /** @type {const} */ (["js", "css"])) {
       const limit = entry[kind];
+      if (limit === undefined) continue;
+      if (size[kind] <= budgets[kind]) {
+        problems.push(
+          `${where}.${kind} isn't needed: the page uses ${String(size[kind])}, within the site-wide ${String(budgets[kind])}; delete it`
+        );
+        continue;
+      }
       const most = Math.floor(size[kind] * HEADROOM);
-      if (limit !== undefined && limit > most) {
+      if (limit > most) {
         problems.push(
           `${where}.${kind} is ${String(limit)} bytes, but the page uses ${String(size[kind])}: lower it to ${String(most)} or less`
         );
@@ -298,7 +307,7 @@ export function entryProblems(sizes, pageBudgets, allPages) {
   });
 }
 
-const FIX = `A page that needs more gets its own limit in PAGE_BUDGETS (scripts/check-size.mjs), with a reason, at most ${String(Math.round((HEADROOM - 1) * 100))}% above what it uses. Don't raise BUDGETS, the limit for every page.`;
+const FIX = `A page that needs more gets its own limit in PAGE_BUDGETS (scripts/check-size.mjs), with a reason, at most ${String(Math.round((HEADROOM - 1) * 100))}% above what it uses. Raise BUDGETS, the limit for every page, only for a change every page carries.`;
 
 /**
  * The page closest to its budget, for each kind.

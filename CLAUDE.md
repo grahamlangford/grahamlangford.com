@@ -37,8 +37,9 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
   budget in `scripts/check-size.mjs`: every script and stylesheet the page names, and the
   chunks and islands they import. A page that needs more gets its own entry in `PAGE_BUDGETS`,
-  with a reason, at most 25% above what it uses; don't raise the site-wide `BUDGETS`. With
-  `INCLUDE_UNPUBLISHED=true`, drafts are checked too, and an entry for a page that isn't built fails.
+  with a reason, at most 25% above what it uses; an entry for a page within `BUDGETS` fails.
+  Raise the site-wide `BUDGETS` only for a change every page carries. With `INCLUDE_UNPUBLISHED=true`,
+  drafts and future posts are checked too, and an entry for a page that isn't built fails.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
