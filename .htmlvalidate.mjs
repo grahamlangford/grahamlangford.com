@@ -2,7 +2,7 @@
 export default {
   extends: ["html-validate:recommended"],
   rules: {
-    // Shiki and Astro's view transitions both write style attributes.
+    // Shiki and the post title's view-transition-name both write style attributes.
     "no-inline-style": "off",
   },
 };
