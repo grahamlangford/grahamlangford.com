@@ -46,9 +46,9 @@ async function get(url) {
 function describe(error) {
   if (!(error instanceof Error)) return String(error);
   // Node's fetch says only "fetch failed" and keeps the reason (DNS, TLS) in cause.
-  return error.cause
-    ? `${error.message}: ${String(error.cause)}`
-    : error.message;
+  return error.cause === undefined
+    ? error.message
+    : `${error.message}: ${describe(error.cause)}`;
 }
 
 /**

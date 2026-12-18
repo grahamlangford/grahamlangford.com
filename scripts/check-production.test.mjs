@@ -148,7 +148,7 @@ test("a network error names its cause, not just fetch failed", async () => {
   });
   const { failures } = await checkProduction(SITE, site({ "/posts/": dns }));
   assert.deepEqual(failures, [
-    `${SITE}/posts/: fetch failed: Error: getaddrinfo ENOTFOUND`,
+    `${SITE}/posts/: fetch failed: getaddrinfo ENOTFOUND`,
   ]);
 });
 
