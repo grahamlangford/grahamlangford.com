@@ -67,6 +67,11 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // No inline module scripts: see inlineScriptHashes in scripts/write-headers.mjs.
+      assetsInlineLimit: filePath =>
+        filePath.endsWith(".js") ? false : undefined,
+    },
   },
   fonts: [
     {

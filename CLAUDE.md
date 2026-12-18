@@ -8,7 +8,10 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 ## Commands
 
 - `pnpm dev`: local dev server
-- `pnpm build`: `astro check`, build, Pagefind index. Must pass before any commit.
+- `pnpm build`: `astro check`, build, Pagefind index, then `dist/_headers` (security headers, and a
+  CSP that allows each inline script by its hash, so scripts need no CSP edit; a new outside
+  origin, like a font, embed, or analytics, does, in `scripts/write-headers.mjs`). Must pass before
+  any commit.
 - `pnpm lint` (runs `astro sync` first, for type-aware rules) and `pnpm format:check`; `pnpm format` fixes formatting.
 - `pnpm knip`: unused files, exports, and dependencies.
 - `pnpm test`: unit tests for the scripts in `scripts/` and the helpers in `src/` (`*.test.ts` beside the file they test).
@@ -28,10 +31,13 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   `<!-- grammar-ignore-next -->` (Markdown) on the line before the paragraph. Rules off
   site-wide, with reasons, are in `scripts/check-grammar.mjs`.
 - `pnpm check:links`: after a build, fails when a page links or embeds (`href`, `src`, `srcset`, `poster`, social-card image) a file missing from `dist/`.
+- `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
+  and fails on anything it blocks, including a search, the theme toggle, and a client-side
+  navigation. Needs Chrome installed.
 
 CI is five workflows whose jobs run in parallel, each a required check: Workflow audit (zizmor,
 actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:grammar`), Test
-(`test`), Build (`build`, then `check:links` and `wrangler deploy --dry-run`), and Accessibility (a
+(`test`), Build (`build`, then `check:links`, `check:csp`, and `wrangler deploy --dry-run`), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. Don't
 path-filter a workflow: a required check that never runs blocks the PR.
 
