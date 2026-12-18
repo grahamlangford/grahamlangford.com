@@ -50,7 +50,7 @@ actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:gram
 (`test`), Build (`build`, then `check:links`, `check:csp`, `check:size`, `check:html`, and `wrangler deploy --dry-run`, then a build with drafts and `check:size` and `check:html` again), and Accessibility (a
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. External links (lychee, config in `lychee.toml`) is
 not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
-path-filter a workflow: a required check that never runs blocks the PR.
+path-filter a required workflow: a required check that never runs blocks the PR.
 
 ## Guardrails
 
