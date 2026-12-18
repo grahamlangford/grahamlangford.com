@@ -11,10 +11,10 @@ import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
 import EditPost from "./_components/EditPost.astro";
 import ShareLinks from "./_components/ShareLinks.astro";
-import BackButton from "./_components/BackButton.astro";
 import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
 import PostEnd from "@/custom/PostEnd.astro";
 import config from "@/config";
 
@@ -104,13 +104,9 @@ const ogImage = ogImageUrl
 >
   <Header />
 
-  <BackButton />
+  <Breadcrumb />
 
-  <main
-    id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
-    data-pagefind-body
-  >
+  <main id="main-content" class="app-layout" data-pagefind-body>
     <h1
       transition:name={toTransitionName(post.id)}
       class="text-accent inline-block text-2xl font-bold sm:text-3xl"
