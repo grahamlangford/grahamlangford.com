@@ -95,7 +95,7 @@ eslint-plugin-byo is by [fregante](https://github.com/fregante), and I love it. 
 },
 ```
 
-<figcaption>Tested with ESLint 9.39 and eslint-plugin-byo 1.0.1.</figcaption>
+<figcaption>Tested with ESLint 9.39 and eslint-plugin-byo 1.0.1. One entry from a rules map: the config wraps each entry in <code>["error", …]</code>, and <code>css</code> is a small tag that joins the selector's lines.</figcaption>
 </figure>
 
 ## A routine that writes rules for me
