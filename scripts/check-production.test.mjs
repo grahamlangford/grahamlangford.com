@@ -206,7 +206,18 @@ test("www must redirect to the apex itself, not a look-alike host", async () => 
       headers: { location: "https://example.com@evil.test/" },
     },
   };
-  for (const pages of [lookAlike, userinfo]) {
+  /** @param {string} location */
+  const to = location => ({
+    "https://www.example.com/": { status: 301, headers: { location } },
+  });
+  for (const pages of [
+    lookAlike,
+    userinfo,
+    to("http://example.com/"),
+    to("https://example.com:8443/"),
+    to("/"),
+    to("https://["),
+  ]) {
     const { failures } = await checkProduction(SITE, site(pages));
     assert.equal(failures.length, 1);
   }
