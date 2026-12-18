@@ -2,8 +2,7 @@
 export default {
   extends: ["html-validate:recommended"],
   rules: {
-    // CSS variables only: Shiki colors each token with them. Anything else
-    // belongs in a class; disable inline, with the reason, where it can't.
+    // Variables only (Shiki's token colors); anything else goes in a class or an inline disable.
     "no-inline-style": ["error", { allowedProperties: [], allowVariables: true }],
   },
 };
