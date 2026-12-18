@@ -34,7 +34,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:csp`: after a build, loads every page in Chrome under the CSP from `dist/_headers`
   and fails on anything it blocks, including a search, the theme toggle, and a client-side
   navigation. Needs Chrome installed.
-- `pnpm check:html`: after a build, html-validate's recommended rules (`.htmlvalidate.json`) on every
+- `pnpm check:html`: after a build, html-validate's recommended rules, less `no-inline-style` (`.htmlvalidate.mjs`), on every
   page in `dist/`, except Pagefind's. Disable a rule for one element with
   `<!-- [html-validate-disable-next <rule>: <why>] -->`.
 - `pnpm check:size`: after a build, fails when a page's JavaScript or CSS, gzipped, passes its
