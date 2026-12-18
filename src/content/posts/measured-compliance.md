@@ -21,7 +21,7 @@ I'd always noticed that agent-written PR descriptions ran long, but I didn't mak
 
 In June 2026, during an engineering meeting focused on AI enablement, one of the topics raised concerned code comments: AI-generated comments were way too long. PR descriptions had the same problem.
 
-{/* grammar-ignore-next */}
+<!-- grammar-ignore-next -->
 
 On July 2, I wrote a `pr-writing` skill for our main repo. It named the patterns that made descriptions long: openers like "This PR implements…", file-by-file change logs, narration of how the work went, and adjectives like "comprehensive" and "robust". I linked it from the repo's agent instructions.
 
