@@ -33,6 +33,9 @@ test("decodes numeric and named references", () => {
   );
   assert.equal(decodeEntities("&bogus; stays"), "&bogus; stays");
   assert.equal(decodeEntities("&AmP;"), "&AmP;");
+  assert.equal(decodeEntities("&LT;&GT;&QUOT;&#X27;"), "<>\"'");
+  assert.equal(decodeEntities("&#x10FFFF;"), String.fromCodePoint(0x10ffff));
+  assert.equal(decodeEntities("&#xDFFF;&#xE000;"), "\ufffd\ue000");
   assert.equal(
     decodeEntities("&#1114112;&#x110000;&#0;&#xD800;"),
     "\ufffd".repeat(4)
@@ -72,6 +75,7 @@ test("the site config uses this rule instead of the built-in one", async () => {
   const report = await new HtmlValidate(config).validateString(html);
   const rules = report.results.flatMap(r => r.messages.map(m => m.ruleId));
   assert.ok(!rules.includes("long-title"), rules.join(", "));
+  assert.ok(!rules.includes("site/long-title"), rules.join(", "));
   const long = await new HtmlValidate(config).validateString(
     html.replace(SEVENTY, "x".repeat(71))
   );
