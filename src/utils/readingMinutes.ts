@@ -4,7 +4,7 @@ const WORDS_PER_MINUTE = 230;
 export function readingMinutes(body: string): number {
   const text = body
     .replace(/^(?:import|export)\s.*$/gm, "")
-    .replace(/<[^>]*>/g, " ")
+    .replace(/<\/?[a-z][^<>]*>/gi, " ")
     .replace(/\]\([^)]*\)/g, "]");
   const words = text
     .split(/\s+/)

@@ -15,15 +15,23 @@ void test("is at least one minute", () => {
   assert.equal(readingMinutes(""), 1);
 });
 
+void test("keeps the words after a < that opens no tag", () => {
+  // if, (a, b), x, y: a tag-like match from "<" to "=>" would drop the filler.
+  const code = (n: number) => `if (a < b) ${words(n)} x => y`;
+  assert.equal(readingMinutes(code(225)), 1);
+  assert.equal(readingMinutes(code(226)), 2);
+});
+
 void test("skips Markdown and MDX syntax that isn't read", () => {
   const body = [
     'import Demo from "@/components/react/Demo";',
     "## Heading",
-    "- a [link](https://example.com/a/long/path) here",
+    '- a [link](https://example.com/a "ignored title words") here',
+    "日本語",
     '<Demo client:visible title="ignored words here" />',
     "---",
   ].join("\n");
-  // Heading, a, link, here
-  assert.equal(readingMinutes(`${body}\n${words(226)}`), 1);
-  assert.equal(readingMinutes(`${body}\n${words(227)}`), 2);
+  // Heading, a, link, here, 日本語
+  assert.equal(readingMinutes(`${body}\n${words(225)}`), 1);
+  assert.equal(readingMinutes(`${body}\n${words(226)}`), 2);
 });
