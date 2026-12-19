@@ -15,11 +15,16 @@ void test("is at least one minute", () => {
   assert.equal(readingMinutes(""), 1);
 });
 
-void test("keeps the words after a < that opens no tag", () => {
-  // if, (a, b), x, y: a tag-like match from "<" to "=>" would drop the filler.
-  const code = (n: number) => `if (a < b) ${words(n)} x => y`;
-  assert.equal(readingMinutes(code(225)), 1);
-  assert.equal(readingMinutes(code(226)), 2);
+void test("keeps the words after a < in code or prose", () => {
+  // if, (a, b), for, i<n;), x, y
+  const code = (n: number) => `if (a < b) for (; i<n;) ${words(n)}\n x => y`;
+  assert.equal(readingMinutes(code(223)), 1);
+  assert.equal(readingMinutes(code(224)), 2);
+});
+
+void test("skips HTML and MDX comments", () => {
+  const body = `<!-- not\nread -->{/* nor\nthis */}${words(230)}`;
+  assert.equal(readingMinutes(body), 1);
 });
 
 void test("skips Markdown and MDX syntax that isn't read", () => {
