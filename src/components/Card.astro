@@ -1,6 +1,9 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { useTranslations } from "@/i18n";
+import { tplStr } from "@/i18n/format";
 import { getPostUrl } from "@/utils/getPostPaths";
+import { readingMinutes } from "@/utils/readingMinutes";
 import { toTransitionName } from "@/utils/toTransitionName";
 import Datetime from "./Datetime.astro";
 
@@ -8,22 +11,39 @@ type Props = {
   variant?: "h2" | "h3";
 } & CollectionEntry<"posts">;
 
-const { variant: Heading = "h2", id, data, filePath } = Astro.props;
+const { variant: Heading = "h2", id, data, filePath, body } = Astro.props;
 
 const { title, description, ...props } = data;
+
+const t = useTranslations(Astro.currentLocale);
+const minRead = tplStr(t.post.minRead, {
+  minutes: readingMinutes(body ?? ""),
+});
 ---
 
-<li class="my-6">
+{/* Stretched title link: the whole card clicks, and its name stays the title. */}
+<li
+  class:list={[
+    "group bg-muted relative my-4 rounded-lg border p-5 sm:p-6",
+    "hover:border-accent transition-colors",
+    "has-[a:focus-visible]:outline-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2",
+  ]}
+>
   <a
     href={getPostUrl(id, filePath, Astro.currentLocale)}
     class:list={[
       "text-accent inline-block text-lg font-medium",
-      "decoration-2 underline-offset-[0.25em] hover:underline",
-      "focus-visible:no-underline focus-visible:underline-offset-0",
+      "decoration-2 underline-offset-[0.25em] group-hover:underline",
+      "focus-visible:outline-none",
+      "after:absolute after:inset-0 after:rounded-lg after:content-['']",
     ]}
   >
     <Heading transition:name={toTransitionName(id)}>{title}</Heading>
   </a>
-  <Datetime {...props} />
-  <p>{description}</p>
+  <div class="text-muted-foreground mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-sm">
+    <Datetime {...props} />
+    <span aria-hidden="true">·</span>
+    <span>{minRead}</span>
+  </div>
+  <p class="mt-3">{description}</p>
 </li>
