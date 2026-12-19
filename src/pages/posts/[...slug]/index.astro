@@ -9,6 +9,9 @@ import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
+import { readingMinutes } from "@/utils/readingMinutes";
+import { useTranslations } from "@/i18n";
+import { tplStr } from "@/i18n/format";
 import EditPost from "./_components/EditPost.astro";
 import ShareLinks from "./_components/ShareLinks.astro";
 import BackToTopButton from "./_components/BackToTopButton.astro";
@@ -68,6 +71,9 @@ const {
 } = post.data;
 
 const { Content, headings } = await render(post);
+const minRead = tplStr(useTranslations(locale).post.minRead, {
+  minutes: readingMinutes(post.body ?? ""),
+});
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
 
 let ogImageUrl: string | undefined;
@@ -116,6 +122,10 @@ const ogImage = ogImageUrl
 
     <div class="my-2 flex items-baseline gap-2 font-mono text-sm sm:text-base">
       <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
+      <span aria-hidden="true" class="text-muted-foreground">
+        ·
+      </span>
+      <span class="text-muted-foreground">{minRead}</span>
       <span
         aria-hidden="true"
         class:list={[

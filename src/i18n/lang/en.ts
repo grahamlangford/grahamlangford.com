@@ -20,6 +20,7 @@ export default {
     backToTop: "Back to top",
     tableOfContents: "Table of contents",
     editPage: "Edit page",
+    minRead: "{{minutes}} min read",
     previousPost: "Previous Post",
     nextPost: "Next Post",
   },

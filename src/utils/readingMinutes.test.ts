@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { readingMinutes } from "./readingMinutes.ts";
+
+const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
+
+void test("rounds up to whole minutes at 230 words a minute", () => {
+  assert.equal(readingMinutes(words(230)), 1);
+  assert.equal(readingMinutes(words(231)), 2);
+  assert.equal(readingMinutes(words(1150)), 5);
+});
+
+void test("is at least one minute", () => {
+  assert.equal(readingMinutes(""), 1);
+});
+
+void test("skips Markdown and MDX syntax that isn't read", () => {
+  const body = [
+    'import Demo from "@/components/react/Demo";',
+    "## Heading",
+    "- a [link](https://example.com/a/long/path) here",
+    '<Demo client:visible title="ignored words here" />',
+    "---",
+  ].join("\n");
+  // Heading, a, link, here
+  assert.equal(readingMinutes(`${body}\n${words(226)}`), 1);
+  assert.equal(readingMinutes(`${body}\n${words(227)}`), 2);
+});
