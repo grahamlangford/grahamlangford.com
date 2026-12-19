@@ -1,6 +1,6 @@
 ---
 title: "Why my agents don't review their own code"
-description: "Before one of my agents opened a PR, each subsequent round of fresh reviewer agents found real defects in the fixes from the previous round. The authoring agent made all of those fixes, and only a fresh reviewer caught the defects in them."
+description: "Before one of my agents opened a PR, each subsequent round of fresh reviewer agents found real defects in the fixes from the previous round. The authoring agent made all of those mistakes, and only a fresh reviewer caught them."
 pubDatetime: 2026-12-19T09:30:00-06:00
 draft: false
 tags:
@@ -9,7 +9,7 @@ tags:
   - hooks
 ---
 
-In September 2026, one of my agents was cutting how many tokens my reviewer agents used. Before it opened the PR, three rounds of fresh reviewer agents reviewed the change, and each subsequent round found real defects in the fixes from the previous round. One new test case passed with or without the change it was meant to check. A revert was only half done, so one step still told the agent to skip a reviewer. In a bash script, a `grep` error fell through to the one exit code that drops a reviewer. The authoring agent made all of those fixes, and only a fresh reviewer caught the defects in them.
+In September 2026, one of my agents was cutting how many tokens my reviewer agents used. Before it opened the PR, three rounds of fresh reviewer agents reviewed the change, and each subsequent round found real defects in the fixes from the previous round. One new test case passed with or without the change it was meant to check. A revert was only half done, so one step still told the agent to skip a reviewer. In a bash script, a `grep` error fell through to the one exit code that drops a reviewer. The authoring agent made all of those mistakes, and only a fresh reviewer caught them.
 
 ## My reviewers stopped sharing the author's context
 
