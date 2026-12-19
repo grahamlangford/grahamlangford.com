@@ -29,7 +29,7 @@ Each reviewer also sets its own model and effort level. If it inherited the sess
 
 The general reviewer has a list of things it must not raise, which keeps it on the diff and off architecture it would have chosen differently. "Generic security posture" is on that list, and the reviewer can't base a finding on a line the diff didn't change. The code that shows an authorization check is missing is usually one of those lines.
 
-Leaving security off that reviewer was a deliberate choice. I adapted the list from Claude Code's official `/code-review` to narrow the reviewer's scope. In a loop capped at three rounds, a finding nobody can resolve costs a third of the budget. I added a security reviewer in August 2026. The PR that added it says that a security step added to the general reviewer "would produce the finding and then discard it by its own rules."
+Leaving security off that reviewer was a deliberate choice. I adapted the list from Claude Code's official `/code-review` to narrow the reviewer's scope. The loop runs at most three rounds, so an unresolvable finding may use up one of those three rounds. I added a security reviewer in August 2026. The PR that added it says that a security step added to the general reviewer "would produce the finding and then discard it by its own rules."
 
 So each concern got its own agent:
 
@@ -44,7 +44,11 @@ The security reviewer always runs on round 1. A security bug is usually a missin
 
 ## Bash keeps the reviewers busy
 
-The loop stops after three rounds. Unless a finding needs me, usually either a security bug or a major design decision, it fixes what's left and opens the PR. Most of my runs open the PR after the second or third round, and a run hits the cap often enough that I don't find it surprising. I've found that reviewers frequently find problems in agent-written bash that the authoring agent missed, like the `grep` error in the run I opened with. Those runs hit the cap most often.
+The loop stops after three rounds. Unless a finding needs me, usually either a security bug or a major design decision, it fixes what's left and opens the PR.
+
+One of the drawbacks I've seen with adversarial reviewers is that they can get bogged down chasing every imaginable edge case, no matter how unlikely. I've learned to be on the lookout for this, and it's another reason I limit the loop to three rounds.
+
+Most of my runs open the PR after the second or third round, and a run hits the cap often enough that I don't find it surprising. I've found that reviewers frequently find problems in agent-written bash that the authoring agent missed, like the `grep` error in the run I opened with. Those runs hit the cap most often.
 
 So I moved a lot of scripts to Python, and I now have guidance on when to pick each. A short script that only runs `git` or `gh` commands still stays in bash, like the one that removes a worktree once its PR merges.
 
