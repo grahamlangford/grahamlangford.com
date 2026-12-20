@@ -1,14 +1,30 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  DAY,
+  RENEW_DAYS,
+  SITE as LIVE_SITE,
   checkProduction,
   expectedHeaders,
   firstPostLink,
+  securityTxtExpires,
+  securityTxtProblems,
 } from "./check-production.mjs";
+import { SECURITY_TXT, SECURITY_TXT_TYPE } from "./write-headers.mjs";
 
 const SITE = "https://example.com";
 const SECURE = Object.fromEntries(expectedHeaders());
 const CSP = SECURE["content-security-policy"] ?? "";
+/** @param {number} days */
+const inDays = days => new Date(Date.now() + days * DAY).toISOString();
+/** @param {string} expires */
+const securityTxt = expires =>
+  `Contact: mailto:security@example.com\nExpires: ${expires}\n`;
+const SECURITY_TXT_PAGE = {
+  headers: { ...SECURE, "content-type": SECURITY_TXT_TYPE },
+  body: securityTxt(inDays(200)),
+};
 const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a/</link></item></channel></rss>`;
 
 /** @typedef {{ status?: number, headers?: Record<string, string>, body?: string, bodyError?: Error } | Error} FakePage */
@@ -23,6 +39,7 @@ function defaultPage(isWww, pathname) {
   if (pathname === "/production-check-")
     return { status: 404, headers: SECURE };
   if (pathname === "/rss.xml") return { body: RSS_WITH_POST };
+  if (pathname === SECURITY_TXT) return SECURITY_TXT_PAGE;
   return { headers: SECURE };
 }
 
@@ -291,4 +308,129 @@ test("firstPostLink reads the first item's link and ignores the channel link", (
     firstPostLink(`<rss><channel><link>${SITE}/</link></channel></rss>`),
     undefined
   );
+});
+
+test("security.txt expiring within 30 days is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      [SECURITY_TXT]: {
+        ...SECURITY_TXT_PAGE,
+        body: securityTxt(inDays(RENEW_DAYS - 1)),
+      },
+    })
+  );
+  assert.equal(failures.length, 1);
+  assert.match(
+    failures[0] ?? "",
+    /^\/\.well-known\/security\.txt: expires .+; set Expires to a date less than a year away$/
+  );
+});
+
+test("security.txt without the utf-8 charset is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      [SECURITY_TXT]: {
+        ...SECURITY_TXT_PAGE,
+        headers: { ...SECURE, "content-type": "text/plain" },
+      },
+    })
+  );
+  assert.deepEqual(failures, [
+    '/.well-known/security.txt: content-type is "text/plain", expected "text/plain; charset=utf-8"',
+  ]);
+});
+
+test("a missing security.txt is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ [SECURITY_TXT]: { status: 404, headers: SECURE } })
+  );
+  assert.deepEqual(failures, [
+    `${SITE}/.well-known/security.txt: HTTP 404, expected 200`,
+  ]);
+});
+
+test("the published security.txt is valid until a month before it expires", () => {
+  const text = readFileSync("public/.well-known/security.txt", "utf8");
+  const expires = Date.parse(securityTxtExpires(text) ?? "");
+  assert.ok(!Number.isNaN(expires));
+  const renewBy = new Date(expires - (RENEW_DAYS + 1) * DAY);
+  assert.deepEqual(securityTxtProblems(text, renewBy), []);
+  assert.match(text, /^Contact: mailto:security@grahamlangford\.com$/m);
+  assert.ok(text.includes(`\nCanonical: ${LIVE_SITE}${SECURITY_TXT}\n`));
+});
+
+test("a security.txt body that fails to download is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      [SECURITY_TXT]: { ...SECURITY_TXT_PAGE, bodyError: new Error("boom") },
+    })
+  );
+  assert.deepEqual(failures, [`${SECURITY_TXT}: boom`]);
+});
+
+test("security.txt's content type is compared without regard to case", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({
+      [SECURITY_TXT]: {
+        ...SECURITY_TXT_PAGE,
+        headers: { ...SECURE, "content-type": "Text/Plain; Charset=UTF-8" },
+      },
+    })
+  );
+  assert.deepEqual(failures, []);
+});
+
+test("security.txt with no content type is reported", async () => {
+  const { failures } = await checkProduction(
+    SITE,
+    site({ [SECURITY_TXT]: { ...SECURITY_TXT_PAGE, headers: SECURE } })
+  );
+  assert.deepEqual(failures, [
+    `${SECURITY_TXT}: content-type is "", expected "${SECURITY_TXT_TYPE}"`,
+  ]);
+});
+
+test("securityTxtProblems names each missing or bad field", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  /** @param {string} expires */
+  const at = expires =>
+    securityTxtProblems(`Contact: mailto:a@b.test\nExpires: ${expires}\n`, now);
+  assert.deepEqual(securityTxtProblems("", now), [
+    "no Contact line",
+    "no Expires line",
+  ]);
+  assert.deepEqual(at("soon"), [`Expires "soon" isn't a date`]);
+  // Exactly 30 days out is the last moment that passes.
+  assert.deepEqual(at("2027-01-17T00:00:00Z"), []);
+  assert.deepEqual(at("2027-01-16T23:59:59Z"), [
+    "expires 2027-01-16T23:59:59Z; set Expires to a date less than a year away",
+  ]);
+});
+
+test("securityTxtProblems reads a Contact by its scheme", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  const expires = "Expires: 2027-06-01T00:00:00Z";
+  /** @param {string} contact */
+  const problems = contact =>
+    securityTxtProblems(`${contact}\n${expires}\n`, now);
+  for (const good of [
+    "Contact: https://example.com/security",
+    "contact:tel:+1-555-0100",
+    // RFC 9116's eol allows trailing whitespace and CRLF.
+    "Contact: mailto:a@b.test \t\r",
+  ]) {
+    assert.deepEqual(problems(good), [], good);
+  }
+  for (const bad of [
+    "Contact: foo",
+    "Contact: mailto:",
+    "Contact: mailto:a@b.test junk",
+  ]) {
+    assert.deepEqual(problems(bad), ["no Contact line"], bad);
+  }
 });

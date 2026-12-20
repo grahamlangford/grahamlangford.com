@@ -125,6 +125,9 @@ test("writes every header, with the policy's fixed directives", () => {
       "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
       "  Cross-Origin-Opener-Policy: same-origin",
       "",
+      "/.well-known/security.txt",
+      "  Content-Type: text/plain; charset=utf-8",
+      "",
     ].join("\n")
   );
 });
