@@ -498,7 +498,11 @@ test("securityTxtProblems pins each boundary and rejects junk", () => {
   /** @param {string} expires */
   const at = expires =>
     problems(`Contact: mailto:a@b.test\nExpires: ${expires}`);
-  for (const contact of ["Contact: foo", "Contact: mailto:"]) {
+  for (const contact of [
+    "Contact: foo",
+    "Contact: mailto:",
+    "Contact: mailto:a@b.test junk",
+  ]) {
     assert.deepEqual(problems(`${contact}\n${valid}`), ["no Contact line"]);
   }
   // RFC 9116's eol allows trailing whitespace and CRLF.
