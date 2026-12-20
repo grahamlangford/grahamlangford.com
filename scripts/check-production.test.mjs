@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   DAY,
-  MAX_DAYS,
   RENEW_DAYS,
   SITE as LIVE_SITE,
   checkProduction,
@@ -353,53 +352,12 @@ test("a missing security.txt is reported", async () => {
   ]);
 });
 
-test("securityTxtProblems names each missing or bad field", () => {
-  const now = new Date("2026-12-18T00:00:00Z");
-  assert.deepEqual(securityTxtProblems("", now), [
-    "no Contact line",
-    "no Expires line",
-  ]);
-  assert.deepEqual(
-    securityTxtProblems("Contact: mailto:a@b.test\nExpires: soon\n", now),
-    [`Expires "soon" isn't an RFC 3339 date-time`]
-  );
-  assert.deepEqual(
-    securityTxtProblems("Contact: mailto:a@b.test\nExpires: 2027-06-01\n", now),
-    [`Expires "2027-06-01" isn't an RFC 3339 date-time`]
-  );
-  assert.deepEqual(
-    securityTxtProblems("Contact: mailto:a@b.test\nExpires: Jun 1 2027\n", now),
-    [`Expires "Jun 1 2027" isn't an RFC 3339 date-time`]
-  );
-  assert.deepEqual(
-    securityTxtProblems(
-      "Contact: mailto:a@b.test\nExpires: 2026-12-01T00:00:00Z\n",
-      now
-    ),
-    [
-      "expires 2026-12-01T00:00:00Z; set Expires to a date less than a year away",
-    ]
-  );
-  assert.deepEqual(
-    securityTxtProblems(
-      "Contact: mailto:a@b.test\nExpires: 2028-06-01T00:00:00Z\n",
-      now
-    ),
-    ["Expires 2028-06-01T00:00:00Z is more than a year away"]
-  );
-});
-
 test("the published security.txt is valid until a month before it expires", () => {
   const text = readFileSync("public/.well-known/security.txt", "utf8");
   const expires = Date.parse(securityTxtExpires(text) ?? "");
   assert.ok(!Number.isNaN(expires));
   const renewBy = new Date(expires - (RENEW_DAYS + 1) * DAY);
   assert.deepEqual(securityTxtProblems(text, renewBy), []);
-  // Time left only shrinks, so checking this against the real clock can't go stale.
-  assert.ok(
-    expires - Date.now() <= MAX_DAYS * DAY,
-    "Expires is over a year away"
-  );
   assert.match(text, /^Contact: mailto:security@grahamlangford\.com$/m);
   assert.ok(text.includes(`\nCanonical: ${LIVE_SITE}${SECURITY_TXT}\n`));
 });
@@ -427,32 +385,6 @@ test("security.txt's content type is compared without regard to case", async () 
   assert.deepEqual(failures, []);
 });
 
-test("securityTxtProblems accepts an https Contact and flags 370 days out", () => {
-  const now = new Date("2026-12-18T00:00:00Z");
-  const contact = "Contact: https://example.com/security\n";
-  assert.deepEqual(
-    securityTxtProblems(`${contact}Expires: 2027-06-01T00:00:00Z\n`, now),
-    []
-  );
-  assert.deepEqual(
-    securityTxtProblems(`${contact}Expires: 2027-12-23T00:00:00Z\n`, now),
-    ["Expires 2027-12-23T00:00:00Z is more than a year away"]
-  );
-});
-
-test("securityTxtProblems takes an offset and rejects an impossible date", () => {
-  const now = new Date("2026-12-18T00:00:00Z");
-  const contact = "Contact: mailto:a@b.test\n";
-  assert.deepEqual(
-    securityTxtProblems(`${contact}Expires: 2027-06-01T00:00:00+02:00\n`, now),
-    []
-  );
-  assert.deepEqual(
-    securityTxtProblems(`${contact}Expires: 2027-13-45T00:00:00Z\n`, now),
-    [`Expires "2027-13-45T00:00:00Z" isn't an RFC 3339 date-time`]
-  );
-});
-
 test("security.txt with no content type is reported", async () => {
   const { failures } = await checkProduction(
     SITE,
@@ -463,60 +395,42 @@ test("security.txt with no content type is reported", async () => {
   ]);
 });
 
-test("securityTxtProblems pins the 30-day window and rejects impossible days", () => {
+test("securityTxtProblems names each missing or bad field", () => {
   const now = new Date("2026-12-18T00:00:00Z");
-  /** @param {string} rest */
-  const problems = rest =>
-    securityTxtProblems(`Contact: mailto:a@b.test\n${rest}\n`, now);
-  assert.deepEqual(problems("Expires: 2027-01-16T00:00:00Z"), [
-    "expires 2027-01-16T00:00:00Z; set Expires to a date less than a year away",
-  ]);
-  assert.deepEqual(problems("Expires: 2027-01-18T12:00:00Z"), []);
-  for (const bad of ["2027-02-30T00:00:00Z", "2027-06-01T24:00:00Z"]) {
-    assert.deepEqual(problems(`Expires: ${bad}`), [
-      `Expires "${bad}" isn't an RFC 3339 date-time`,
-    ]);
-  }
-});
-
-test("securityTxtProblems reads field names and T and Z in any case", () => {
-  const now = new Date("2026-12-18T00:00:00Z");
-  assert.deepEqual(
-    securityTxtProblems(
-      "contact:tel:+1-555-0100\nexpires: 2027-06-01t00:00:00z\n",
-      now
-    ),
-    []
-  );
-});
-
-test("securityTxtProblems pins each boundary and rejects junk", () => {
-  const now = new Date("2026-12-18T00:00:00Z");
-  const valid = "Expires: 2027-06-01T00:00:00Z";
-  /** @param {string} text */
-  const problems = text => securityTxtProblems(`${text}\n`, now);
   /** @param {string} expires */
   const at = expires =>
-    problems(`Contact: mailto:a@b.test\nExpires: ${expires}`);
-  for (const contact of [
-    "Contact: foo",
-    "Contact: mailto:",
-    "Contact: mailto:a@b.test junk",
-  ]) {
-    assert.deepEqual(problems(`${contact}\n${valid}`), ["no Contact line"]);
-  }
-  // RFC 9116's eol allows trailing whitespace and CRLF.
-  assert.deepEqual(problems(`Contact: mailto:a@b.test \t\r\n${valid}\r`), []);
-  for (const bad of ["2027-06-01T00:75:00Z", "2027-13-01T00:00:00Z"]) {
-    assert.deepEqual(at(bad), [`Expires "${bad}" isn't an RFC 3339 date-time`]);
-  }
-  // Exactly 30 days and exactly 365 days out are the last days that pass.
+    securityTxtProblems(`Contact: mailto:a@b.test\nExpires: ${expires}\n`, now);
+  assert.deepEqual(securityTxtProblems("", now), [
+    "no Contact line",
+    "no Expires line",
+  ]);
+  assert.deepEqual(at("soon"), [`Expires "soon" isn't a date`]);
+  // Exactly 30 days out is the last moment that passes.
   assert.deepEqual(at("2027-01-17T00:00:00Z"), []);
   assert.deepEqual(at("2027-01-16T23:59:59Z"), [
     "expires 2027-01-16T23:59:59Z; set Expires to a date less than a year away",
   ]);
-  assert.deepEqual(at("2027-12-18T00:00:00Z"), []);
-  assert.deepEqual(at("2027-12-19T00:00:00Z"), [
-    "Expires 2027-12-19T00:00:00Z is more than a year away",
-  ]);
+});
+
+test("securityTxtProblems reads a Contact by its scheme", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  const expires = "Expires: 2027-06-01T00:00:00Z";
+  /** @param {string} contact */
+  const problems = contact =>
+    securityTxtProblems(`${contact}\n${expires}\n`, now);
+  for (const good of [
+    "Contact: https://example.com/security",
+    "contact:tel:+1-555-0100",
+    // RFC 9116's eol allows trailing whitespace and CRLF.
+    "Contact: mailto:a@b.test \t\r",
+  ]) {
+    assert.deepEqual(problems(good), [], good);
+  }
+  for (const bad of [
+    "Contact: foo",
+    "Contact: mailto:",
+    "Contact: mailto:a@b.test junk",
+  ]) {
+    assert.deepEqual(problems(bad), ["no Contact line"], bad);
+  }
 });

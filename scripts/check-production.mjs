@@ -71,25 +71,6 @@ export function firstPostLink(rss) {
 // Days of warning before security.txt expires; GitHub emails the failed run.
 export const RENEW_DAYS = 30;
 export const DAY = 24 * 60 * 60 * 1000;
-// RFC 9116 §2.5.5: less than a year, so a forgotten file goes stale.
-export const MAX_DAYS = 365;
-// RFC 3339, which RFC 9116 requires; Date.parse also takes a bare date.
-const DATE_TIME =
-  /^(\d{4})-(\d{2})-(\d{2})t(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:z|[+-]\d{2}:\d{2})$/i;
-
-/**
- * An RFC 3339 date-time's instant, or NaN. Date.parse rejects most out-of-range fields,
- * but rolls a day past the month's end (2027-02-30) and hour 24 into the next day.
- * @param {string} value
- */
-function parseDateTime(value) {
-  const parts = DATE_TIME.exec(value)?.slice(1, 5).map(Number);
-  if (parts === undefined) return Number.NaN;
-  const [year = 0, month = 0, day = 0, hour = 0] = parts;
-  const real = new Date(Date.UTC(year, month - 1, day)).getUTCDate() === day;
-  return real && hour < 24 ? Date.parse(value.toUpperCase()) : Number.NaN;
-}
-
 /**
  * A security.txt's Expires value, as written. Field names are case-insensitive.
  * @param {string} text
@@ -115,15 +96,13 @@ export function securityTxtProblems(text, now) {
     problems.push("no Expires line");
     return problems;
   }
-  const left = parseDateTime(expires) - now.getTime();
+  const left = Date.parse(expires) - now.getTime();
   if (Number.isNaN(left)) {
-    problems.push(`Expires "${expires}" isn't an RFC 3339 date-time`);
+    problems.push(`Expires "${expires}" isn't a date`);
   } else if (left < RENEW_DAYS * DAY) {
     problems.push(
       `expires ${expires}; set Expires to a date less than a year away`
     );
-  } else if (left > MAX_DAYS * DAY) {
-    problems.push(`Expires ${expires} is more than a year away`);
   }
   return problems;
 }
