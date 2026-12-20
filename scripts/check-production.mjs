@@ -107,7 +107,7 @@ export function securityTxtExpires(text) {
 export function securityTxtProblems(text, now) {
   /** @type {string[]} */
   const problems = [];
-  if (!/^contact:[ \t]*(?:mailto:|https:|tel:)\S+$/im.test(text)) {
+  if (!/^contact:[ \t]*(?:mailto:|https:|tel:)\S+[ \t]*$/im.test(text)) {
     problems.push("no Contact line");
   }
   const expires = securityTxtExpires(text);

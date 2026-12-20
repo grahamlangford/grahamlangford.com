@@ -501,6 +501,8 @@ test("securityTxtProblems pins each boundary and rejects junk", () => {
   for (const contact of ["Contact: foo", "Contact: mailto:"]) {
     assert.deepEqual(problems(`${contact}\n${valid}`), ["no Contact line"]);
   }
+  // RFC 9116's eol allows trailing whitespace and CRLF.
+  assert.deepEqual(problems(`Contact: mailto:a@b.test \t\r\n${valid}\r`), []);
   for (const bad of ["2027-06-01T00:75:00Z", "2027-13-01T00:00:00Z"]) {
     assert.deepEqual(at(bad), [`Expires "${bad}" isn't an RFC 3339 date-time`]);
   }
