@@ -4,8 +4,20 @@
 // here; use `post` to skip some posts. This file is yours: AstroPaper
 // never changes it after release.
 import type { CollectionEntry } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import config from "@/config";
 
 type Props = {
   post: CollectionEntry<"posts">;
 };
+
+const locale = Astro.currentLocale ?? config.site.lang;
 ---
+
+<p class="text-muted-foreground mt-8 text-sm">
+  Claude Code wrote the first draft. I rewrote it and checked every claim.{" "}
+  <a href={getRelativeLocaleUrl(locale, "ai-use")} class="underline">
+    How I use AI
+  </a>
+  .
+</p>
