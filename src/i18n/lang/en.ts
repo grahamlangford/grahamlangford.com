@@ -44,7 +44,6 @@ export default {
     tagsDesc: "All the tags used in posts.",
 
     postsTitle: "Posts",
-    postsDesc: "All the articles I've posted.",
 
     archivesTitle: "Archives",
     archivesDesc: "All the articles I've archived.",
