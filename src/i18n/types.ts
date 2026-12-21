@@ -19,6 +19,7 @@ export interface UIStrings {
     /** Optional until v8, so older locale files still type-check. */
     tableOfContents?: string;
     editPage: string;
+    minRead: string;
     previousPost: string;
     nextPost: string;
   };
