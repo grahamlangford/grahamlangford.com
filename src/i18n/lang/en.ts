@@ -9,6 +9,7 @@ export default {
     archives: "Archives",
     search: "Search",
     privacy: "Privacy",
+    aiUse: "AI use",
   },
   post: {
     publishedAt: "Published at",

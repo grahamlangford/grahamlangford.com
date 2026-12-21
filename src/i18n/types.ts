@@ -7,6 +7,7 @@ export interface UIStrings {
     archives: string;
     search: string;
     privacy: string;
+    aiUse: string;
   };
   post: {
     publishedAt: string;
