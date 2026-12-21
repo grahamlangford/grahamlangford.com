@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
@@ -153,6 +154,14 @@ const ogImage = ogImageUrl
         <Content />
       </article>
     </div>
+
+    <p class="text-muted-foreground mt-8 text-sm" data-pagefind-ignore>
+      Claude Code wrote the first draft. I rewrote it and checked every claim.{" "}
+      <a href={getRelativeLocaleUrl(locale, "ai-use")} class="underline">
+        How I use AI
+      </a>
+      .
+    </p>
 
     <hr class="my-8" />
 
