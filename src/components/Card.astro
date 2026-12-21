@@ -24,7 +24,7 @@ const minRead = tplStr(t.post.minRead, {
 {/* Stretched title link: the whole card clicks, and its name stays the title. */}
 <li
   class:list={[
-    "group bg-muted relative my-4 rounded-lg border p-5 sm:p-6",
+    "bg-muted relative my-4 rounded-lg border p-5 sm:p-6",
     "hover:border-accent transition-colors",
     "has-[a:focus-visible]:outline-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2",
   ]}
@@ -33,7 +33,6 @@ const minRead = tplStr(t.post.minRead, {
     href={getPostUrl(id, filePath, Astro.currentLocale)}
     class:list={[
       "text-accent inline-block text-lg font-medium",
-      "decoration-2 underline-offset-[0.25em] group-hover:underline",
       "focus-visible:outline-none",
       "after:absolute after:inset-0 after:rounded-lg after:content-['']",
     ]}
