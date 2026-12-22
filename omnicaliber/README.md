@@ -9,7 +9,7 @@ The config is [`omnicaliber.json5`](../omnicaliber.json5) at the repo root.
 | Rule                                    | What it catches                                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `omnicaliber/sync`                      | A linked code block changed in a PR, but the `CLAUDE.md` section it's linked to didn't                |
-| `omnicaliber/references-exist`          | A repo path in backticks in `CLAUDE.md`, `README.md`, or this README that doesn't exist. `scripts/omnicaliber-project.test.mjs` checks the path pattern matches every tracked file |
+| `omnicaliber/references-exist`          | A link from one post to another (`/posts/<slug>/`) that doesn't exist, or a repo path in backticks in `CLAUDE.md`, `README.md`, or this README that doesn't exist. `scripts/omnicaliber-project.test.mjs` checks the path pattern matches every tracked file |
 | `omnicaliber/front-matter-truncated-value` | An unquoted front matter value that YAML cuts short at ` #`                                        |
 | `omnicaliber/heading-increment`         | A heading that skips a level                                                                          |
 | `omnicaliber/repeated-sentence`         | A sentence of 8+ words repeated word for word                                                         |

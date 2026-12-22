@@ -5,7 +5,13 @@
       "root": "..",
       "revision": "working-tree",
       "gitignore": true,
-      "heading_anchors": "gfm"
+      "heading_anchors": "gfm",
+      "site_routes": [
+        {
+          "prefix": "/posts/",
+          "source": "src/content/posts"
+        }
+      ]
     }
   ],
   "reference_types": [
