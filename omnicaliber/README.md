@@ -64,7 +64,8 @@ OmniCaliber actions, because this routine updates them.
 The day's wait is a deliberate exception to the repo's 7-day release age: long enough for @twschiller, its author, to
 notice and pull a release published by someone else, short enough that the feedback is still about
 his latest work. The setup action checks each download against the release's `SHA256SUMS`, which
-catches a corrupt download but not a malicious release. Both jobs get a read-only token and no
+catches a corrupt download but not a malicious release. OmniCaliber's releases are immutable, so
+assets can't be swapped once the day has passed. Both jobs get a read-only token and no
 secrets, and deploys don't run in Actions. What a malicious release could still reach is the
 Actions cache on `main`, which the required workflows restore their pnpm store from.
 

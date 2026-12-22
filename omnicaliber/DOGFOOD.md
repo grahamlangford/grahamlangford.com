@@ -31,6 +31,9 @@ Three `omnicaliber/sync` links tie code to the `CLAUDE.md` sections that describ
 schema, the CSP's outside scripts, and the Stop hook's retry limit. In a scratch clone, changing
 the retry limit or a schema field without touching `CLAUDE.md` flagged each block at the right line.
 
+Trying each release is cheap: 0.13.0 accepted a baseline written by 0.14.0, and `run-diff` across
+the two versions showed the same 3 findings, unchanged.
+
 ### Bugs
 
 None yet.
@@ -66,6 +69,18 @@ None yet.
 - **Ask:** support for `.astro` files, reading the script part as TypeScript and the page part as
   HTML.
 
+**4. Site routes that resolve to MDX files and index pages**
+
+- **Today:** a `site_routes` entry resolves `/posts/<slug>/` only to `<slug>.md` or
+  `<slug>/index.md`.
+- **Example:** with `/posts/` mapped to `src/content/posts`, a link to `/posts/b/` is flagged when
+  the post is `b.mdx`, and a link to the `/posts/` index page is flagged too. A link to a `.md`
+  post passes.
+- **Problem:** posts here become `.mdx` when they embed a component, so the first link to one
+  will fail the check, though the page exists.
+- **Ask:** let a route list the extensions it tries (`.md`, `.mdx`), and mark a prefix as a page
+  of its own.
+
 ### Ergonomics
 
 **1. A blank line breaks suppression comments in Markdown**
@@ -100,12 +115,6 @@ None yet.
   matched, this repo now has its own unit test that runs the pattern over `git ls-files`.
 - **Ask:** a way to list what a reference type matched in a document, which would replace that
   test.
-
-**4. Comparing versions works**
-
-- **Today:** 0.13.0 accepted a baseline written by 0.14.0.
-- **Example:** `run-diff` across the two versions showed the same 3 findings, unchanged.
-- **Why it matters:** that's what makes checking each new release cheap.
 
 ### Timings
 
