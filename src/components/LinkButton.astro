@@ -1,21 +1,17 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 
-type Props = { disabled?: boolean } & HTMLAttributes<"a">;
+type Props = HTMLAttributes<"a">;
 
-const { disabled, class: className, ...attrs } = Astro.props;
-
-const Button = disabled ? "span" : "a";
+const { class: className, ...attrs } = Astro.props;
 ---
 
-<Button
-  aria-disabled={disabled}
+<a
   class:list={[
-    "group inline-flex items-center gap-1",
-    { "hover:text-accent-2": !disabled },
+    "group inline-flex items-center gap-1 hover:text-accent-2",
     className,
   ]}
   {...attrs}
 >
   <slot />
-</Button>
+</a>

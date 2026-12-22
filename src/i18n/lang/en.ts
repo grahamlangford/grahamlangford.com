@@ -26,7 +26,7 @@ export default {
     nextPost: "Next Post",
   },
   pagination: {
-    prev: "Prev",
+    prev: "Previous",
     next: "Next",
     page: "Page",
   },
