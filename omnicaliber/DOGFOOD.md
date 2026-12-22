@@ -1,7 +1,7 @@
 # OmniCaliber dogfood log
 
 Feedback for @twschiller, OmniCaliber's author, from running OmniCaliber on this blog: a small Astro site whose `CLAUDE.md`
-restates a lot of facts from its code. They read it here, in this public repo. It's also the list
+restates a lot of facts from its code. He reads it here, in this public repo. It's also the list
 of rough spots to check before working around one. Newest entry first. Each entry names the CLI version, and
 sorts what we saw into what it found, bugs, feature requests, ergonomics, and timings.
 

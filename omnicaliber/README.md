@@ -63,7 +63,7 @@ OmniCaliber actions, because this routine updates them.
 
 The day's wait is a deliberate exception to the repo's 7-day release age: long enough for @twschiller, its author, to
 notice and pull a release published by someone else, short enough that the feedback is still about
-their latest work. The setup action checks each download against the release's `SHA256SUMS`, which
+his latest work. The setup action checks each download against the release's `SHA256SUMS`, which
 catches a corrupt download but not a malicious release. Both jobs get a read-only token and no
 secrets, and deploys don't run in Actions. What a malicious release could still reach is the
 Actions cache on `main`, which the required workflows restore their pnpm store from.
@@ -86,7 +86,7 @@ Actions cache on `main`, which the required workflows restore their pnpm store f
    `.github/workflows/omnicaliber.yml` to the tag's commit
    (`gh api repos/omnicaliber/omnicaliber/commits/vX.Y.Z --jq .sha`), with the tag in the comment.
 5. Add an entry to [DOGFOOD.md](./DOGFOOD.md), even when there's nothing to report: "0.15.0: no change
-   here" tells @twschiller the release didn't break anything. They read the log here, in this public
+   here" tells @twschiller the release didn't break anything. He reads the log here, in this public
    repo, so there's nothing to send.
 
 ## Reading a run
