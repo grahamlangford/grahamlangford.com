@@ -26,6 +26,11 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
 - `pnpm check:spelling`: codespell over the repo (common misspellings only, so jargon passes).
   Needs codespell at the version `.github/codespell/requirements.txt` pins (`uv tool install`).
   Accepted spellings go in `.codespellrc`.
+- `pnpm check:omnicaliber`: OmniCaliber's cross-file checks (`omnicaliber.json5`). `omnicaliber/sync`
+  flags a PR that changes a code block linked to a `CLAUDE.md` section without changing that
+  section, and `omnicaliber/references-exist` flags a repo path in `CLAUDE.md` that doesn't exist.
+  Needs the CLI at the version `omnicaliber/version` pins; `omnicaliber/README.md` covers installing,
+  linking, and the update routine. Known rough spots are in `omnicaliber/DOGFOOD.md`; add what you hit there.
 - `pnpm check:grammar`: Harper over `src/content` (posts and pages), offline. MDX syntax is
   skipped. To silence one false positive, put `{/* grammar-ignore-next */}` (MDX) or
   `<!-- grammar-ignore-next -->` (Markdown) on the line before the paragraph. Rules off
@@ -53,6 +58,9 @@ actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:gram
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. External links (lychee, config in `lychee.toml`) is
 not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
 path-filter a required workflow: a required check that never runs blocks the PR.
+OmniCaliber is not required either: it's alpha software, pinned to its newest release once that's a day
+old, and a release can change what it reports. Each day it also runs that release against the pinned one
+and fails while it's newer; GitHub's failure email is the prompt to update.
 
 Production, also not required, runs `node scripts/check-production.mjs` once a day against the live
 site, including each page's headers against the ones `scripts/write-headers.mjs` writes. It never
@@ -79,15 +87,19 @@ reason, or one that no longer suppresses anything, fails lint.
 - **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
   can't be downgraded; transitive dependencies come from the registry only; only packages in
   `allowBuilds` run install scripts. Linters and formatters are pinned exactly.
-  Dependabot's cooldown matches. A security fix that can't wait gets an exact
+  Dependabot's cooldown matches. OmniCaliber is the exception: a day, not 7 (`omnicaliber/README.md`). A security fix that can't wait gets an exact
   `minimumReleaseAgeExclude` entry with the date it clears.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
   `permissions: {}`, no persisted checkout credentials. A new job in a required workflow must be added to
   the `main` ruleset's required checks.
+<!-- omnicaliber-label: agent-turns -->
+
 - **Agent turns**: a `Stop` hook (`.claude/settings.json`, `scripts/claude-stop-check.mjs`) runs
   `astro check`, ESLint, and Prettier before a turn ends and sends any errors back to fix. A tree
   that already passed is skipped. It gives up after 3 retries in a turn, and stays out of the way
   when dependencies aren't installed.
+
+<!-- omnicaliber-label-end -->
 
 Node 24 (`.node-version`), pnpm version pinned in `package.json` `packageManager`.
 
@@ -99,6 +111,8 @@ The file name is the URL slug: `my-post.md` → `/posts/my-post/`.
 Front matter is validated by the Zod schema in `src/content.config.ts`. A bad field fails
 `pnpm build`, drafts included, so run the build after every post edit.
 
+<!-- omnicaliber-label: post-front-matter -->
+
 ```yaml
 ---
 title: "Plain, specific title"
@@ -109,6 +123,8 @@ tags:
   - hooks # lowercase, reuse existing tags before inventing new ones
 ---
 ```
+
+<!-- omnicaliber-label-end -->
 
 Rules:
 
@@ -123,6 +139,7 @@ Rules:
   private repo paths. Redact to generic examples.
 - Code blocks: give a language, and a file name where it helps (` ```json file=".claude/settings.json" `).
   Shiki notation comments work: `// [!code highlight]`, `// [!code ++]`, `// [!code --]`.
+<!-- omnicaliber-disable-next-line omnicaliber/references-exist: the directory arrives with the first React component -->
 - React components go in `src/components/react/` and are imported in `.mdx` posts with a
   `client:visible` directive. Only use one when interaction teaches something text can't;
   each one adds JavaScript to that post. React alone is about 69 kB gzipped, so a post with one
@@ -130,12 +147,16 @@ Rules:
 
 ## Analytics
 
+<!-- omnicaliber-label: analytics -->
+
 Cloudflare Web Analytics, cookie-free, is turned on in the Cloudflare dashboard with automatic
 setup. Cloudflare injects its beacon at the edge and it reports to this origin's `/cdn-cgi/rum`,
 so the CSP allows only the beacon script and its versioned paths (`OUTSIDE_SCRIPTS` in `scripts/write-headers.mjs`). The
 beacon isn't in `dist/`, so `check:size` and `check:csp` don't see it. That's deliberate: its
 10 kB gzipped (measured 2026-12-18) is approved and left out of the JS budgets, so don't raise
 them for it.
+
+<!-- omnicaliber-label-end -->
 
 ## Site config
 

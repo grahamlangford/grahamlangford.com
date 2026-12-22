@@ -3,6 +3,6 @@
   // For MDX posts; none imports it yet, so knip would report it unused.
   // html-validate loads its config by file name.
   "entry": ["src/components/ResponsiveTable.astro", ".htmlvalidate.mjs"],
-  // A Python tool, installed outside pnpm (see .github/codespell).
-  "ignoreBinaries": ["codespell"]
+  // Installed outside pnpm: codespell (see .github/codespell) and omnicaliber (see omnicaliber/).
+  "ignoreBinaries": ["codespell", "omnicaliber"]
 }

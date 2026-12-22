@@ -1,0 +1,132 @@
+name: OmniCaliber
+
+# Not a required check; see omnicaliber/README.md.
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # GitHub emails a failed scheduled run to whoever last changed the cron line.
+  schedule:
+    # 13:47 UTC is 7:47 a.m. in Chicago (8:47 in summer).
+    - cron: "47 13 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # omnicaliber/sync compares each linked block with the PR's base.
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        run: echo "version=$(cat omnicaliber/version)" >> "$GITHUB_OUTPUT"
+      - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+        with:
+          version: ${{ steps.version.outputs.version }}
+      - name: Check
+        id: check
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          args=(--baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/run.json" --output-format sarif)
+          if [[ -n "$BASE_SHA" ]]; then args+=(--base "$BASE_SHA"); fi
+          status=0
+          start=$EPOCHREALTIME
+          omnicaliber check "${args[@]}" . > "$RUNNER_TEMP/findings.sarif" || status=$?
+          echo "omnicaliber $(omnicaliber --version | cut -d' ' -f2), exit $status, $(awk "BEGIN { printf \"%.2f\", $EPOCHREALTIME - $start }") s" | tee "$RUNNER_TEMP/timing.txt"
+          echo "exit-code=$status" >> "$GITHUB_OUTPUT"
+      - uses: omnicaliber/omnicaliber/github@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+        with:
+          # Annotations need no write permission.
+          reporter: github-annotations
+          report: ${{ runner.temp }}/findings.sarif
+          lint-exit-code: ${{ steps.check.outputs.exit-code }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: omnicaliber-run
+          path: |
+            ${{ runner.temp }}/run.json
+            ${{ runner.temp }}/findings.sarif
+            ${{ runner.temp }}/timing.txt
+          retention-days: 30
+
+  # Fails while a release a day old or more is newer than the pin; see omnicaliber/README.md.
+  newest:
+    name: Compare with the newest release
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: versions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pinned=$(cat omnicaliber/version)
+          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | select((.published_at | fromdateiso8601) < now - 86400) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
+          newest=${newest#v}
+          update=false
+          if [[ -n "$newest" && "$(printf '%s\n%s\n' "$pinned" "$newest" | sort -V | tail -1)" != "$pinned" ]]; then update=true; fi
+          { echo "pinned=$pinned"; echo "newest=$newest"; echo "update=$update"; } >> "$GITHUB_OUTPUT"
+      - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+        with:
+          version: ${{ steps.versions.outputs.pinned }}
+      - name: Check with the pinned version
+        run: omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/pinned.json" . || true
+      - if: steps.versions.outputs.update == 'true'
+        uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+        with:
+          version: ${{ steps.versions.outputs.newest }}
+      - if: steps.versions.outputs.update == 'true'
+        name: Check with the newest release, and compare
+        shell: bash
+        env:
+          PINNED: ${{ steps.versions.outputs.pinned }}
+          NEWEST: ${{ steps.versions.outputs.newest }}
+        run: |
+          omnicaliber --version
+          omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/newest.json" . || true
+          omnicaliber run-diff --output-format json "$RUNNER_TEMP/pinned.json" "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/run-diff.json" || true
+          {
+            echo "## OmniCaliber $NEWEST is out (pinned: $PINNED)"
+            echo
+            echo "Release notes: https://github.com/omnicaliber/omnicaliber/releases/tag/v$NEWEST"
+            echo
+            echo '```text'
+            omnicaliber run-diff "$RUNNER_TEMP/pinned.json" "$RUNNER_TEMP/newest.json" 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: omnicaliber-compare
+          path: ${{ runner.temp }}/*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - if: steps.versions.outputs.update == 'true'
+        env:
+          PINNED: ${{ steps.versions.outputs.pinned }}
+          NEWEST: ${{ steps.versions.outputs.newest }}
+        run: |
+          echo "::error::OmniCaliber $NEWEST is out; omnicaliber/version pins $PINNED. Update it as omnicaliber/README.md describes."
+          exit 1
