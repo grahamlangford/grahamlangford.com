@@ -58,9 +58,9 @@ actionlint), Lint (`lint`, `format:check`, `knip`, `check:spelling`, `check:gram
 build that includes unpublished posts, then `check:a11y`). Jobs share `.github/actions/setup`. External links (lychee, config in `lychee.toml`) is
 not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
 path-filter a required workflow: a required check that never runs blocks the PR.
-OmniCaliber is not required either: it's alpha software, pinned to its newest release, and a release
-can change what it reports. Each day it also runs the newest release against the pinned one and fails while a newer one is out;
-GitHub's failure email is the prompt to update.
+OmniCaliber is not required either: it's alpha software, pinned to its newest release once that's a day
+old, and a release can change what it reports. Each day it also runs that release against the pinned one
+and fails while it's newer; GitHub's failure email is the prompt to update.
 
 Production, also not required, runs `node scripts/check-production.mjs` once a day against the live
 site, including each page's headers against the ones `scripts/write-headers.mjs` writes. It never
@@ -87,7 +87,7 @@ reason, or one that no longer suppresses anything, fails lint.
 - **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
   can't be downgraded; transitive dependencies come from the registry only; only packages in
   `allowBuilds` run install scripts. Linters and formatters are pinned exactly.
-  Dependabot's cooldown matches. OmniCaliber is the exception (`omnicaliber/README.md`). A security fix that can't wait gets an exact
+  Dependabot's cooldown matches. OmniCaliber is the exception: a day, not 7 (`omnicaliber/README.md`). A security fix that can't wait gets an exact
   `minimumReleaseAgeExclude` entry with the date it clears.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
   `permissions: {}`, no persisted checkout credentials. A new job in a required workflow must be added to

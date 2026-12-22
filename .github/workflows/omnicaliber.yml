@@ -65,7 +65,7 @@ jobs:
             ${{ runner.temp }}/timing.txt
           retention-days: 30
 
-  # Fails while a newer release is out; see omnicaliber/README.md.
+  # Fails while a release a day old or more is newer than the pin; see omnicaliber/README.md.
   newest:
     name: Compare with the newest release
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -78,22 +78,27 @@ jobs:
         with:
           persist-credentials: false
       - id: versions
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+        # A release must be a day old, so Todd has time to notice and pull a bad one.
         run: |
-          echo "pinned=$(cat omnicaliber/version)" >> "$GITHUB_OUTPUT"
-          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
-          echo "newest=${newest#v}" >> "$GITHUB_OUTPUT"
+          pinned=$(cat omnicaliber/version)
+          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | select((.published_at | fromdateiso8601) < now - 86400) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
+          newest=${newest#v}
+          update=false
+          if [[ -n "$newest" && "$(printf '%s\n%s\n' "$pinned" "$newest" | sort -V | tail -1)" != "$pinned" ]]; then update=true; fi
+          { echo "pinned=$pinned"; echo "newest=$newest"; echo "update=$update"; } >> "$GITHUB_OUTPUT"
       - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
         with:
           version: ${{ steps.versions.outputs.pinned }}
       - name: Check with the pinned version
         run: omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/pinned.json" . || true
-      - if: steps.versions.outputs.newest != steps.versions.outputs.pinned
+      - if: steps.versions.outputs.update == 'true'
         uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
         with:
           version: ${{ steps.versions.outputs.newest }}
-      - if: steps.versions.outputs.newest != steps.versions.outputs.pinned
+      - if: steps.versions.outputs.update == 'true'
         name: Check with the newest release, and compare
         shell: bash
         env:
@@ -119,7 +124,7 @@ jobs:
           path: ${{ runner.temp }}/*.json
           if-no-files-found: ignore
           retention-days: 30
-      - if: steps.versions.outputs.newest != steps.versions.outputs.pinned
+      - if: steps.versions.outputs.update == 'true'
         env:
           PINNED: ${{ steps.versions.outputs.pinned }}
           NEWEST: ${{ steps.versions.outputs.newest }}

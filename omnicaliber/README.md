@@ -55,16 +55,18 @@ pnpm check:omnicaliber
 
 ## Updating
 
-Releases come out about daily. The workflow's daily `Compare with the newest release` job runs the
-pinned version and the newest one on `main` and puts the difference in its job summary. It fails
-while they differ, so GitHub's email is the prompt to update. Dependabot ignores the OmniCaliber
-actions, because this routine updates them.
+Releases come out about daily. We take a release once it's a day old. The workflow's daily
+`Compare with the newest release` job runs the pinned version and the newest release that's at
+least a day old on `main`, and puts the difference in its job summary. It fails while that release
+is newer than the pin, so GitHub's email is the prompt to update. Dependabot ignores the
+OmniCaliber actions, because this routine updates them.
 
-This is a deliberate exception to the repo's 7-day release age: dogfooding means running a release
-the day it ships. The setup action checks each download against the release's `SHA256SUMS`, which
+The day's wait is a deliberate exception to the repo's 7-day release age: long enough for Todd to
+notice and pull a release published by someone else, short enough that the feedback is still about
+his latest work. The setup action checks each download against the release's `SHA256SUMS`, which
 catches a corrupt download but not a malicious release. Both jobs get a read-only token and no
-secrets, and deploys don't run in Actions. What a malicious release could still reach is the Actions
-cache on `main`, which the required workflows restore their pnpm store from.
+secrets, and deploys don't run in Actions. What a malicious release could still reach is the
+Actions cache on `main`, which the required workflows restore their pnpm store from.
 
 1. Read the release notes, including **Upgrading from**.
 2. Compare the pinned and newest versions on `main` (the daily job's summary shows the same diff):
@@ -73,7 +75,7 @@ cache on `main`, which the required workflows restore their pnpm store from.
    install() { uv tool install --reinstall "git+https://github.com/omnicaliber/omnicaliber-pre-commit@v$1"; }
    install "$(cat omnicaliber/version)"
    omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/old.json" .
-   install X.Y.Z   # the newest release
+   install X.Y.Z   # the newest release at least a day old
    omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/new.json" .
    omnicaliber run-diff "$TMPDIR/old.json" "$TMPDIR/new.json"
    ```
