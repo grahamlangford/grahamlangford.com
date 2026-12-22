@@ -82,7 +82,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "pinned=$(cat omnicaliber/version)" >> "$GITHUB_OUTPUT"
-          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | .tag_name] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
+          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
           echo "newest=${newest#v}" >> "$GITHUB_OUTPUT"
       - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
         with:

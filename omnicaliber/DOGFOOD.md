@@ -55,11 +55,12 @@ None yet.
 2. `run-diff` text output puts a `rule_scope` line for every linked file after the findings, each
    ending "saved runs cannot verify this rule's dependency scope". For comparing two versions on the
    same commit, those lines are noise. A flag to show only finding changes would help.
-3. Scoping a `reference_types` pattern took three tries. The first missed root dotfiles
-   (`.codespellrc`), root Markdown (`CLAUDE.md`), and this tool's own folder. Widening it naively
-   would match rule IDs such as `omnicaliber/sync` as paths, and the example `my-post.md` in
-   `CLAUDE.md` as a missing file. A way to test a pattern against a document, listing what it
-   matched, would make this quicker than adding fake paths and reading the findings.
+3. Scoping a `reference_types` pattern took four tries. Each version missed real paths: root
+   dotfiles (`.codespellrc`), `LICENSE`, `.js` files, Astro's `[...slug]` routes, and top-level
+   directories written as `scripts/`. Widening it naively matches rule IDs such as
+   `omnicaliber/sync` as paths, and the example `my-post.md` in `CLAUDE.md` as a missing file. With
+   no way to test a pattern in the tool, this repo now has a unit test that runs the pattern over
+   `git ls-files`. Listing what a reference type matched in a document would replace that test.
 4. Checking 0.13.0 against a 0.14.0 baseline worked, and `run-diff` across the two versions
    reported 3 unchanged findings. That's what makes trying each release cheap.
 

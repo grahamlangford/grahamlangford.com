@@ -26,12 +26,24 @@ test("the repo-path pattern matches every tracked file", () => {
   );
 });
 
+test("the repo-path pattern matches every tracked top-level directory", () => {
+  const dirs = execFileSync("git", ["ls-files"], { encoding: "utf8" })
+    .split("\n")
+    .filter(file => file.includes("/"))
+    .map(file => `${file.slice(0, file.indexOf("/"))}/`);
+  assert.deepEqual(
+    [...new Set(dirs)].filter(dir => !pattern.test(`\`${dir}\``)),
+    []
+  );
+});
+
 test("the repo-path pattern skips code that isn't a repo path", () => {
   for (const code of [
     "omnicaliber/sync",
     "my-post.md",
     "*.test.ts",
     "dist/_headers",
+    "src",
   ]) {
     assert.equal(pattern.test(`\`${code}\``), false, code);
   }

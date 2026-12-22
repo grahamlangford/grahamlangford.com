@@ -59,8 +59,8 @@ build that includes unpublished posts, then `check:a11y`). Jobs share `.github/a
 not required: it runs weekly, on demand, and on PRs that change it, since other sites go down. Don't
 path-filter a required workflow: a required check that never runs blocks the PR.
 OmniCaliber is not required either: it's alpha software, pinned to its newest release, and a release
-can change what it reports. Each day it also runs the newest release against the pinned one and fails
-when they differ, so that email is the prompt to update.
+can change what it reports. Each day it also runs the newest release against the pinned one and fails while a newer one is out;
+GitHub's failure email is the prompt to update.
 
 Production, also not required, runs `node scripts/check-production.mjs` once a day against the live
 site, including each page's headers against the ones `scripts/write-headers.mjs` writes. It never
