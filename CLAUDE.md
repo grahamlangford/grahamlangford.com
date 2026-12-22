@@ -30,7 +30,7 @@ Graham's pronouns are they/them. Never write he/him/his about Graham in posts, c
   flags a PR that changes a code block linked to a `CLAUDE.md` section without changing that
   section, and `omnicaliber/references-exist` flags a repo path in `CLAUDE.md` that doesn't exist.
   Needs the CLI at the version `omnicaliber/version` pins; `omnicaliber/README.md` covers installing,
-  linking, and the update routine.
+  linking, and the update routine. Known rough spots are in `omnicaliber/DOGFOOD.md`; add what you hit there.
 - `pnpm check:grammar`: Harper over `src/content` (posts and pages), offline. MDX syntax is
   skipped. To silence one false positive, put `{/* grammar-ignore-next */}` (MDX) or
   `<!-- grammar-ignore-next -->` (Markdown) on the line before the paragraph. Rules off

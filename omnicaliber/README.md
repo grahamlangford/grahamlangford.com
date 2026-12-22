@@ -86,7 +86,8 @@ Actions cache on `main`, which the required workflows restore their pnpm store f
    `.github/workflows/omnicaliber.yml` to the tag's commit
    (`gh api repos/omnicaliber/omnicaliber/commits/vX.Y.Z --jq .sha`), with the tag in the comment.
 5. Add an entry to [DOGFOOD.md](./DOGFOOD.md), even when there's nothing to report: "0.15.0: no change
-   here" tells Todd the release didn't break anything. Then send Todd the link to the entry.
+   here" tells Todd the release didn't break anything. Todd reads the log here, in this public
+   repo, so there's nothing to send.
 
 ## Reading a run
 
