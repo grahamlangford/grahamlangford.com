@@ -1,7 +1,6 @@
 name: OmniCaliber
 
-# Not a required check: OmniCaliber is alpha software that we dogfood at its newest release, so a
-# release can change what it reports. See omnicaliber/README.md.
+# Not a required check; see omnicaliber/README.md.
 permissions: {}
 
 on:
@@ -83,7 +82,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "pinned=$(cat omnicaliber/version)" >> "$GITHUB_OUTPUT"
-          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not)][0].tag_name')
+          newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | .tag_name] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
           echo "newest=${newest#v}" >> "$GITHUB_OUTPUT"
       - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
         with:

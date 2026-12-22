@@ -9,11 +9,13 @@ The config is [`omnicaliber.json5`](../omnicaliber.json5) at the repo root.
 | Rule                                    | What it catches                                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `omnicaliber/sync`                      | A linked code block changed in a PR, but the `CLAUDE.md` section it's linked to didn't                |
-| `omnicaliber/references-exist`          | A repo path in backticks in `CLAUDE.md`, `README.md`, or this README that doesn't exist (`omnicaliber/project.json`) |
+| `omnicaliber/references-exist`          | A repo path in backticks in `CLAUDE.md`, `README.md`, or this README that doesn't exist. `scripts/omnicaliber-project.test.mjs` checks the path pattern matches every tracked file |
 | `omnicaliber/front-matter-truncated-value` | An unquoted front matter value that YAML cuts short at ` #`                                        |
 | `omnicaliber/heading-increment`         | A heading that skips a level                                                                          |
 | `omnicaliber/repeated-sentence`         | A sentence of 8+ words repeated word for word                                                         |
 | `omnicaliber/no-em-dash`                | An em dash in prose (warning only)                                                                    |
+| `omnicaliber/suppression-reason`        | A suppression comment with no reason                                                                  |
+| `omnicaliber/unused-suppression`        | A suppression comment that no longer suppresses anything                                              |
 
 The rules that call a model or the network stay off: they need API keys and cost money per run.
 
@@ -59,8 +61,10 @@ while they differ, so GitHub's email is the prompt to update. Dependabot ignores
 actions, because this routine updates them.
 
 This is a deliberate exception to the repo's 7-day release age: dogfooding means running a release
-the day it ships. The setup action checks each download against the release's `SHA256SUMS`, and
-both jobs get a read-only token and no secrets.
+the day it ships. The setup action checks each download against the release's `SHA256SUMS`, which
+catches a corrupt download but not a malicious release. Both jobs get a read-only token and no
+secrets, and deploys don't run in Actions. What a malicious release could still reach is the Actions
+cache on `main`, which the required workflows restore their pnpm store from.
 
 1. Read the release notes, including **Upgrading from**.
 2. Compare the pinned and newest versions on `main` (the daily job's summary shows the same diff):
@@ -80,7 +84,7 @@ both jobs get a read-only token and no secrets.
    `.github/workflows/omnicaliber.yml` to the tag's commit
    (`gh api repos/omnicaliber/omnicaliber/commits/vX.Y.Z --jq .sha`), with the tag in the comment.
 5. Add an entry to [DOGFOOD.md](./DOGFOOD.md), even when there's nothing to report: "0.15.0: no change
-   here" tells Todd the release didn't break anything.
+   here" tells Todd the release didn't break anything. Then send Todd the link to the entry.
 
 ## Reading a run
 
@@ -88,7 +92,7 @@ Each PR and push to `main` uploads an `omnicaliber-run` artifact (kept 30 days) 
 workflow run's Summary page:
 
 - **run.json**: the full saved run, including what each rule checked and skipped. Compare two of them
-  with `omnicaliber run-diff old.json new.json`, for example a PR's run against `main`'s.
+  with `omnicaliber run-diff old.json new.json`, for example two runs of one PR. Against `main`'s run, expect a `sync` coverage line: `main` runs without `--base`, so co-change isn't checked there.
 - **findings.sarif**: the findings the PR annotations come from.
 - **timing.txt**: the CLI version, exit code, and seconds taken, for DOGFOOD's Timings.
 
