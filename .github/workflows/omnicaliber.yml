@@ -81,7 +81,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        # A release must be a day old, so Todd has time to notice and pull a bad one.
+        # A release must be a day old, so @twschiller has time to notice and pull a bad one.
         run: |
           pinned=$(cat omnicaliber/version)
           newest=$(gh api repos/omnicaliber/omnicaliber/releases --jq '[.[] | select(.draft | not) | select((.published_at | fromdateiso8601) < now - 86400) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
