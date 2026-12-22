@@ -1,0 +1,126 @@
+{
+  "version": 4,
+  "entries": {
+    "src/content/posts/why-my-agents-dont-review-their-own-code.md": {
+      "version": 1,
+      "revision": {
+        "document": {
+          "namespace": "path",
+          "id": "src/content/posts/why-my-agents-dont-review-their-own-code.md"
+        },
+        "snapshot": "c0418eb288f2c7369161b9c3f0b644668f4bc8e1c15db2150daa2d5c5898c480",
+        "representation": "c0418eb288f2c7369161b9c3f0b644668f4bc8e1c15db2150daa2d5c5898c480:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "evaluations": [
+          {
+            "check": "22:omnicaliber/no-em-dash-",
+            "semantics": "rule-definition-v2:c05b9a7462f29387b2f9b3b37fefe984126489e1011af405d58797d4a9d0a424",
+            "extraction": "source-lines-v1",
+            "scope": "source",
+            "complete": true,
+            "absence_complete": true
+          }
+        ],
+        "occurrences": [
+          {
+            "id": "680cadd39d5dfda3754e4395d5f78482ea6bc756af00e76422f3e65deca3cbde:0",
+            "evaluation": {
+              "check": "22:omnicaliber/no-em-dash-",
+              "semantics": "rule-definition-v2:c05b9a7462f29387b2f9b3b37fefe984126489e1011af405d58797d4a9d0a424",
+              "extraction": "source-lines-v1",
+              "scope": "source",
+              "complete": true,
+              "absence_complete": true
+            },
+            "anchors": [
+              {
+                "role": "primary",
+                "story": "source",
+                "text": "29:32:> Fresh subagent every round — a stateless re-read catches regressions your fix introduced and won't defend its own prior wording.",
+                "occurrences": 1
+              }
+            ],
+            "positions": [],
+            "locations": [],
+            "message": "Avoid em dashes in prose; use a comma, colon, or parentheses."
+          },
+          {
+            "id": "7087c7425973c9de0de2e533c8bd90dc797eb0e902684f648e71838a4a6ee1e7:0",
+            "evaluation": {
+              "check": "22:omnicaliber/no-em-dash-",
+              "semantics": "rule-definition-v2:c05b9a7462f29387b2f9b3b37fefe984126489e1011af405d58797d4a9d0a424",
+              "extraction": "source-lines-v1",
+              "scope": "source",
+              "complete": true,
+              "absence_complete": true
+            },
+            "anchors": [
+              {
+                "role": "primary",
+                "story": "source",
+                "text": "30:33:That miss is now an eval case — a fixed scenario that recreates the buggy code and runs the review loop against it three times. It passes only if the loop flags one of those two bugs. No amount of adversarial reviewers will ever catch everything, just like a human reviewer can miss things.",
+                "occurrences": 1
+              }
+            ],
+            "positions": [],
+            "locations": [],
+            "message": "Avoid em dashes in prose; use a comma, colon, or parentheses."
+          }
+        ],
+        "failures": []
+      },
+      "accepted": [
+        "680cadd39d5dfda3754e4395d5f78482ea6bc756af00e76422f3e65deca3cbde:0",
+        "7087c7425973c9de0de2e533c8bd90dc797eb0e902684f648e71838a4a6ee1e7:0"
+      ]
+    },
+    "src/utils/getPostPaths.ts": {
+      "version": 1,
+      "revision": {
+        "document": {
+          "namespace": "path",
+          "id": "src/utils/getPostPaths.ts"
+        },
+        "snapshot": "066a7e97c0845ab59f4f1c7be1d1a9dcae398d722157fa8506d6c7302aa43cf2",
+        "representation": "066a7e97c0845ab59f4f1c7be1d1a9dcae398d722157fa8506d6c7302aa43cf2:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "evaluations": [
+          {
+            "check": "22:omnicaliber/no-em-dash-",
+            "semantics": "rule-definition-v2:c05b9a7462f29387b2f9b3b37fefe984126489e1011af405d58797d4a9d0a424",
+            "extraction": "source-lines-v1",
+            "scope": "source",
+            "complete": true,
+            "absence_complete": true
+          }
+        ],
+        "occurrences": [
+          {
+            "id": "d8e077013530dac4a8f1b94551fd7550041394c6485cfac57c11b58224e07b2d:0",
+            "evaluation": {
+              "check": "22:omnicaliber/no-em-dash-",
+              "semantics": "rule-definition-v2:c05b9a7462f29387b2f9b3b37fefe984126489e1011af405d58797d4a9d0a424",
+              "extraction": "source-lines-v1",
+              "scope": "source",
+              "complete": true,
+              "absence_complete": true
+            },
+            "anchors": [
+              {
+                "role": "primary",
+                "story": "source",
+                "text": "29:32: * No base prefix, no locale — Astro handles those at a higher level.",
+                "occurrences": 1
+              }
+            ],
+            "positions": [],
+            "locations": [],
+            "message": "Avoid em dashes in prose; use a comma, colon, or parentheses."
+          }
+        ],
+        "failures": []
+      },
+      "accepted": [
+        "d8e077013530dac4a8f1b94551fd7550041394c6485cfac57c11b58224e07b2d:0"
+      ]
+    }
+  }
+}

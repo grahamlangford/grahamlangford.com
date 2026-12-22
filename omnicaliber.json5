@@ -1,0 +1,18 @@
+{
+  "$schema": "https://www.omnicaliber.com/schemas/omnicaliber.schema.json",
+  // Cross-file checks the other linters can't see. See omnicaliber/README.md.
+  "project": "omnicaliber/project.json",
+  "exclude": [
+    "dist",
+    "node_modules",
+    "pnpm-lock.yaml",
+    // Baselines accept text formats only.
+    "**/*.{png,jpg,jpeg,webp,gif,ico,woff,woff2}",
+  ],
+  "rules": {
+    "omnicaliber/sync": { "enabled": true },
+    "omnicaliber/references-exist": { "enabled": true },
+    "omnicaliber/heading-increment": { "enabled": true },
+    "omnicaliber/repeated-sentence": { "enabled": true },
+  },
+}

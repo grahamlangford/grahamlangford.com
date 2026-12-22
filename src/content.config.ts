@@ -7,6 +7,8 @@ export const BLOG_PATH = "src/content/posts";
 
 const posts = defineCollection({
   loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: `./${BLOG_PATH}` }),
+  // A field change here changes the front matter example in CLAUDE.md.
+  // omnicaliber-sync-begin: /CLAUDE.md#post-front-matter
   schema: ({ image }) =>
     z.object({
       author: z.string().default(config.site.author),
@@ -27,6 +29,7 @@ const posts = defineCollection({
         .optional()
         .transform(tz => tz || undefined),
     }),
+  // omnicaliber-sync-end
 });
 
 const pages = defineCollection({

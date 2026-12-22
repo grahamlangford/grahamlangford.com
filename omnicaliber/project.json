@@ -1,0 +1,19 @@
+{
+  "projects": [
+    {
+      "name": "site",
+      "root": "..",
+      "revision": "working-tree",
+      "gitignore": true,
+      "heading_anchors": "gfm"
+    }
+  ],
+  "reference_types": [
+    {
+      "name": "repo-path",
+      "references": "^`(?P<id>(?:src|scripts|public|\\.github|\\.claude)/[\\w./@-]*[\\w@-]|[\\w-]+(?:\\.[\\w-]+)*\\.(?:json|jsonc|json5|ts|mjs|yaml|yml|toml))/?`$",
+      "paths_from": "project",
+      "documents": ["CLAUDE.md", "README.md", "omnicaliber/README.md"]
+    }
+  ]
+}

@@ -33,6 +33,9 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    # The OmniCaliber actions move with omnicaliber/version, daily; see omnicaliber/README.md.
+    ignore:
+      - dependency-name: omnicaliber/omnicaliber
     groups:
       actions:
         patterns:

@@ -58,10 +58,12 @@ export function inlineScriptHashes(html, label = "a page") {
 
 // Cloudflare Web Analytics' beacon, injected at the edge, not in dist/. The trailing-slash
 // source also matches the versioned path (beacon.min.js/v…) that automatic setup injects.
+// omnicaliber-sync-begin: /CLAUDE.md#analytics
 const OUTSIDE_SCRIPTS = [
   "https://static.cloudflareinsights.com/beacon.min.js",
   "https://static.cloudflareinsights.com/beacon.min.js/",
 ];
+// omnicaliber-sync-end
 
 /**
  * The site's CSP; 'wasm-unsafe-eval' is for Pagefind. Styles stay 'unsafe-inline': hashing Shiki's style

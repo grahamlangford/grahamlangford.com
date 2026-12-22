@@ -14,7 +14,9 @@ import { stripVTControlCharacters } from "node:util";
 
 // Retries allowed in one turn: a check the agent can't fix shouldn't trap
 // it in a loop.
+// omnicaliber-sync-begin: /CLAUDE.md#agent-turns
 export const MAX_BLOCKS = 3;
+// omnicaliber-sync-end
 const MAX_REPORT_LINES = 80;
 
 /**
