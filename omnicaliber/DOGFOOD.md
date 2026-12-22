@@ -4,6 +4,10 @@ Feedback for Todd from running OmniCaliber on this blog: a small Astro site whos
 restates a lot of facts from its code. Newest entry first. Each entry names the CLI version, and
 sorts what we saw into what it found, bugs, feature requests, ergonomics, and timings.
 
+Each feature request and ergonomics point gets a short bold title, then one-line bullets: what
+happens **today**, a concrete **example** from this repo, the **problem** it causes where that isn't
+obvious, and the **ask**.
+
 ## 0.14.0 (2026-12-22): first setup
 
 Set up with CLI 0.14.0 on macOS (aarch64) and the GitHub setup and reporting actions at
@@ -32,37 +36,75 @@ None yet.
 
 ### Feature requests
 
-1. **Co-change is all or nothing for a block.** Adding `.min(1)` to the post schema's `title`
-   flags the block, though the front matter example in `CLAUDE.md` doesn't change. The only way out
-   is a suppression comment in the code, which then stays behind after the PR. A way to accept one
-   co-change for one PR (a trailer in the commit message, or a PR label) would keep the code clean.
-2. **Markdown can't hold a declaration.** `MAX_BLOCKS = 3` in the Stop hook and "gives up after 3
-   retries" in `CLAUDE.md` could be compared by value, not just co-change, if a Markdown label could
-   name a value: for example `<!-- omnicaliber-value: MAX_BLOCKS -->3<!-- /omnicaliber-value -->`.
-3. **Astro files.** A directory check skips `.astro` files without saying so in its default output,
-   so two em dashes in `.astro` comments (`src/components/ResponsiveTable.astro`,
-   `src/pages/search.astro`) go unreported while one in a `.ts` comment is caught. Naming the file
-   gives "unknown file extension `.astro`" and suggests a `formats` entry, but mapping it to text
-   would check the whole component as prose. An Astro provider that reads the frontmatter script
-   as TypeScript and the template as HTML would cover the rest of this site.
+**1. Being able to say "this change doesn't affect the docs"**
+
+- **Today:** a linked block of code that changes without its `CLAUDE.md` section is flagged by
+  `omnicaliber/sync`.
+- **Example:** adding `.min(1)` to the post schema's `title` is flagged, though the front matter
+  example in `CLAUDE.md` doesn't need to change.
+- **Problem:** the only way to clear it is a suppression comment in the code, which stays there
+  after the PR merges.
+- **Ask:** a one-time pass for a single PR, such as a PR label or a commit message trailer.
+
+**2. Checking a number in `CLAUDE.md` against the code**
+
+- **Today:** Markdown can hold only blocks and labels, not declarations, so a section is linked as
+  a whole.
+- **Example:** the Stop hook has `MAX_BLOCKS = 3`, and `CLAUDE.md` says "gives up after 3 retries".
+  Change the code to 4, and the tool can only say the section might need updating, not that "3" is
+  now wrong.
+- **Ask:** a way to mark a value in Markdown so it's compared with the code's value directly.
+
+**3. Astro files**
+
+- **Today:** a check of the whole repo skips `.astro` files, and the default output doesn't say so.
+- **Example:** an em dash in a comment in `src/pages/search.astro` isn't reported, while the same
+  thing in a `.ts` file is.
+- **Problem:** naming the file gives "unknown file extension `.astro`" and suggests a `formats`
+  entry, but mapping it to text would check the whole component as prose.
+- **Ask:** support for `.astro` files, reading the script part as TypeScript and the page part as
+  HTML.
 
 ### Ergonomics
 
-1. `omnicaliber-disable-next-line` in Markdown applies to the next line only when there's no blank
-   line after the comment. With a blank line, the suppression reports as unused, and the
-   finding stays. Prettier and most Markdown style put a blank line after an HTML block, so this is
-   an easy mistake.
-2. `run-diff` text output puts a `rule_scope` line for every linked file after the findings, each
-   ending "saved runs cannot verify this rule's dependency scope". For comparing two versions on the
-   same commit, those lines are noise. A flag to show only finding changes would help.
-3. Scoping a `reference_types` pattern took four tries. Each version missed real paths: root
-   dotfiles (`.codespellrc`), `LICENSE`, `.js` files, Astro's `[...slug]` routes, and top-level
-   directories written as `scripts/`. Widening it naively matches rule IDs such as
-   `omnicaliber/sync` as paths, and the example `my-post.md` in `CLAUDE.md` as a missing file. With
-   no way to test a pattern in the tool, this repo now has a unit test that runs the pattern over
-   `git ls-files`. Listing what a reference type matched in a document would replace that test.
-4. Checking 0.13.0 against a 0.14.0 baseline worked, and `run-diff` across the two versions
-   reported 3 unchanged findings. That's what makes trying each release cheap.
+**1. A blank line breaks suppression comments in Markdown**
+
+- **Today:** `omnicaliber-disable-next-line` works only when the line it applies to comes straight
+  after it.
+- **Example:** with a blank line in between, the finding stays and the comment is reported as
+  unused. We hit this in `CLAUDE.md`.
+- **Problem:** Prettier and most Markdown style put a blank line after an HTML comment, so it's
+  easy to get wrong.
+- **Ask:** let the suppression skip blank lines, or say in the unused-suppression message why it
+  didn't apply.
+
+**2. Noisy output when comparing two runs**
+
+- **Today:** after the real differences, `run-diff` prints a `rule_scope` line for every linked
+  file, each ending "saved runs cannot verify this rule's dependency scope".
+- **Example:** comparing 0.13.0 with 0.14.0 on the same commit printed 3 unchanged findings and 3
+  of these lines.
+- **Problem:** when you only want to know what changed between versions, those lines bury the
+  answer.
+- **Ask:** a flag that shows finding changes only.
+
+**3. Path patterns are hard to get right**
+
+- **Today:** the `reference_types` pattern that says which text in backticks is a repo path took
+  four tries.
+- **Example:** each try missed real paths, such as `LICENSE`, `.codespellrc`, `scripts/`, and
+  Astro's `[...slug]` pages.
+- **Problem:** widening it too far flags things that aren't paths, such as the rule ID
+  `omnicaliber/sync` or the example file name `my-post.md`. With no way to see what a pattern
+  matched, this repo now has its own unit test that runs the pattern over `git ls-files`.
+- **Ask:** a way to list what a reference type matched in a document, which would replace that
+  test.
+
+**4. Comparing versions works**
+
+- **Today:** 0.13.0 accepted a baseline written by 0.14.0.
+- **Example:** `run-diff` across the two versions showed the same 3 findings, unchanged.
+- **Why it matters:** that's what makes checking each new release cheap.
 
 ### Timings
 
