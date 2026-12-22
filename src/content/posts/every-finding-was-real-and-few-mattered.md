@@ -58,7 +58,7 @@ In the first round, my general reviewer made three suggestions below its gate, i
 
 Two days later, the same thing happened while I was building a skill that helps me pick my next blog post, whose script parses the backlog table. Rounds two and three of the review added 86 net lines, including wording and test fixes. Some findings were real bugs, such as a post idea with an already-written outline being reported as out of step with its draft. Others cleared the gate too, but they were inputs I'll probably never write, like an escaped `\|` at the end of a status cell or a quoted URL in a draft's front matter. My agent covered most of those with a single compact test instead of a separate test for each, which kept the diff smaller. My review loop should have asked me whether they needed to be covered at all.
 
-Anthropic's own prompting guide warns against this. Its sample prompt for keeping changes small says ["Don't add error handling, fallbacks, or validation for scenarios that can't happen."](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md) My reviewer agents asked for inputs that could technically happen, and my agent added code for nearly all of them.
+Anthropic's own prompting guide warns against this. Its sample prompt for keeping changes small says ["Don't add error handling, fallbacks, or validation for scenarios that can't happen."](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#overeagerness) My reviewer agents asked for inputs that could technically happen, and my agent added code for nearly all of them.
 
 ## Where I put a human back in the loop
 
@@ -98,6 +98,6 @@ I might try handing part of that question to an agent, too. It would review the 
 
 <!-- grammar-ignore-next -->
 
-Other teams already filter what their reviewers find. HubSpot wrote, ["The most common failure mode wasn't incorrect feedback. It was unhelpful feedback."](https://product.hubspot.com/blog/automated-code-review-the-6-month-evolution) They added a second agent that judges each review comment before it's posted. At Cloudflare, a coordinator agent [drops speculative findings and nitpicks](https://blog.cloudflare.com/ai-code-review), and the security reviewer is told not to flag "Theoretical risks that require unlikely preconditions".
+Other teams already filter what their reviewers find. HubSpot wrote, ["The most common failure mode wasn't incorrect feedback. It was unhelpful feedback."](https://hubspot.engineering/blog/automated-code-review-the-6-month-evolution/) They added a second agent that judges each review comment before it's posted. At Cloudflare, a coordinator agent [drops speculative findings and nitpicks](https://blog.cloudflare.com/ai-code-review), and the security reviewer is told not to flag "Theoretical risks that require unlikely preconditions".
 
 Reviewers now do most of the finding, and they catch things I'd miss. What's left for me is deciding which findings deserve code. That's a judgment about this file, this risk, and who could break it, and an agent can only help if I write that context down first.
