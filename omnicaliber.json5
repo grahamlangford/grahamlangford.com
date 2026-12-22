@@ -7,7 +7,7 @@
     "node_modules",
     "pnpm-lock.yaml",
     // Baselines accept text formats only.
-    "**/*.{png,jpg,jpeg,webp,gif,ico,woff,woff2}",
+    "**/*.{png,jpg,jpeg,webp,avif,gif,ico,pdf,mp4,webm,woff,woff2,ttf,otf}",
   ],
   "rules": {
     "omnicaliber/sync": { "enabled": true },

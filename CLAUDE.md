@@ -87,7 +87,7 @@ reason, or one that no longer suppresses anything, fails lint.
 - **Supply chain** (`pnpm-workspace.yaml`): a release must be 7 days old to install; provenance
   can't be downgraded; transitive dependencies come from the registry only; only packages in
   `allowBuilds` run install scripts. Linters and formatters are pinned exactly.
-  Dependabot's cooldown matches. A security fix that can't wait gets an exact
+  Dependabot's cooldown matches. OmniCaliber is the exception (`omnicaliber/README.md`). A security fix that can't wait gets an exact
   `minimumReleaseAgeExclude` entry with the date it clears.
 - **Workflows**: actions are pinned to commit SHAs with the tag in a comment, default
   `permissions: {}`, no persisted checkout credentials. A new job in a required workflow must be added to

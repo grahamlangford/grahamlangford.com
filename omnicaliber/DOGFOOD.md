@@ -7,7 +7,7 @@ sorts what we saw into what it found, bugs, feature requests, ergonomics, and ti
 ## 0.14.0 (2026-12-22): first setup
 
 Set up with CLI 0.14.0 on macOS (aarch64) and the GitHub setup and reporting actions at
-`v0.14.0`, on about 130 tracked files.
+`v0.14.0`. It reads 127 of the repo's files.
 
 ### What it found
 
@@ -39,6 +39,12 @@ None yet.
 2. **Markdown can't hold a declaration.** `MAX_BLOCKS = 3` in the Stop hook and "gives up after 3
    retries" in `CLAUDE.md` could be compared by value, not just co-change, if a Markdown label could
    name a value: for example `<!-- omnicaliber-value: MAX_BLOCKS -->3<!-- /omnicaliber-value -->`.
+3. **Astro files.** A directory check skips `.astro` files without saying so in its default output,
+   so two em dashes in `.astro` comments (`src/components/ResponsiveTable.astro`,
+   `src/pages/search.astro`) go unreported while one in a `.ts` comment is caught. Naming the file
+   gives "unknown file extension `.astro`" and suggests a `formats` entry, but mapping it to text
+   would check the whole component as prose. An Astro provider that reads the frontmatter script
+   as TypeScript and the template as HTML would cover the rest of this site.
 
 ### Ergonomics
 
@@ -49,7 +55,12 @@ None yet.
 2. `run-diff` text output puts a `rule_scope` line for every linked file after the findings, each
    ending "saved runs cannot verify this rule's dependency scope". For comparing two versions on the
    same commit, those lines are noise. A flag to show only finding changes would help.
-3. Checking 0.13.0 against a 0.14.0 baseline worked, and `run-diff` across the two versions
+3. Scoping a `reference_types` pattern took three tries. The first missed root dotfiles
+   (`.codespellrc`), root Markdown (`CLAUDE.md`), and this tool's own folder. Widening it naively
+   would match rule IDs such as `omnicaliber/sync` as paths, and the example `my-post.md` in
+   `CLAUDE.md` as a missing file. A way to test a pattern against a document, listing what it
+   matched, would make this quicker than adding fake paths and reading the findings.
+4. Checking 0.13.0 against a 0.14.0 baseline worked, and `run-diff` across the two versions
    reported 3 unchanged findings. That's what makes trying each release cheap.
 
 ### Timings

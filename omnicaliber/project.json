@@ -11,7 +11,7 @@
   "reference_types": [
     {
       "name": "repo-path",
-      "references": "^`(?P<id>(?:src|scripts|public|\\.github|\\.claude)/[\\w./@-]*[\\w@-]|[\\w-]+(?:\\.[\\w-]+)*\\.(?:json|jsonc|json5|ts|mjs|yaml|yml|toml))/?`$",
+      "references": "^`(?P<id>(?:src|scripts|public|\\.github|\\.claude)/[\\w./@-]*[\\w@-]|omnicaliber/(?:[\\w-]+\\.(?:md|json)|version)|\\.?[\\w-]+(?:\\.[\\w-]+)*\\.(?:json|jsonc|json5|ts|mjs|yaml|yml|toml)|\\.codespellrc|\\.node-version|[A-Z]+\\.md)/?`$",
       "paths_from": "project",
       "documents": ["CLAUDE.md", "README.md", "omnicaliber/README.md"]
     }

@@ -66,8 +66,7 @@ jobs:
             ${{ runner.temp }}/timing.txt
           retention-days: 30
 
-  # Daily: runs the pinned version and the newest release on main and compares them. It fails
-  # when a newer release is out, so the email is the prompt to update. See omnicaliber/README.md.
+  # Fails while a newer release is out; see omnicaliber/README.md.
   newest:
     name: Compare with the newest release
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

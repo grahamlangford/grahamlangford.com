@@ -58,19 +58,39 @@ pinned version and the newest one on `main` and puts the difference in its job s
 while they differ, so GitHub's email is the prompt to update. Dependabot ignores the OmniCaliber
 actions, because this routine updates them.
 
+This is a deliberate exception to the repo's 7-day release age: dogfooding means running a release
+the day it ships. The setup action checks each download against the release's `SHA256SUMS`, and
+both jobs get a read-only token and no secrets.
+
 1. Read the release notes, including **Upgrading from**.
-2. Install both versions to a scratch directory, and compare them on `main`:
+2. Compare the pinned and newest versions on `main` (the daily job's summary shows the same diff):
 
    ```sh
-   omnicaliber check --baseline omnicaliber/baseline.json --save-run old.json .   # pinned
-   omnicaliber check --baseline omnicaliber/baseline.json --save-run new.json .   # newest
-   omnicaliber run-diff old.json new.json
+   install() { uv tool install --reinstall "git+https://github.com/omnicaliber/omnicaliber-pre-commit@v$1"; }
+   install "$(cat omnicaliber/version)"
+   omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/old.json" .
+   install X.Y.Z   # the newest release
+   omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/new.json" .
+   omnicaliber run-diff "$TMPDIR/old.json" "$TMPDIR/new.json"
    ```
 
 3. Look into each `new`, `resolved`, `changed`, or `uncertain` line: is it right, and do the release
    notes say why? Try any new feature that fits this repo.
-4. Set `omnicaliber/version`, and move both `omnicaliber/omnicaliber` actions in
-   `.github/workflows/omnicaliber.yml` to that tag's commit (`gh api repos/omnicaliber/omnicaliber/git/ref/tags/vX.Y.Z`,
-   then the tag object's commit), with the tag in the comment.
+4. Set `omnicaliber/version`, and move all four `omnicaliber/omnicaliber/...@` pins in
+   `.github/workflows/omnicaliber.yml` to the tag's commit
+   (`gh api repos/omnicaliber/omnicaliber/commits/vX.Y.Z --jq .sha`), with the tag in the comment.
 5. Add an entry to [DOGFOOD.md](./DOGFOOD.md), even when there's nothing to report: "0.15.0: no change
    here" tells Todd the release didn't break anything.
+
+## Reading a run
+
+Each PR and push to `main` uploads an `omnicaliber-run` artifact (kept 30 days) from the
+workflow run's Summary page:
+
+- **run.json**: the full saved run, including what each rule checked and skipped. Compare two of them
+  with `omnicaliber run-diff old.json new.json`, for example a PR's run against `main`'s.
+- **findings.sarif**: the findings the PR annotations come from.
+- **timing.txt**: the CLI version, exit code, and seconds taken, for DOGFOOD's Timings.
+
+A finding that's wrong, a rule that skipped a file it should read (`omnicaliber check --verbose`),
+or a slow run is feedback for [DOGFOOD.md](./DOGFOOD.md).
