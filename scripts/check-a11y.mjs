@@ -69,10 +69,29 @@ export function formatViolations(label, violations) {
 }
 
 /**
+ * Waits out running animations, so axe measures the final colors and not a
+ * fade between two. Skips endless ones, which never finish.
+ * @param {import("playwright-core").Page} page
+ */
+export async function settle(page) {
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter(
+        animation =>
+          animation.playState === "running" &&
+          animation.effect?.getComputedTiming().endTime !== Infinity
+      );
+    await Promise.allSettled(ending.map(animation => animation.finished));
+  });
+}
+
+/**
  * @param {import("playwright-core").Page} page
  * @param {string} label
  */
 async function audit(page, label) {
+  await settle(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(TAGS)
     .analyze();
