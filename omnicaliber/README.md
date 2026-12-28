@@ -1,7 +1,7 @@
 # OmniCaliber
 
 [OmniCaliber](https://www.omnicaliber.com/) checks that files which must agree still do. We
-dogfood it at its newest release and record what we find in [DOGFOOD.md](./DOGFOOD.md).
+dogfood it about a week behind its newest release and record what we find in [DOGFOOD.md](./DOGFOOD.md).
 The config is [`omnicaliber.json5`](../omnicaliber.json5) at the repo root.
 
 ## Checks
@@ -64,7 +64,7 @@ OmniCaliber actions, because this routine updates them.
 
 The setup action checks each download against the release's `SHA256SUMS`, which
 catches a corrupt download but not a malicious release. OmniCaliber's releases are immutable, so
-assets can't be swapped after the wait. Both jobs get a read-only token and no
+assets can't be swapped once published. Both jobs get a read-only token and no
 secrets, and deploys don't run in Actions. What a malicious release could still reach is the
 Actions cache on `main`, which the required workflows restore their pnpm store from.
 
