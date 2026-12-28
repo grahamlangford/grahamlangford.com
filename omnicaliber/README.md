@@ -1,7 +1,7 @@
 # OmniCaliber
 
 [OmniCaliber](https://www.omnicaliber.com/) checks that files which must agree still do. We
-dogfood it at its newest release and record what we find in [DOGFOOD.md](./DOGFOOD.md).
+dogfood it about a week behind its newest release and record what we find in [DOGFOOD.md](./DOGFOOD.md).
 The config is [`omnicaliber.json5`](../omnicaliber.json5) at the repo root.
 
 ## Checks
@@ -55,17 +55,16 @@ pnpm check:omnicaliber
 
 ## Updating
 
-Releases come out about daily. We take a release once it's a day old. The workflow's daily
+Releases come out about daily. We take a release once it's 7 days old, the same wait as every
+other dependency (`CLAUDE.md`, Guardrails), so the pin trails the newest release by about a week. The workflow's daily
 `Compare with the newest release` job runs the pinned version and the newest release that's at
-least a day old on `main`, and puts the difference in its job summary. It fails while that release
+least 7 days old on `main`, and puts the difference in its job summary. It fails while that release
 is newer than the pin, so GitHub's email is the prompt to update. Dependabot ignores the
 OmniCaliber actions, because this routine updates them.
 
-The day's wait is a deliberate exception to the repo's 7-day release age: long enough for @twschiller, its author, to
-notice and pull a release published by someone else, short enough that the feedback is still about
-his latest work. The setup action checks each download against the release's `SHA256SUMS`, which
+The setup action checks each download against the release's `SHA256SUMS`, which
 catches a corrupt download but not a malicious release. OmniCaliber's releases are immutable, so
-assets can't be swapped once the day has passed. Both jobs get a read-only token and no
+assets can't be swapped once published. Both jobs get a read-only token and no
 secrets, and deploys don't run in Actions. What a malicious release could still reach is the
 Actions cache on `main`, which the required workflows restore their pnpm store from.
 
@@ -76,7 +75,7 @@ Actions cache on `main`, which the required workflows restore their pnpm store f
    install() { uv tool install --reinstall "git+https://github.com/omnicaliber/omnicaliber-pre-commit@v$1"; }
    install "$(cat omnicaliber/version)"
    omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/old.json" .
-   install X.Y.Z   # the newest release at least a day old
+   install X.Y.Z   # the newest release at least 7 days old
    omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/new.json" .
    omnicaliber run-diff "$TMPDIR/old.json" "$TMPDIR/new.json"
    ```
