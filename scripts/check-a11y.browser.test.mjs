@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright-core";
-import { settle } from "./check-a11y.mjs";
+import { audit, finishAnimations } from "./check-a11y.mjs";
 
 /** @type {import("playwright-core").Browser} */
 let browser;
@@ -12,23 +12,58 @@ after(async () => {
   await browser.close();
 });
 
-test("waits for a color fade, but not for an endless animation", async () => {
-  const page = await browser.newPage();
-  await page.setContent(`<style>
-      p { color: rgb(0, 0, 238); transition: color 0.5s; }
-      p.themed { color: rgb(227, 241, 241); }
-      @keyframes spin { to { rotate: 1turn; } }
-      i { display: block; animation: spin 1s infinite; }
-    </style><p>Text</p><i></i>`);
-  const color = () =>
-    page.locator("p").evaluate(p => getComputedStyle(p).color);
-
-  await color();
+/**
+ * A page whose text has just started a 10-second fade to black.
+ * @param {string} [css]
+ * @param {string} [body]
+ */
+async function fadingPage(css = "", body = "") {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.setContent(`<!doctype html><html lang="en"><head><title>T</title>
+    <style>
+      body { background: #fff; }
+      p { color: #eee; transition: color 10s; }
+      p.themed { color: #000; }
+      ${css}
+    </style></head>
+    <body><main><h1>Title</h1><p>Text</p>${body}</main></body></html>`);
   await page.locator("p").evaluate(p => {
+    // Reading the color gives the transition a value to start from.
+    getComputedStyle(p).getPropertyValue("color");
     p.classList.add("themed");
   });
-  assert.notEqual(await color(), "rgb(227, 241, 241)");
-  await settle(page);
-  assert.equal(await color(), "rgb(227, 241, 241)");
-  await page.close();
+  return page;
+}
+
+test("audits the final color of a fade", async () => {
+  assert.deepEqual(await audit(await fadingPage(), "/t/"), []);
+});
+
+test("finishes a fade, but not animations with no fixed end", async () => {
+  const page = await fadingPage(
+    `main { height: 300vh; }
+    @keyframes show { from { opacity: 0; } to { opacity: 1; } }
+    .endless { animation: show 100s infinite; }
+    .paused { animation: show 1s paused; }
+    .scrolled { animation: show linear; animation-timeline: scroll(root); }`,
+    `<i class="endless">a</i><i class="paused">b</i><i class="scrolled">c</i>`
+  );
+  // Chrome attaches a scroll timeline a frame or more after layout.
+  await page.waitForFunction(() => {
+    const scrolled = document.querySelector(".scrolled");
+    return scrolled && getComputedStyle(scrolled).opacity === "0";
+  });
+  await finishAnimations(page);
+
+  const color = await page
+    .locator("p")
+    .evaluate(p => getComputedStyle(p).color);
+  assert.equal(color, "rgb(0, 0, 0)");
+  for (const name of ["endless", "paused", "scrolled"]) {
+    const opacity = await page
+      .locator(`.${name}`)
+      .evaluate(i => Number(getComputedStyle(i).opacity));
+    assert.ok(opacity < 0.5, `${name}: ${String(opacity)}`);
+  }
 });
