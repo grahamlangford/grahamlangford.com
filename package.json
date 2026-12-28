@@ -42,7 +42,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rehype-callouts": "^2.2.0",
-    "satori": "^0.65.0",
+    "satori": "^0.66.1",
     "sharp": "^0.35.6",
     "slugify": "^1.6.9",
     "tailwindcss": "^4.3.5"
@@ -64,7 +64,7 @@
     "eslint-plugin-regexp": "3.3.3",
     "harper.js": "3.2.0",
     "html-validate": "11.29.0",
-    "knip": "6.56.0",
+    "knip": "6.56.2",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-mdx": "3.0.0",
     "mdast-util-mdx-jsx": "3.2.2",
@@ -76,6 +76,6 @@
     "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "8.76.0",
-    "wrangler": "4.174.0"
+    "wrangler": "4.175.0"
   }
 }
