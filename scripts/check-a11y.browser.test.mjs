@@ -40,14 +40,15 @@ test("audits the final color of a fade", async () => {
   assert.deepEqual(await audit(await fadingPage(), "/t/"), []);
 });
 
-test("finishes a fade, but not animations with no fixed end", async () => {
+test("finishes fades, but not endless, paused, or scroll-driven animations", async () => {
   const page = await fadingPage(
     `main { height: 300vh; }
     @keyframes show { from { opacity: 0; } to { opacity: 1; } }
+    .entering { opacity: 0; animation: show 100s forwards; }
     .endless { animation: show 100s infinite; }
     .paused { animation: show 1s paused; }
     .scrolled { animation: show linear; animation-timeline: scroll(root); }`,
-    `<i class="endless">a</i><i class="paused">b</i><i class="scrolled">c</i>`
+    `<i class="entering">d</i><i class="endless">a</i><i class="paused">b</i><i class="scrolled">c</i>`
   );
   // Chrome attaches a scroll timeline a frame or more after layout.
   await page.waitForFunction(() => {
@@ -60,10 +61,12 @@ test("finishes a fade, but not animations with no fixed end", async () => {
     .locator("p")
     .evaluate(p => getComputedStyle(p).color);
   assert.equal(color, "rgb(0, 0, 0)");
+  /** @param {string} name */
+  const opacity = name =>
+    page.locator(`.${name}`).evaluate(i => Number(getComputedStyle(i).opacity));
+  assert.equal(await opacity("entering"), 1);
   for (const name of ["endless", "paused", "scrolled"]) {
-    const opacity = await page
-      .locator(`.${name}`)
-      .evaluate(i => Number(getComputedStyle(i).opacity));
-    assert.ok(opacity < 0.5, `${name}: ${String(opacity)}`);
+    const value = await opacity(name);
+    assert.ok(value < 0.5, `${name}: ${String(value)}`);
   }
 });
