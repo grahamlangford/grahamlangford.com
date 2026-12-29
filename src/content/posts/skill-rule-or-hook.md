@@ -53,7 +53,7 @@ The skill also doesn't take up any context until I run it. About 4 in 10 of the 
 - Would I mind if an agent started this at the wrong moment?
 - Does an agent ever need it without me asking?
 
-Because my skill for clearing Dependabot alerts can open several PRs, I want to choose when it runs. Anthropic's docs [make the same point](https://code.claude.com/docs/en/skills) about deploys: "You don't want Claude deciding to deploy because your code looks ready." The comment skill only helps if agents can open it while they write code, so it stays available. `babysit` does too, because `work-issue` hands its PR to it.
+Because my skill for clearing Dependabot alerts can open several PRs, I want to choose when it runs. Anthropic's docs [make the same point](https://code.claude.com/docs/en/skills) about deploys: "You don't want Claude deciding to deploy because your code looks ready." The comment skill only helps if agents can open it while they write code, so it stays available. `babysit` does too, since `work-issue` hands its PR to it.
 
 ## A rule is enough when a skip costs little
 
