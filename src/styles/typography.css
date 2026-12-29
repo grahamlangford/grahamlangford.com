@@ -3,7 +3,7 @@
 @layer base {
   /* ===== Markdown-style heading markers ===== */
   :is(.app-prose :is(h1, h2, h3, h4, h5, h6), .heading-marker)::before {
-    @apply text-accent me-[0.4em] font-mono;
+    @apply text-accent me-[0.4em] font-mono not-italic;
     /* Decorative, so the empty alt text keeps it out of the heading's name. */
     content: var(--heading-marker) / "";
   }

@@ -49,14 +49,13 @@ function addHeadingLinks() {
 
     const link = document.createElement("a");
     link.className =
-      "heading-link ms-2 min-w-6 px-1 text-center no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 print:hidden";
+      "ms-2 min-w-6 px-1 text-center no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 print:hidden";
     link.href = `#${heading.id}`;
     link.setAttribute(
       "aria-label",
       `Link to section: ${heading.textContent.trim()}`
     );
     link.style.fontSize = style.fontSize;
-    link.style.fontWeight = style.fontWeight;
     link.style.lineHeight = style.lineHeight;
 
     link.appendChild(icon.content.cloneNode(true));
