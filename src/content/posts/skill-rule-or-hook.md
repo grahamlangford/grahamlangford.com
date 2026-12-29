@@ -63,7 +63,7 @@ Recently, I wanted agents to tell me when a task looked like it should become a 
 
 It rarely fires. In a rough search of my sessions since then, only about 1 in 40 had a suggestion. I often start a prompt by invoking an existing skill, so there probably aren't many tasks left that should become one. Agents may also be skipping the rule, and I didn't check how often.
 
-Even so, it paid off while I was writing this post. An agent had just moved the tests for some of our skills to a new model, and it pointed out that we'd repeat that work at every model release and that no skill covered it. I'm building one now.
+Even so, it paid off while I was writing this post. An agent had just moved the tests for some of our skills to a new model, and it pointed out that we'd have to repeat that work with every model release and that no skill covered it. I'm building one now.
 
 Anthropic [recommends a hook](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) for an "every time X, always do Y" instruction that should happen reliably. But a hook is more complex and takes more maintenance, and a missed suggestion costs me almost nothing, so I prefer to leave this one as a rule.
 
@@ -71,7 +71,7 @@ Anthropic [recommends a hook](https://claude.com/resources/articles/steering-cla
 
 A rule has a cost of its own, though. It loads in every session, and an agent may follow it even after it goes stale. In [an October 2026 preprint](https://arxiv.org/abs/2610.30571), Claude Code and Codex CLI worked in projects built to test this. Unless they were told that existing code comes first, about 90% of their choices followed the stale instruction file. [A December preprint](https://arxiv.org/abs/2612.33355) used bug fixes in real repos, and when the stale note was in `AGENTS.md`, the stale value reached the final patch in about 14% of runs.
 
-It's important to keep rules few and current. The October study tested a one-sentence fix. In the user's own instruction file, the authors added that existing code takes precedence over the documentation when they conflict. With that sentence, about 91% of choices matched the code. The December study tried a similar sentence and saw no improvement, though that test was small.
+It's important to keep rules few and current. The October study tested a one-sentence fix. In the user's own instruction file, the authors added that existing code takes precedence over the documentation when they conflict. With that sentence, about 91% of choices matched the code. The December study tested a similar sentence and saw no improvement, though the sample size was small.
 
 ## An action I need to stop gets a hook
 
