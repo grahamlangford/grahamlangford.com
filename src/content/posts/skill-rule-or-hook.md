@@ -7,6 +7,7 @@ tags:
   - skills
   - hooks
   - guardrails
+  - routines
 ---
 
 In June 2026, a teammate asked for a skill that would keep AI-written code comments short. We implemented one that same month, but the agents' comments still ran long. Even with the right guidance, agents could write a comment without opening it. I now determine whether to use a skill or another tool based on the type of task and the cost to me when an agent skips it. Some tasks need a combination.
@@ -68,7 +69,7 @@ Anthropic [recommends a hook](https://claude.com/resources/articles/steering-cla
 
 A rule has a cost of its own, though. It loads in every session, and an agent may follow it even after it goes stale. In [an October 2026 preprint](https://arxiv.org/abs/2610.30571), Claude Code and Codex CLI worked in projects built to test this. Unless they were told that existing code comes first, about 90% of their choices followed the stale instruction file. [A December preprint](https://arxiv.org/abs/2612.33355) used bug fixes in real repos, and when the stale note was in `AGENTS.md`, the stale value reached the final patch in about 14% of runs.
 
-It's important to keep rules few and current. The October study also tested a one-sentence fix. In the user's own instruction file, the authors added that existing code takes precedence over the documentation when they conflict. With that sentence, about 91% of choices matched the code.
+It's important to keep rules few and current. The October study also tested a one-sentence fix. In the user's own instruction file, the authors added that existing code takes precedence over the documentation when they conflict. With that sentence, about 91% of choices matched the code. The December study tried a similar sentence and saw no improvement, though that test was small.
 
 ## An action I need to stop gets a hook
 
