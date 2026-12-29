@@ -30,6 +30,9 @@ function updateScrollProgress() {
   };
 }
 function addHeadingLinks() {
+  const icon =
+    document.querySelector<HTMLTemplateElement>("#heading-link-icon");
+  if (!icon) return;
   const headings = Array.from(
     document.querySelectorAll<HTMLElement>("#article :is(h2, h3, h4, h5, h6)")
   );
@@ -46,7 +49,7 @@ function addHeadingLinks() {
 
     const link = document.createElement("a");
     link.className =
-      "heading-link ms-2 no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 print:hidden";
+      "heading-link ms-2 min-w-6 px-1 text-center no-underline md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 print:hidden";
     link.href = `#${heading.id}`;
     link.setAttribute(
       "aria-label",
@@ -56,10 +59,7 @@ function addHeadingLinks() {
     link.style.fontWeight = style.fontWeight;
     link.style.lineHeight = style.lineHeight;
 
-    const span = document.createElement("span");
-    span.ariaHidden = "true";
-    span.innerText = "#";
-    link.appendChild(span);
+    link.appendChild(icon.content.cloneNode(true));
     heading.before(wrapper);
     wrapper.append(heading, link);
   }

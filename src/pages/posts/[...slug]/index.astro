@@ -20,6 +20,7 @@ import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import PostEnd from "@/custom/PostEnd.astro";
+import IconLink from "@/assets/icons/IconLink.svg";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -147,6 +148,12 @@ const ogImage = ogImageUrl
         <article id="article" class="app-prose max-w-app w-full">
           <Content />
         </article>
+        <template id="heading-link-icon">
+          <IconLink
+            class="inline-block size-[0.8em] align-[-0.1em]"
+            aria-hidden="true"
+          />
+        </template>
       </div>
     </div>
 
