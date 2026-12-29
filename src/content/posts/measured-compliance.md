@@ -2,6 +2,7 @@
 title: "Measured compliance for my agents' PR descriptions"
 description: "I added a skill to our main repo hoping it would stop my AI agents from writing overly long PR descriptions, but it didn't change much. A second skill that makes them measure each description before posting cut the main section by almost two-thirds, though other sections have grown since."
 pubDatetime: 2026-12-18T08:23:00-06:00
+modDatetime: 2026-12-29T15:30:00-06:00
 draft: false
 tags:
   - skills
@@ -33,7 +34,7 @@ I don't remember an agent claiming it had followed the standard. As far as I can
 
 In June, only 23% of agent-written PRs used our template's "What does this PR do?" heading. Most used the agent's own "Test plan" heading, and a third used "Summary". In July, with the skill in place, 56% used our heading, but the median size of the section under it didn't move.
 
-One caveat: we were still ramping up agent-assisted work. The first two weeks of December alone had about twice as many agent-written PRs as all of June, so the comparison isn't perfect. Early on, not every agent-written PR included the footer I used to count them, so June's count is low.
+One caveat: we were still ramping up agent-assisted work. The first two weeks of December alone had about twice as many agent-written PRs as all of June, so the comparison isn't perfect. Early on, not every agent-written PR included the footer I used to count them, which makes June's count low.
 
 ## My own rule let a long description pass
 
@@ -56,16 +57,16 @@ Trimmed, the measuring step looks like this:
 ```bash
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 gh api "repos/${REPO}/pulls/<n>" --jq .body > /tmp/body.md
-wc -c /tmp/body.md                          # whole artifact
+wc -m /tmp/body.md                          # whole artifact
 grep -nE '^## ' /tmp/body.md                # real headings
 grep -nE '^\*\*[^*]+\*\*$' /tmp/body.md     # bold pseudo-headings
-awk '/^## What does this PR do\?/{f=1;next} /^## /{f=0} f' /tmp/body.md | wc -c
+awk '/^## What does this PR do\?/{f=1;next} /^## /{f=0} f' /tmp/body.md | wc -m
 ```
 
 <figcaption>Tested with gh 2.96 and the <code>grep</code>, <code>awk</code>, and <code>wc</code> that ship with macOS 15.</figcaption>
 </figure>
 
-The rule above it in the skill says: "A gate that outputs no numbers did not run."
+The rule above it in the skill says: "A gate that outputs no numbers did not run." Anthropic's [best practices](https://code.claude.com/docs/en/best-practices) give the same advice for any check: "ask Claude for _evidence_: the command it ran and its output, or the screenshot."
 
 A skill only works if it loads. On August 20, I added a hook that blocks the commands that post prose, such as `gh pr create` and `git commit -m`, until that skill has loaded in the session. Its message, trimmed:
 
@@ -80,7 +81,7 @@ The hook fails open on purpose. If it can't read its input, it lets the call thr
 
 On September 1, I halved the budget for "What does this PR do?" to 600 characters.
 
-From the start, the skill also said never to delete evidence to hit a number. Agents should restructure the text instead, placing the conclusion first and folding the long evidence into a `<details>` block.
+From the start, the skill also protected the evidence: "Never delete evidence to hit a number." Agents should restructure the text instead, placing the conclusion first and folding the long evidence into a `<details>` block.
 
 In late August, a teammate ran the gate over a release QA checklist and found that cutting to the budget would have deleted test steps. The rule held, and the budget gave way where it had to: a section with nothing below it could run longer, and text inside `<details>` stopped counting.
 
@@ -106,10 +107,10 @@ I didn't know how far the descriptions had crept back until I pulled these numbe
 
 From September to December, the average agent-written description grew by about 700 characters (that's the mean; the table shows medians). Part of that is "User-visible impact", a section we added on purpose at the start of September. It accounts for only about 45 characters.
 
-Most of the growth is in Discussion, which has no budget, and in the longest descriptions of the section that does:
+Most of the growth is in Discussion, which had no budget, and in the longest descriptions of the section that did:
 
-- **Discussion.** Its median went from 536 characters in October to 684 in December. Its 90th percentile nearly doubled, from 1,088 to 1,976.
-- **The longest "What does this PR do?" sections.** The median holds at about 600, but the 75th percentile rose from 694 in October to 1,055 in December.
+- Discussion: the median went from 536 characters in October to 684 in December. Its 90th percentile nearly doubled, from 1,088 to 1,976.
+- The longest "What does this PR do?" sections: the median holds at about 600, but the 75th percentile rose from 694 in October to 1,055 in December.
 
 Over the same months, the share of those sections over 1,500 characters went from 8% to 14%. The median was right on budget, but a quarter of descriptions ran far past it.
 
@@ -117,6 +118,6 @@ Over the same months, the share of those sections over 1,500 characters went fro
 
 If you want to try this, pick one standard your agent is supposed to follow. Make it prove that it is following it, every time, before it posts. Look for the gaps.
 
-My agents worked around my limitations by expanding the Discussion section. I have a change in review that budgets the Discussion and the whole description. I don't know yet whether that fixes it or just shifts the drift elsewhere.
+My agents worked around my limitations by expanding the Discussion section. Recently, I added a budget for the Discussion and another for the whole description, which counts the text inside `<details>` again. I don't know yet whether that fixes it or just shifts the drift elsewhere.
 
 I'll write up what I changed, and what the numbers did, in a follow-up post.

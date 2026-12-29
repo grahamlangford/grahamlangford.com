@@ -2,6 +2,7 @@
 title: "Why my agents don't review their own code"
 description: "Before one of my agents opened a PR, each subsequent round of fresh reviewer agents found real defects in the fixes from the previous round. The authoring agent made all of those mistakes, and only a fresh reviewer caught them."
 pubDatetime: 2026-12-19T09:30:00-06:00
+modDatetime: 2026-12-29T15:30:00-06:00
 draft: false
 tags:
   - reviewer-agents
@@ -21,7 +22,11 @@ By late August, I was spawning a fresh reviewer every round. The design notes fo
 
 > Fresh subagent every round — a stateless re-read catches regressions your fix introduced and won't defend its own prior wording.
 
-Each reviewer also sets its own model and effort level. If it inherited the session's settings, a session set to low effort would get a shallower review without anyone deciding that.
+Anthropic [also recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review, because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
+
+One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant, though, and so was its lead over a fresh subagent that also got the original request.
+
+Each of my reviewers sets its own model and effort level. If it inherited the session's settings, a session set to low effort would get a shallower review without anyone deciding that.
 
 ## One reviewer can't check everything
 
@@ -31,7 +36,7 @@ The general reviewer has a list of things it must not raise, which keeps it on t
 
 <!-- grammar-ignore-next -->
 
-Leaving security off that reviewer was a deliberate choice. I adapted the list from Claude Code's official `/code-review` to narrow the reviewer's scope. The loop runs at most three rounds, so a finding the general reviewer can't back up from the changed lines would use up a round and then be dropped. A security finding is often that kind, because its proof sits in code the diff didn't change. In August 2026 I added a security reviewer that can use that code as evidence, so those findings now get resolved instead of dropped. The PR that added it says that a security step added to the general reviewer "would produce the finding and then discard it by its own rules."
+Leaving security off that reviewer was a deliberate choice. I adapted the list from Claude Code's official `/code-review` to narrow the reviewer's scope. The loop runs at most three rounds, so a finding the general reviewer can't back up from the changed lines would use up a round and then be dropped. A security finding is often that kind, because its proof sits in code the diff didn't change. In August 2026 I added a security reviewer that can use that code as evidence, so those findings get resolved instead of dropped. The PR that added it says that a security step added to the general reviewer "would produce the finding and then discard it by its own rules."
 
 So each concern got its own agent:
 
@@ -48,15 +53,15 @@ The security reviewer always runs on round 1. A security bug is usually a missin
 
 The loop stops after three rounds. Unless a finding needs me, usually either a security bug or a major design decision, it fixes what's left and opens the PR.
 
-One of the drawbacks I've seen with adversarial reviewers is that they can get bogged down chasing every imaginable edge case, no matter how unlikely. I've learned to be on the lookout for this, and it's one of the reasons I limit the loop to three rounds.
+One of the drawbacks I've seen with adversarial reviewers is that they can get bogged down [chasing every imaginable edge case](/posts/every-finding-was-real-and-few-mattered/), no matter how unlikely. I've learned to be on the lookout for this, and it's one of the reasons I limit the loop to three rounds.
 
 Most of my runs open the PR after the second or third round, and a run hits the cap often enough that I don't find it surprising. Besides edge cases, another issue I've found is that reviewers frequently find problems in agent-written bash that the authoring agent missed, like the `grep` error in the run I opened with. Those runs hit the cap most often.
 
-So I moved a lot of scripts to Python, and I now have guidance on when to pick each. A short script that only runs `git` or `gh` commands still stays in bash, like the one that removes a worktree once its PR merges.
+So I moved a lot of scripts to Python, and I now have guidance on when to pick each. A short script that only runs `git` or `gh` commands stays in bash, like the one that removes a worktree once its PR merges.
 
 ## A hook blocks the PR until a reviewer has run
 
-Once in a while, the authoring agent skipped the reviewers on its way to a PR. I wanted to be sure it couldn't happen, so two hooks now enforce the step. The first records that a reviewer was spawned on the branch:
+Once in a while, the authoring agent skipped the reviewers on its way to a PR. I wanted to be sure it couldn't happen, so [two hooks](/posts/rules-my-agents-ignored-until-hooks-enforced-them/) enforce the step. The first records that a reviewer was spawned on the branch:
 
 <figure>
 
@@ -69,7 +74,7 @@ if "pre-pr-reviewer" in HAYSTACK or "review-before-pr" in HAYSTACK:
 <figcaption>This excerpt won't run on its own: <code>HAYSTACK</code> is the text of the tool call's input, read earlier in the script.</figcaption>
 </figure>
 
-The second blocks any command that opens a PR from a branch without that record. As the comment says, the record shows a reviewer was spawned, not that its findings were fixed. That part still rests on the review loop. My global `CLAUDE.md` also tells agents never to quietly review a diff themselves when a skill names a reviewer: a self-review is a weaker gate.
+The second blocks any command that opens a PR from a branch without that record. As the comment says, the record shows a reviewer was spawned, not that its findings were fixed. That part rests on the review loop. My global `CLAUDE.md` also tells agents not to skip the reviewer: "Reviewing a diff inline instead of through the agent the skill names is a shallower gate, not an equivalent one."
 
 ## The first version hit my plan limits
 
@@ -82,7 +87,7 @@ I made the fixes over the next week:
 <!-- grammar-ignore-next -->
 
 - One message: I moved the rule to the top of its step, so every reviewer a round needs goes out together.
-- Narrower later rounds: a full three-round run had been twelve spawns, eight of them re-reads, so rounds 2 and 3 now re-run only the reviewers whose concern the fix touched.
+- Narrower later rounds: a full three-round run had been twelve spawns, eight of them re-reads, so rounds 2 and 3 re-run only the reviewers whose concern the fix touched.
 - Lower effort: every reviewer now runs at the default effort (`high`) or below.
 
 <!-- grammar-ignore-next -->

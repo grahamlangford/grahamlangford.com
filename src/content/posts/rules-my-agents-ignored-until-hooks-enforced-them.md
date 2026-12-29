@@ -2,6 +2,7 @@
 title: "Rules my agents ignored until hooks enforced them"
 description: "When one of my agents made a mistake, I wrote a rule to prevent it. Each rule was guidance an agent could skip, and agents kept skipping it until a hook enforced it."
 pubDatetime: 2026-12-21T13:30:00-06:00
+modDatetime: 2026-12-29T15:30:00-06:00
 draft: false
 tags:
   - hooks
@@ -40,17 +41,19 @@ Anthropic's [memory docs](https://code.claude.com/docs/en/memory) say the same: 
 
 > For a rule you don't want left to Claude's judgment, use a hook, a deny rule, or a managed setting. CLAUDE.md is for guidelines, and Claude is allowed to decide a guideline doesn't apply.
 
+Damon McMillan's [May 2026 preprint](https://arxiv.org/abs/2605.10039) tested whether the way these files are set up changes how often agents follow one simple instruction in them: start every function with a set comment. Across 1,650 Claude Code sessions, the file's size (25 to 500 lines), where the instruction sat in it, how the files were organized, and contradictions in nearby files made no detectable difference. Anthropic disagrees about size: its best practices say an ignored line can mean "the file has grown long enough that the line gets lost." The largest effect in the preprint, which McMillan hadn't set out to test, was how much code the agent had already written: on average, each additional function came with about 5.6% lower odds of following the instruction. McMillan suggests hooks that repeat the rule mid-session, and hooks that intercept tool calls for the tasks where agents followed it least.
+
 ## The rules became hooks
 
 So I turned to hooks. The review step went first. In late August, it became two hooks: one records that a reviewer agent ran on the branch, and the other blocks opening a PR without that record. In late November, with the success of the original hooks, I added two more. One asks me before an agent opens an issue. The other asks me before an agent edits a file on `main`.
 
 Worktrees brought a problem of their own, and another hook handles it. Each of my worktrees borrows the main checkout's `node_modules` through a symlink, so an install inside one follows the link and empties the main checkout's packages. Because nothing errors until the next build there, the hook blocks that install before it runs.
 
-Hooks run whether or not the agent follows the rule. They still aren't perfect. The hook that guards `main` only watches the agent's file-editing tools, so an agent that skips the worktree can still change a file on `main` with a shell command.
+Hooks run whether or not the agent follows the rule, but they aren't perfect. The hook that guards `main` only watches the agent's file-editing tools, so an agent that skips the worktree can still change a file on `main` with a shell command.
 
 ## Hooks have bugs too
 
-Just this month, the review hooks blocked one of my PRs. My agent's session had started in one repo, and the PR was for a branch in another. The agent ran the reviewer agents on that branch, but the first hook recorded the review under the session's own repo's `main` branch. When the agent tried to open the PR, the second hook found no review for the branch and blocked it. I had to open the PR by hand.
+Recently, the review hooks blocked one of my PRs. My agent's session had started in one repo, and the PR was for a branch in another. The agent ran the reviewer agents on that branch, but the first hook recorded the review under the session's own repo's `main` branch. When the agent tried to open the PR, the second hook found no review for the branch and blocked it. I had to open the PR by hand.
 
 ## I reach for a hook instead
 
