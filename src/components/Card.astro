@@ -13,7 +13,7 @@ type Props = {
 
 const { variant: Heading = "h2", id, data, filePath, body } = Astro.props;
 
-const { title, description, ...props } = data;
+const { title, description, pubDatetime, timezone } = data;
 
 const t = useTranslations(Astro.currentLocale);
 const minRead = tplStr(t.post.minRead, {
@@ -40,7 +40,8 @@ const minRead = tplStr(t.post.minRead, {
     <Heading transition:name={toTransitionName(id)}>{title}</Heading>
   </a>
   <div class="text-muted-foreground mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-sm">
-    <Datetime {...props} />
+    {/* Published date only: lists are in that order. */}
+    <Datetime {pubDatetime} {timezone} />
     <span aria-hidden="true">·</span>
     <span>{minRead}</span>
   </div>

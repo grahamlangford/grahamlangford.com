@@ -2,7 +2,7 @@ import type { APIRoute, InferGetStaticPropsType } from "astro";
 import { getCollection } from "astro:content";
 import { getPostSlug, getPostSlugPath } from "@/utils/getPostPaths";
 import { postFilter } from "@/utils/postFilter";
-import { getDisplayDate } from "@/utils/getDisplayDate";
+import { getPostDates } from "@/utils/getPostDates";
 import { useTranslations } from "@/i18n";
 import { postCard, renderCard } from "@/utils/socialCard";
 import config from "@/config";
@@ -30,7 +30,7 @@ export const GET: APIRoute<Props> = async ({ props, url }) => {
   }
 
   const { title, tags } = props.data;
-  const { isModified, date } = getDisplayDate(props.data);
+  const { published, updated } = getPostDates(props.data);
   const t = useTranslations(config.site.lang);
 
   return renderCard(
@@ -39,7 +39,7 @@ export const GET: APIRoute<Props> = async ({ props, url }) => {
       slug: props.slugPath,
       tags,
       author: props.data.author,
-      date: isModified ? `${t.post.updatedAt} ${date}` : date,
+      date: updated ? `${t.post.updatedAt} ${updated.date}` : published.date,
     }),
     url
   );

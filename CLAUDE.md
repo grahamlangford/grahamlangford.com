@@ -118,6 +118,7 @@ Front matter is validated by the Zod schema in `src/content.config.ts`. A bad fi
 title: "Plain, specific title"
 description: "One or two sentences. Used for SEO, RSS, and the social card."
 pubDatetime: 2026-12-17T09:00:00-06:00 # ISO 8601 with offset, unquoted; dates read in America/Chicago
+modDatetime: 2026-12-29T09:00:00-06:00 # omit on new posts; for changes a reader would care about. Shows "Updated" when later than the publish day
 draft: true # keep true until Graham says to publish
 tags:
   - hooks # lowercase, reuse existing tags before inventing new ones
