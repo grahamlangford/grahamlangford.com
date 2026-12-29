@@ -21,8 +21,8 @@ Since mid-2026, most of the commits in our main repo have had an AI co-author. I
 The rules I value most are the ones that stop a bug from shipping. Each of these came from a mistake in a PR that an agent co-wrote, caught by a reviewer or a bug report:
 
 - Duplicate React keys on siblings: two sibling cards shared a key, so each time a user switched members, the old card stayed on screen and the cards piled up.
-- A feature-flag read with no error handling: a blocking review found that if reading the flag failed, a feature silently turned itself off.
-- An RTK Query mutation awaited without `.unwrap()`: a failed request showed a success toast.
+- A feature flag read with no error handling: a blocking review found that if reading the flag failed, a feature silently turned itself off.
+- An RTK Query mutation was awaited without `.unwrap()`: a failed request showed a success toast.
 
 Here's the RTK rule's error message, trimmed. It's what an agent sees when it makes the mistake again:
 
@@ -135,10 +135,10 @@ I haven't caught an agent doing it, but I wanted the check in place before one d
 
 ## Reviewers look at other things now
 
-Since these rules landed, reviewers rarely flag the mistakes they catch. I recently added a hook that lints and type-checks an agent's edits before its turn ends. Now those mistakes get fixed before a reviewer ever sees them.
+Since these rules landed, reviewers rarely flag the mistakes they catch. I've added a hook that lints and type-checks an agent's edits before its turn ends. Now those mistakes get fixed before a reviewer ever sees them.
 
 That frees reviewers to focus on what a rule can't catch. Rules do have limits: in [an article on sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html), Böckeler wonders whether static analysis "can also lead to a false sense of security and an illusion of quality."
 
-The set of rules is never going to be finished. But every time we add a rule, I see code quality go up, even with the same models.
+The set of rules will never be finished. But every time we add a rule, I see code quality go up, even with the same models.
 
 Next time review catches something a linter could have caught, ask your agent to write the rule. Have it prove the rule works with tests.

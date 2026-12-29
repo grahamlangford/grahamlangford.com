@@ -22,7 +22,7 @@ By late August, I was spawning a fresh reviewer every round. The design notes fo
 
 > Fresh subagent every round — a stateless re-read catches regressions your fix introduced and won't defend its own prior wording.
 
-Anthropic [recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review, because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
+Anthropic [recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
 
 One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant, though, and so was its lead over a fresh subagent that also got the original request.
 
@@ -36,7 +36,7 @@ The general reviewer has a list of things it must not raise, which keeps it on t
 
 <!-- grammar-ignore-next -->
 
-Leaving security off that reviewer was a deliberate choice. I adapted the list from Claude Code's official `/code-review` to narrow the reviewer's scope. The loop runs at most three rounds, so a finding the general reviewer can't back up from the changed lines would use up a round and then be dropped. A security finding is often that kind, because its proof sits in code the diff didn't change. In August 2026 I added a security reviewer that can use that code as evidence, so those findings get resolved instead of dropped. The PR that added it says that a security step added to the general reviewer "would produce the finding and then discard it by its own rules."
+Leaving security off that reviewer was a deliberate choice. I adapted the list from Claude Code's official `/code-review` to narrow the reviewer's scope. The loop runs at most three rounds, so a finding the general reviewer can't back up from the changed lines would use up a round and then be dropped. A security finding is often that kind, because its proof sits in code the diff didn't change. In August 2026, I added a security reviewer that can use that code as evidence, so those findings get resolved rather than dropped. The PR that added it says that a security step added to the general reviewer "would produce the finding and then discard it by its own rules."
 
 So each concern got its own agent:
 
@@ -87,7 +87,7 @@ I made the fixes over the next week:
 <!-- grammar-ignore-next -->
 
 - One message: I moved the rule to the top of its step, so every reviewer a round needs goes out together.
-- Narrower later rounds: a full three-round run had been twelve spawns, eight of them re-reads, so rounds 2 and 3 re-run only the reviewers whose concern the fix touched.
+- Narrower later rounds: a full three-round run had been twelve spawns, eight of them re-reads, so rounds 2 and 3 re-ran only the reviewers whose concerns the fix touched.
 - Lower effort: every reviewer now runs at the default effort (`high`) or below.
 
 <!-- grammar-ignore-next -->

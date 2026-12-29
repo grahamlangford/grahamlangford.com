@@ -109,8 +109,8 @@ From September to December, the average agent-written description grew by about 
 
 Most of the growth is in Discussion, which had no budget, and in the longest descriptions of the section that did:
 
-- Discussion: the median went from 536 characters in October to 684 in December. Its 90th percentile nearly doubled, from 1,088 to 1,976.
-- The longest "What does this PR do?" sections: the median holds at about 600, but the 75th percentile rose from 694 in October to 1,055 in December.
+- Discussion: The median went from 536 characters in October to 684 in December. Its 90th percentile nearly doubled, from 1,088 to 1,976.
+- The longest "What does this PR do?" sections: The median holds at about 600, but the 75th percentile rose from 694 in October to 1,055 in December.
 
 Over the same months, the share of those sections over 1,500 characters went from 8% to 14%. The median was right on budget, but a quarter of descriptions ran far past it.
 
@@ -118,6 +118,6 @@ Over the same months, the share of those sections over 1,500 characters went fro
 
 If you want to try this, pick one standard your agent is supposed to follow. Make it prove that it is following it, every time, before it posts. Look for the gaps.
 
-My agents worked around my limitations by expanding the Discussion section. Recently, I added a budget for the Discussion and another for the whole description, which counts the text inside `<details>` again. I don't know yet whether that fixes it or just shifts the drift elsewhere.
+My agents worked around my limitations by expanding the Discussion section. Recently, I added a budget for the Discussion and another for the full description, which again includes the text inside `<details>`. I don't know yet whether that fixes it or just shifts the drift elsewhere.
 
 I'll write up what I changed, and what the numbers did, in a follow-up post.
