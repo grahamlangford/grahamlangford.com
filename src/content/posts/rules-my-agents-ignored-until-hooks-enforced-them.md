@@ -53,7 +53,7 @@ Hooks run whether or not the agent follows the rule, but they aren't perfect. Th
 
 ## Hooks have bugs too
 
-Recently, the review hooks blocked one of my PRs. My agent's session had started in one repo, and the PR was for a branch in another. The agent ran the reviewer agents on that branch, but the first hook recorded the review under the session's own repo's `main` branch. When the agent tried to open the PR, the second hook found no review for the branch and blocked it. I had to open the PR by hand.
+Just this month, the review hooks blocked one of my PRs. My agent's session had started in one repo, and the PR was for a branch in another. The agent ran the reviewer agents on that branch, but the first hook recorded the review under the session's own repo's `main` branch. When the agent tried to open the PR, the second hook found no review for the branch and blocked it. I had to open the PR by hand.
 
 ## I reach for a hook instead
 
