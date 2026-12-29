@@ -81,9 +81,8 @@ reason, or one that no longer suppresses anything, fails lint.
 - **ESLint**: the presets in `@grahamlangford/eslint-config`, which bring type-aware `typescript-eslint`
   (strict), `regexp` (including ReDoS), accessibility (`jsx-a11y` strict), React and hooks rules,
   `no-unsanitized` and bans on `set:html` and `dangerouslySetInnerHTML` for XSS, size limits, and naming
-  rules. `<script>` blocks in `.astro` files get every rule but the type-aware ones. Preset order matters: a
-  later one's options replace an earlier one's. `eslint.config.js` leaves out the `tests` preset, so tests
-  follow the same rules as other code.
+  rules. `<script>` blocks in `.astro` files get every rule but the type-aware ones.
+  `eslint.config.js` leaves out the `tests` preset, so tests follow the same rules as other code.
 - **TypeScript**: Astro's `strictest` config, except `exactOptionalPropertyTypes`, with `checkJs`, so
   plain JavaScript is type-checked too: type it with JSDoc. Prefer a processed `<script>` (or a
   module in `src/scripts`) to `is:inline`, which only the pre-paint theme script and JSON-LD need.

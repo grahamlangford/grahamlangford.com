@@ -34,13 +34,11 @@ export default defineConfig(
   security,
   opinionated,
   { files: scriptFiles, extends: [node] },
-  scripts,
+  // Not on tool config files, where the preset would allow console.
+  { files: ["scripts/**"], extends: [scripts] },
   typescriptJs,
   // The tests preset is left out: it turns off type-safety, raw-HTML, and size
   // rules that the tests here pass.
-
-  // The scripts preset also allows console in tool config files.
-  { ignores: ["scripts/**"], rules: { "no-console": "error" } },
   // The react preset's ban, which doesn't cover .astro files.
   {
     files: ["**/*.astro"],

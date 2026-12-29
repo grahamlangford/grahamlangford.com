@@ -1,7 +1,7 @@
 import site from "./scripts/html-validate-rules.mjs";
 
 /** @type {import("html-validate").ConfigData} */
-export default {
+const config = {
   extends: ["html-validate:recommended"],
   plugins: [site],
   rules: {
@@ -12,3 +12,5 @@ export default {
     "no-inline-style": ["error", { allowedProperties: [], allowVariables: true }],
   },
 };
+
+export default config;

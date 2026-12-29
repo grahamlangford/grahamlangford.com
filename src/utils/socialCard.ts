@@ -176,16 +176,24 @@ export function postCard(post: {
 
 let fontsPromise: Promise<[ArrayBuffer, ArrayBuffer, ArrayBuffer]> | undefined;
 
-export async function renderCard(node: Node, url: URL): Promise<Response> {
-  fontsPromise ??= Promise.all([
-    loadFont("--font-mona-sans", 400, url),
-    loadFont("--font-mona-sans", 700, url),
-    loadFont("--font-monaspace-neon", 400, url),
-  ]);
-  // eslint-disable-next-line promise/prefer-await-to-then -- clears a failed load so the next card retries; awaited below
-  fontsPromise.catch(() => {
+async function loadFonts(
+  url: URL
+): Promise<[ArrayBuffer, ArrayBuffer, ArrayBuffer]> {
+  try {
+    return await Promise.all([
+      loadFont("--font-mona-sans", 400, url),
+      loadFont("--font-mona-sans", 700, url),
+      loadFont("--font-monaspace-neon", 400, url),
+    ]);
+  } catch (error) {
+    // Let the next card retry.
     fontsPromise = undefined;
-  });
+    throw error;
+  }
+}
+
+export async function renderCard(node: Node, url: URL): Promise<Response> {
+  fontsPromise ??= loadFonts(url);
   const [regular, bold, mono] = await fontsPromise;
 
   const svg = await satori(node, {
