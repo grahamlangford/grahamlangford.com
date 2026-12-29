@@ -63,6 +63,8 @@ Recently, I wanted agents to tell me when a task looked like it should become a 
 
 It rarely fires. In a rough search of my sessions since then, only about 1 in 40 had a suggestion. I often start a prompt by invoking an existing skill, so there probably aren't many tasks left that should become one. Agents may also be skipping the rule, and I didn't check how often.
 
+Still, it paid off while I was writing this post. An agent had just moved the tests for some of our skills to a new model, and it pointed out that we'd repeat that work at every model release and that no skill covered it. I'm building one now.
+
 Anthropic [recommends a hook](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) for an "every time X, always do Y" instruction that should happen reliably. But a hook is more complex and takes more maintenance, and a missed suggestion costs me almost nothing, so I prefer to leave this one as a rule.
 
 <!-- grammar-ignore-next -->
