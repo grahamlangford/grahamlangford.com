@@ -19,16 +19,26 @@
       padding-block: 1.5rem;
     }
 
-    article > :last-child {
+    article > :last-child,
+    article > :last-child .astro-code {
       margin-block-end: 0;
     }
 
-    /* These are --muted elsewhere, which would vanish on the panel. --control-border is 3:1 against it. */
+    /* --muted fills would vanish on the --muted panel; --control-border outlines keep 3:1. */
     .astro-code,
     .callout,
     :not(pre) > code {
       border: 1px solid var(--control-border);
       background-color: transparent;
+    }
+
+    .astro-code:focus-visible {
+      border-color: transparent;
+    }
+
+    th,
+    td {
+      border-color: var(--control-border);
     }
 
     .code-file-name {
