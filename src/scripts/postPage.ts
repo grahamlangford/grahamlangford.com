@@ -74,7 +74,7 @@ function attachCopyButtons() {
 
     const copyButton = document.createElement("button");
     // See the 5rem caption limit in fileName.ts.
-    copyButton.className = `copy-code absolute end-3 -top-3 rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium print:hidden`;
+    copyButton.className = `copy-code absolute end-3 -top-3 rounded bg-muted border border-control-border px-2 py-1 text-xs leading-4 text-foreground font-medium print:hidden`;
     copyButton.textContent = copyButtonLabel;
     codeBlock.setAttribute("tabindex", "0");
     codeBlock.appendChild(copyButton);

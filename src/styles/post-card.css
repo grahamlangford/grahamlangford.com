@@ -19,29 +19,29 @@
       padding-block: 1.5rem;
     }
 
+    article > :last-child {
+      margin-block-end: 0;
+    }
+
     /* These are --muted elsewhere, which would vanish on the panel. --control-border is 3:1 against it. */
     .astro-code,
     .callout,
-    figcaption:has(+ .astro-code),
     :not(pre) > code {
+      border: 1px solid var(--control-border);
+      background-color: transparent;
+    }
+
+    .code-file-name {
       border-color: var(--control-border);
       background-color: transparent;
     }
 
     .callout {
-      border-width: 1px;
-      border-style: solid;
       border-inline-start: 3px solid var(--callout-color);
     }
 
     :not(pre) > code {
-      border-width: 1px;
-      border-style: solid;
       box-decoration-break: clone;
-    }
-
-    .copy-code {
-      border-color: var(--control-border);
     }
   }
 }
