@@ -22,7 +22,7 @@ By late August, I was spawning a fresh reviewer every round. The design notes fo
 
 > Fresh subagent every round — a stateless re-read catches regressions your fix introduced and won't defend its own prior wording.
 
-Anthropic [also recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review, because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
+Anthropic [recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review, because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
 
 One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant, though, and so was its lead over a fresh subagent that also got the original request.
 
