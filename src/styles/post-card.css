@@ -1,4 +1,4 @@
-/* The panel around a post, matching the post list cards. Screen only: paper keeps the plain layout. */
+/* Matches the post list cards (Card.astro); paper keeps the plain layout. */
 @media screen {
   .post-card {
     --post-card-pad: 1rem;
@@ -20,7 +20,7 @@
     }
 
     article > :last-child,
-    article > :last-child .astro-code {
+    article > :is(div, figure):last-child:not(.callout) .astro-code {
       margin-block-end: 0;
     }
 
@@ -30,6 +30,12 @@
     :not(pre) > code {
       border: 1px solid var(--control-border);
       background-color: transparent;
+    }
+
+    .astro-code,
+    .table-wrapper,
+    .callout-content {
+      scrollbar-color: var(--control-border) transparent;
     }
 
     .astro-code:focus-visible {
