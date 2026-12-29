@@ -4,7 +4,6 @@ import { getCollection, render, type CollectionEntry } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
-import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
@@ -30,9 +29,17 @@ const { Content } = await render(entry);
 
   <Breadcrumb />
 
-  <Main pageTitle={entry.data.title} class="app-prose">
-    <Content />
-  </Main>
+  <main id="main-content" class="app-layout pb-8">
+    <div class="post-card">
+      <h1 class="text-accent text-2xl font-bold sm:text-3xl">
+        {entry.data.title}
+      </h1>
+
+      <article class="app-prose max-w-app mt-6">
+        <Content />
+      </article>
+    </div>
+  </main>
 
   <Footer />
 </Layout>
