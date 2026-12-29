@@ -2,6 +2,7 @@
 @import "./theme.css";
 @import "./typography.css";
 @import "./callouts.css";
+@import "./post-card.css";
 @import "./print.css";
 
 @custom-variant dark {

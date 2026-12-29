@@ -1,0 +1,47 @@
+/* The panel around a post, matching the post list cards. Screen only: paper keeps the plain layout. */
+@media screen {
+  .post-card {
+    --post-card-pad: 1rem;
+
+    margin-block-start: 0.75rem;
+    /* Edge to edge on phones, so the text keeps its full width. */
+    margin-inline: -1rem;
+    border-block: 1px solid var(--border);
+    background-color: var(--muted);
+    padding: 1.25rem var(--post-card-pad);
+
+    @media (min-width: 40rem) {
+      --post-card-pad: 1.5rem;
+
+      margin-inline: 0;
+      border-inline: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding-block: 1.5rem;
+    }
+
+    /* These are --muted elsewhere, which would vanish on the panel. --control-border is 3:1 against it. */
+    .astro-code,
+    .callout,
+    figcaption:has(+ .astro-code),
+    :not(pre) > code {
+      border-color: var(--control-border);
+      background-color: transparent;
+    }
+
+    .callout {
+      border-width: 1px;
+      border-style: solid;
+      border-inline-start: 3px solid var(--callout-color);
+    }
+
+    :not(pre) > code {
+      border-width: 1px;
+      border-style: solid;
+      box-decoration-break: clone;
+    }
+
+    .copy-code {
+      border-color: var(--control-border);
+    }
+  }
+}

@@ -114,45 +114,47 @@ const ogImage = ogImageUrl
   <Breadcrumb />
 
   <main id="main-content" class="app-layout" data-pagefind-body>
-    <h1
-      transition:name={toTransitionName(post.id)}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
-    >
-      {title}
-    </h1>
-
-    <div class="my-2 flex flex-wrap items-baseline gap-2 font-mono text-sm sm:text-base">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      <span aria-hidden="true" class="text-muted-foreground">
-        ·
-      </span>
-      <span class="text-muted-foreground" data-pagefind-ignore>
-        {minRead}
-      </span>
-      <span
-        aria-hidden="true"
-        class:list={[
-          "text-muted-foreground max-sm:hidden print:hidden",
-          { hidden: !config.features.editPost.enabled || hideEditPost },
-        ]}
+    <div class="post-card">
+      <h1
+        transition:name={toTransitionName(post.id)}
+        class="text-accent inline-block text-2xl font-bold sm:text-3xl"
       >
-        |
-      </span>
-      <EditPost {hideEditPost} {post} class="max-sm:hidden" />
-    </div>
+        {title}
+      </h1>
 
-    <div class="post-body mt-8">
-      <PostToc headings={tocHeadings} />
-      <article
-        id="article"
-        class:list={[
-          "w-full",
-          "app-prose max-w-app",
-          "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
-        ]}
-      >
-        <Content />
-      </article>
+      <div class="my-2 flex flex-wrap items-baseline gap-2 font-mono text-sm sm:text-base">
+        <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
+        <span aria-hidden="true" class="text-muted-foreground">
+          ·
+        </span>
+        <span class="text-muted-foreground" data-pagefind-ignore>
+          {minRead}
+        </span>
+        <span
+          aria-hidden="true"
+          class:list={[
+            "text-muted-foreground max-sm:hidden print:hidden",
+            { hidden: !config.features.editPost.enabled || hideEditPost },
+          ]}
+        >
+          |
+        </span>
+        <EditPost {hideEditPost} {post} class="max-sm:hidden" />
+      </div>
+
+      <div class="post-body mt-6">
+        <PostToc headings={tocHeadings} />
+        <article
+          id="article"
+          class:list={[
+            "w-full",
+            "app-prose max-w-app",
+            "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
+          ]}
+        >
+          <Content />
+        </article>
+      </div>
     </div>
 
     <p class="text-muted-foreground mt-8 text-sm" data-pagefind-ignore>
