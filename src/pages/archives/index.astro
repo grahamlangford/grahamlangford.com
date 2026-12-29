@@ -46,7 +46,7 @@ const publishDate = (post: CollectionEntry<"posts">) =>
 
   <Breadcrumb />
 
-  <Main pageTitle={t.pages.archivesTitle} pageDesc={t.pages.archivesDesc}>
+  <Main pageTitle={t.pages.archivesTitle}>
     {Object.entries(
       getPostsByGroupCondition(filteredPosts, post => publishDate(post).year())
     )

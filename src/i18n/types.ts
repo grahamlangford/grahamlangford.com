@@ -37,18 +37,14 @@ export interface UIStrings {
   };
   pages: {
     tagTitle: string;
-    tagDesc: string;
 
     tagsTitle: string;
-    tagsDesc: string;
 
     postsTitle: string;
 
     archivesTitle: string;
-    archivesDesc: string;
 
     searchTitle: string;
-    searchDesc: string;
   };
   a11y: {
     skipToContent: string;
