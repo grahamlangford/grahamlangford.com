@@ -77,6 +77,8 @@ under a year out.
 Fix the code, not the guardrail. If a rule is wrong for one line, disable it for that line only,
 naming the rule and the reason: `// eslint-disable-next-line <rule> -- <why>`. A disable with no
 reason, or one that no longer suppresses anything, fails lint.
+Type-safety rules can't be disabled by comment at all: `no-explicit-any`, `no-unsafe-*`,
+`no-floating-promises`, `no-misused-promises`, and `switch-exhaustiveness-check`.
 
 - **ESLint**: the presets in `@grahamlangford/eslint-config`, which bring type-aware `typescript-eslint`
   (strict), `regexp` (including ReDoS), accessibility (`jsx-a11y` strict), React and hooks rules,
