@@ -27,7 +27,7 @@ export const transformerFileName = (): ShikiTransformer => ({
             properties: {
               // 5rem leaves the copy button (postPage.ts) clear.
               class:
-                "mt-2 mb-0 w-fit max-w-[calc(100%-5rem)] px-2 py-1 text-foreground font-mono text-xs leading-4 wrap-anywhere rounded-t-md border border-b-0 bg-muted/50",
+                "code-file-name mt-2 mb-0 w-fit max-w-[calc(100%-5rem)] px-2 py-1 text-foreground font-mono text-xs leading-4 wrap-anywhere rounded-t-md border border-b-0 bg-muted/50",
             },
             children: [{ type: "text", value: file }],
           },
