@@ -10,7 +10,9 @@ const { pageTitle, pageDesc, class: className } = Astro.props;
 
 <main id="main-content" class:list={["app-layout pb-4", className]}>
   <hgroup class="mb-6">
-    <h1 class="text-2xl font-semibold sm:text-3xl">{pageTitle}</h1>
+    <h1 class="heading-marker text-2xl font-semibold sm:text-3xl">
+      {pageTitle}
+    </h1>
     {pageDesc && <p class="mt-2 italic">{pageDesc}</p>}
   </hgroup>
   <slot />
