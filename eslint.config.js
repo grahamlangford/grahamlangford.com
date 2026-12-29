@@ -35,9 +35,9 @@ export default defineConfig(
   security,
   opinionated,
   { files: scriptFiles, extends: [node] },
+  typescriptJs,
   // scripts/** only: this preset would also allow console in tool config files.
   { files: ["scripts/**"], extends: [scripts] },
-  typescriptJs,
   // Stricter options than the presets set for these rules.
   {
     rules: {
