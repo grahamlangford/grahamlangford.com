@@ -1,6 +1,6 @@
 ---
 import { useTranslations } from "@/i18n";
-import { getDisplayDate } from "@/utils/getDisplayDate";
+import { getPostDates } from "@/utils/getPostDates";
 
 type Props = {
   class?: string;
@@ -20,7 +20,7 @@ const {
 
 const t = useTranslations(Astro.currentLocale);
 
-const { datetime, isModified, date } = getDisplayDate({
+const { published, updated } = getPostDates({
   pubDatetime,
   modDatetime,
   timezone: postTimezone,
@@ -29,19 +29,19 @@ const { datetime, isModified, date } = getDisplayDate({
 
 <div
   class:list={[
-    "text-muted-foreground flex items-center gap-x-2 font-mono",
+    "text-muted-foreground flex flex-wrap items-center gap-x-2 font-mono text-sm",
+    { "sm:text-base": size === "lg" },
     className,
   ]}
 >
-  {isModified && (
-    <span class:list={["text-sm", { "sm:text-base": size === "lg" }]}>
-      {t.post.updatedAt}:
-    </span>
+  <time datetime={published.datetime.toISOString()}>{published.date}</time>
+  {updated && (
+    <>
+      <span aria-hidden="true">·</span>
+      <span>
+        {t.post.updatedAt}{" "}
+        <time datetime={updated.datetime.toISOString()}>{updated.date}</time>
+      </span>
+    </>
   )}
-  <time
-    class:list={["text-sm", { "sm:text-base": size === "lg" }]}
-    datetime={datetime.toISOString()}
-  >
-    {date}
-  </time>
 </div>
