@@ -13,7 +13,7 @@ import Card from "@/components/Card.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { resolveTimezone } from "@/utils/resolveTimezone";
 import { getPostsByGroupCondition } from "./_utils/getPostsByGroupCondition";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import config from "@/config";
 
 dayjs.extend(utc);
@@ -27,7 +27,7 @@ if (!config.features.showArchives && notFoundUrl) {
   return Astro.rewrite(notFoundUrl);
 }
 
-const t = useTranslations(locale);
+const t = getTranslations(locale);
 
 const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);

@@ -1,10 +1,10 @@
 ---
 import LinkButton from "@/components/LinkButton.astro";
-import { tplStr, useTranslations } from "@/i18n";
+import { fillTemplate, getTranslations } from "@/i18n";
 import config from "@/config";
 
 const { shareLinks } = config;
-const t = useTranslations(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 
 const icons = import.meta.glob<{
   default: (_props: Record<string, unknown>) => unknown;
@@ -17,13 +17,13 @@ const platformLabel = (name: string) =>
 
 const items = await Promise.all(
   shareLinks.map(async ({ name, url, linkTitle }) => {
-    const mod = await icons[`/src/assets/icons/socials/${name}.svg`]?.();
-    const Icon = mod?.default;
+    const svgModule = await icons[`/src/assets/icons/socials/${name}.svg`]?.();
+    const Icon = svgModule?.default;
     const title =
       linkTitle ??
       (name === "mail"
         ? t.post.sharePostViaEmail
-        : tplStr(t.post.sharePostOn, { platform: platformLabel(name) }));
+        : fillTemplate(t.post.sharePostOn, { platform: platformLabel(name) }));
     return { url, title, Icon };
   })
 );

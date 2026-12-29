@@ -10,7 +10,9 @@ const valid = new Map<string, boolean>();
  * `site.timezone` should degrade to UTC, not take the site down.
  */
 export function resolveTimezone(zone: string | undefined): string {
-  if (!zone) return "UTC";
+  if (!zone) {
+    return "UTC";
+  }
 
   let ok = valid.get(zone);
   if (ok === undefined) {
@@ -22,7 +24,9 @@ export function resolveTimezone(zone: string | undefined): string {
     }
     valid.set(zone, ok);
   }
-  if (ok) return zone;
+  if (ok) {
+    return zone;
+  }
 
   if (!warned.has(zone)) {
     warned.add(zone);

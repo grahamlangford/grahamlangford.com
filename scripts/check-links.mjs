@@ -18,9 +18,11 @@ export function* urlsIn(html) {
     for (const [, name = "", value = ""] of tag.matchAll(
       /\s(href|src|srcset|poster|content)="([^"]*)"/gi
     )) {
-      const attr = name.toLowerCase();
-      if (attr === "content" && !SOCIAL_IMAGE_META.test(tag)) continue;
-      if (attr === "srcset") {
+      const attribute = name.toLowerCase();
+      if (attribute === "content" && !SOCIAL_IMAGE_META.test(tag)) {
+        continue;
+      }
+      if (attribute === "srcset") {
         for (const candidate of value.split(",")) {
           yield candidate.trim().split(/\s+/)[0] ?? "";
         }
@@ -66,7 +68,9 @@ export function checkLinks(dist) {
   const broken = [];
   let checked = 0;
   for (const file of files) {
-    if (!file.endsWith(".html")) continue;
+    if (!file.endsWith(".html")) {
+      continue;
+    }
     const base = `https://${siteHost}/${file.replace(/index\.html$/, "")}`;
     for (const value of urlsIn(readFileSync(join(dist, file), "utf8"))) {
       const url = URL.parse(value, base);
@@ -74,7 +78,9 @@ export function checkLinks(dist) {
         broken.push(`${dist}/${file}: ${value} (unparseable URL)`);
         continue;
       }
-      if (bareHost(url.hostname) !== siteHost) continue;
+      if (bareHost(url.hostname) !== siteHost) {
+        continue;
+      }
       checked++;
       let urlPath;
       try {
@@ -83,7 +89,9 @@ export function checkLinks(dist) {
         broken.push(`${dist}/${file}: ${value} (invalid URL encoding)`);
         continue;
       }
-      if (!resolves(urlPath)) broken.push(`${dist}/${file}: ${value}`);
+      if (!resolves(urlPath)) {
+        broken.push(`${dist}/${file}: ${value}`);
+      }
     }
   }
   return { broken, checked };
@@ -93,7 +101,9 @@ if (import.meta.main) {
   const { broken, checked } = checkLinks("dist");
   if (broken.length > 0) {
     console.error(`Broken internal links (${broken.length}):`);
-    for (const line of broken) console.error(`  ${line}`);
+    for (const line of broken) {
+      console.error(`  ${line}`);
+    }
     process.exit(1);
   }
   // Zero means the host match failed, and every link was skipped as external.

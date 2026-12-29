@@ -24,14 +24,18 @@ const MAX_REPORT_LINES = 80;
  * @returns {"pass" | "block" | "give-up"}
  */
 export function decide({ failed, blocks }) {
-  if (!failed) return "pass";
+  if (!failed) {
+    return "pass";
+  }
   return blocks < MAX_BLOCKS ? "block" : "give-up";
 }
 
 /** @param {string} text */
 export function truncate(text) {
   const lines = stripVTControlCharacters(text).trimEnd().split("\n");
-  if (lines.length <= MAX_REPORT_LINES) return lines.join("\n");
+  if (lines.length <= MAX_REPORT_LINES) {
+    return lines.join("\n");
+  }
   const rest = lines.length - MAX_REPORT_LINES;
   return [...lines.slice(0, MAX_REPORT_LINES), `… ${rest} more lines`].join(
     "\n"
@@ -65,7 +69,10 @@ function git(args, cwd, env = process.env) {
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
-/** @param {string} root @param {string} name */
+/**
+ * @param {string} root
+ * @param {string} name
+ */
 function gitPath(root, name) {
   return git(["rev-parse", "--path-format=absolute", "--git-path", name], root);
 }
@@ -94,12 +101,16 @@ function checkouts(project) {
  */
 function workingTree(root) {
   const index = gitPath(root, "index");
-  if (!index || !existsSync(index)) return undefined;
+  if (!index || !existsSync(index)) {
+    return undefined;
+  }
   const scratch = gitPath(
     root,
     `claude-stop-check-index-${String(process.pid)}`
   );
-  if (!scratch) return undefined;
+  if (!scratch) {
+    return undefined;
+  }
   copyFileSync(index, scratch);
   const env = { ...process.env, GIT_INDEX_FILE: scratch };
   try {
@@ -187,7 +198,9 @@ async function main() {
   const input = parseInput(raw);
 
   const root = git(["rev-parse", "--show-toplevel"], input.cwd);
-  if (!root) process.exit(0);
+  if (!root) {
+    process.exit(0);
+  }
   // Only checkouts git itself registered for this project: a nested repo, or
   // a planted .git file pointing at ours, must not get its own tools run.
   const project = process.env["CLAUDE_PROJECT_DIR"];
@@ -207,7 +220,9 @@ async function main() {
   // shared by every session on it.
   const stamp = gitPath(root, "claude-stop-check-passed");
   const counter = gitPath(root, `claude-stop-check-blocks-${input.session}`);
-  if (!stamp || !counter) process.exit(0);
+  if (!stamp || !counter) {
+    process.exit(0);
+  }
 
   // stop_hook_active is set when a Stop hook forced this continuation, so a
   // turn that starts fresh starts the count over.
@@ -215,12 +230,16 @@ async function main() {
   rmSync(counter, { force: true });
 
   const tree = workingTree(root);
-  if (tree && readOr(stamp) === tree) process.exit(0);
+  if (tree && readOr(stamp) === tree) {
+    process.exit(0);
+  }
 
   const report = await check(bin, root);
   const decision = decide({ failed: report !== "", blocks });
   if (decision === "pass") {
-    if (tree) writeFileSync(stamp, tree);
+    if (tree) {
+      writeFileSync(stamp, tree);
+    }
     process.exit(0);
   }
   if (decision === "give-up") {
@@ -235,4 +254,6 @@ async function main() {
   process.exit(2);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+}

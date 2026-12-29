@@ -10,7 +10,9 @@ export const transformerFileName = (): ShikiTransformer => ({
       (child): child is Extract<typeof child, { type: "element" }> =>
         child.type === "element" && child.tagName === "pre"
     );
-    if (!file || !pre) return;
+    if (!file || !pre) {
+      return;
+    }
 
     this.addClassToHast(pre, "mt-0 rounded-tl-none");
     // In normal flow, so a wrapped path pushes the code down, not over what's
@@ -41,7 +43,9 @@ export const transformerFileName = (): ShikiTransformer => ({
 function fileFromMeta(meta: string | undefined) {
   for (const item of meta?.split(" ") ?? []) {
     const [key, value] = item.split("=");
-    if (key === "file" && value) return value.replace(/["'`]/g, "");
+    if (key === "file" && value) {
+      return value.replace(/["'`]/g, "");
+    }
   }
   return undefined;
 }

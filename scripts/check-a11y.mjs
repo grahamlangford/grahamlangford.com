@@ -40,7 +40,9 @@ export function pagesFromSitemap(xml) {
  * @param {number} built
  */
 export function coverageError(flag, posts, built) {
-  if (flag !== "true" || built >= posts) return null;
+  if (flag !== "true" || built >= posts) {
+    return null;
+  }
   return `${String(posts)} posts, ${String(built)} built: unpublished posts weren't checked.`;
 }
 
@@ -146,7 +148,9 @@ async function checkTheme(browser, origin, paths, theme) {
     }
     problems.push(...(await audit(page, `${path} [${theme}]`)));
     // Layout, not color, so one theme is enough.
-    if (theme === "light") problems.push(...(await reflowProblems(page, path)));
+    if (theme === "light") {
+      problems.push(...(await reflowProblems(page, path)));
+    }
 
     // Only images the lightbox opens: visible, and not inside a link.
     const image = page
@@ -206,7 +210,9 @@ async function main() {
 
   if (problems.length > 0) {
     console.error(`Accessibility problems (${String(problems.length)}):`);
-    for (const line of problems) console.error(`  ${line}`);
+    for (const line of problems) {
+      console.error(`  ${line}`);
+    }
     process.exit(1);
   }
   console.log(
@@ -217,4 +223,6 @@ async function main() {
   }
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+}

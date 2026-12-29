@@ -3,14 +3,14 @@ import type { MarkdownHeading } from "astro";
 import IconArrowNarrowUp from "@/assets/icons/IconArrowNarrowUp.svg";
 import IconListTree from "@/assets/icons/IconListTree.svg";
 import IconX from "@/assets/icons/IconX.svg";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import TocList from "./TocList.astro";
 
 type Props = { headings?: MarkdownHeading[] };
 
 const { headings = [] } = Astro.props;
-const t = useTranslations(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 const withToc = hasToc(headings);
 const items = withToc ? buildTocTree(headings) : [];
 ---
@@ -63,7 +63,9 @@ const items = withToc ? buildTocTree(headings) : [];
     const progress = fab?.querySelector<HTMLElement>(".post-fab-progress");
     const popover = document.getElementById("toc-popover");
     const sideToc = document.querySelector<HTMLElement>(".toc-side > nav");
-    if (!fab || !button || !progress) return;
+    if (!fab || !button || !progress) {
+      return;
+    }
 
     const scrollToTop = () => {
       root.scrollTop = 0;
@@ -72,7 +74,9 @@ const items = withToc ? buildTocTree(headings) : [];
     const opensToc = button.hasAttribute("data-has-toc");
 
     const onButtonClick = () => {
-      if (!opensToc) scrollToTop();
+      if (!opensToc) {
+        scrollToTop();
+      }
     };
 
     const closePopover = () => {
@@ -80,8 +84,8 @@ const items = withToc ? buildTocTree(headings) : [];
         popover.hidePopover();
       }
     };
-    const onDocClick = (e: Event) => {
-      const target = e.target as Element;
+    const onDocumentClick = (event: Event) => {
+      const target = event.target as Element;
       if (target.closest(".toc-popover [data-back-to-top]")) {
         scrollToTop();
         closePopover();
@@ -91,9 +95,11 @@ const items = withToc ? buildTocTree(headings) : [];
     };
 
     // The scroll spy can't scroll a hidden popover, so catch up on open.
-    const onToggle = (e: Event) => {
+    const onToggle = (event: Event) => {
       const list = popover?.querySelector<HTMLElement>("nav > ol");
-      if ((e as ToggleEvent).newState !== "open" || !list) return;
+      if ((event as ToggleEvent).newState !== "open" || !list) {
+        return;
+      }
       const active = list.querySelector<HTMLElement>("[aria-current]");
       if (active && list.scrollHeight > list.clientHeight) {
         list.scrollTop = active.offsetTop - list.clientHeight / 2;
@@ -108,7 +114,9 @@ const items = withToc ? buildTocTree(headings) : [];
       // CSS hides a side TOC with no room, but can't tell the button from there.
       fab.toggleAttribute("data-side-toc-hidden", sideToc?.offsetWidth === 0);
       // A popover left open would outlive the button that closes it.
-      if (fab.offsetWidth === 0) closePopover();
+      if (fab.offsetWidth === 0) {
+        closePopover();
+      }
 
       const scrollTotal = root.scrollHeight - root.clientHeight;
       const ratio = scrollTotal > 0 ? root.scrollTop / scrollTotal : 0;
@@ -122,11 +130,13 @@ const items = withToc ? buildTocTree(headings) : [];
       }
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame) {
+        frame = requestAnimationFrame(update);
+      }
     };
 
     button.addEventListener("click", onButtonClick);
-    document.addEventListener("click", onDocClick);
+    document.addEventListener("click", onDocumentClick);
     popover?.addEventListener("toggle", onToggle);
     addEventListener("scroll", schedule, { passive: true });
     addEventListener("resize", schedule);
@@ -134,7 +144,7 @@ const items = withToc ? buildTocTree(headings) : [];
 
     cleanup = () => {
       button.removeEventListener("click", onButtonClick);
-      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("click", onDocumentClick);
       popover?.removeEventListener("toggle", onToggle);
       removeEventListener("scroll", schedule);
       removeEventListener("resize", schedule);

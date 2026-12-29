@@ -2,7 +2,7 @@
 import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import { getPostUrl } from "@/utils/getPostPaths";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import config from "@/config";
 
 type AdjacentPost = {
@@ -18,7 +18,7 @@ type Props = {
 
 const { prevPost, nextPost } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
+const t = getTranslations(locale);
 ---
 
 <div

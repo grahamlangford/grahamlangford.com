@@ -60,7 +60,9 @@ export const rehypeInlineToc: RehypePlugin<[{ maxDepth?: number }?]> =
     const headings: MarkdownHeading[] = [];
 
     const walk = (parent: Root | RootContent) => {
-      if (!("children" in parent)) return;
+      if (!("children" in parent)) {
+        return;
+      }
       parent.children.forEach((node, index) => {
         const level =
           node.type === "element" && HEADING_TAG.exec(node.tagName)?.[1];
@@ -93,7 +95,9 @@ export const rehypeInlineToc: RehypePlugin<[{ maxDepth?: number }?]> =
     };
     walk(tree);
 
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     const items = buildTocTree(headings, maxDepth);
 
     const astroData = file.data.astro;
@@ -144,7 +148,9 @@ const usesTocHeading = (source: string) => {
         marks[0] === fence[0] &&
         marks.length >= fence.length &&
         !rest?.trim();
-      if (closes) fence = "";
+      if (closes) {
+        fence = "";
+      }
     } else if (marks) {
       fence = marks;
     } else if (TOC_HEADING.test(atxHeadingText(line))) {
@@ -163,11 +169,13 @@ export const inlineTocDeprecation = (): AstroIntegration => ({
   name: "astro-paper:inline-toc",
   hooks: {
     "astro:config:setup": ({ config, command, isRestart, logger }) => {
-      if (isRestart || (command !== "dev" && command !== "build")) return;
-      const dir = fileURLToPath(new URL(POSTS_DIR, config.root));
+      if (isRestart || (command !== "dev" && command !== "build")) {
+        return;
+      }
+      const directory = fileURLToPath(new URL(POSTS_DIR, config.root));
       let files: string[];
       try {
-        files = readdirSync(dir, { recursive: true, encoding: "utf8" });
+        files = readdirSync(directory, { recursive: true, encoding: "utf8" });
       } catch {
         return;
       }
@@ -175,10 +183,12 @@ export const inlineTocDeprecation = (): AstroIntegration => ({
         file =>
           /\.mdx?$/.test(file) &&
           !basename(file).startsWith("_") &&
-          usesTocHeading(readFileSync(join(dir, file), "utf8"))
+          usesTocHeading(readFileSync(join(directory, file), "utf8"))
       );
       const [example] = posts;
-      if (example === undefined) return;
+      if (example === undefined) {
+        return;
+      }
       logger.warn(
         `${posts.length} post(s) still have a "## Table of contents" heading (e.g. ${POSTS_DIR}${example}). ` +
           "It's deprecated and stops working in v8: posts now get a table of contents from the layout (features.toc), so remove the heading."

@@ -50,7 +50,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "4.14.1",
-    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+    "@grahamlangford/eslint-config": "0.1.0",
     "@pagefind/default-ui": "^1.6.0",
     "@shikijs/transformers": "^4.6.1",
     "@tailwindcss/typography": "^0.5.20",
@@ -60,8 +60,9 @@
     "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.3",
     "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-no-unsanitized": "4.1.5",
-    "eslint-plugin-regexp": "3.3.3",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-you-might-not-need-an-effect": "1.4.0",
     "harper.js": "3.2.0",
     "html-validate": "11.29.0",
     "knip": "6.56.2",
@@ -75,7 +76,6 @@
     "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "8.76.0",
     "wrangler": "4.175.0"
   }
 }

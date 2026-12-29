@@ -3,7 +3,7 @@ import { getCollection } from "astro:content";
 import { getPostSlug, getPostSlugPath } from "@/utils/getPostPaths";
 import { postFilter } from "@/utils/postFilter";
 import { getPostDates } from "@/utils/getPostDates";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import { postCard, renderCard } from "@/utils/socialCard";
 import config from "@/config";
 
@@ -31,7 +31,7 @@ export const GET: APIRoute<Props> = async ({ props, url }) => {
 
   const { title, tags } = props.data;
   const { published, updated } = getPostDates(props.data);
-  const t = useTranslations(config.site.lang);
+  const t = getTranslations(config.site.lang);
 
   return renderCard(
     postCard({

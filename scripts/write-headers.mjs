@@ -27,11 +27,15 @@ export function inlineScripts(html) {
   for (const [, attrs = "", body = ""] of html.matchAll(
     /<script((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/script[^>]*>/gi
   )) {
-    if (/\ssrc\s*=/i.test(attrs)) continue;
+    if (/\ssrc\s*=/i.test(attrs)) {
+      continue;
+    }
     const [, double, single, bare] =
       /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attrs) ?? [];
     const type = (double ?? single ?? bare ?? "").trim().toLowerCase();
-    if (SCRIPT_TYPES.has(type)) scripts.push({ type, body });
+    if (SCRIPT_TYPES.has(type)) {
+      scripts.push({ type, body });
+    }
   }
   return scripts;
 }
@@ -134,7 +138,9 @@ export function headersFile(csp) {
  */
 export function cspFrom(file) {
   const csp = /^\s+Content-Security-Policy: (.+)$/m.exec(file)?.[1];
-  if (csp === undefined) throw new Error("_headers has no CSP");
+  if (csp === undefined) {
+    throw new Error("_headers has no CSP");
+  }
   return csp;
 }
 
@@ -152,4 +158,6 @@ export function writeHeaders(dist) {
   );
 }
 
-if (import.meta.main) writeHeaders("dist");
+if (import.meta.main) {
+  writeHeaders("dist");
+}

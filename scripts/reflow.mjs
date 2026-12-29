@@ -25,7 +25,9 @@ function measure() {
   /** @type {Element[]} */
   const found = [];
   for (const el of [document.body, ...document.body.querySelectorAll("*")]) {
-    if (!(el instanceof HTMLElement)) continue;
+    if (!(el instanceof HTMLElement)) {
+      continue;
+    }
     const style = getComputedStyle(el);
     // Paint containment clips an axis left visible, like overflow: clip.
     // content-visibility: auto contains paint without showing it in contain.
@@ -44,8 +46,12 @@ function measure() {
       style.webkitLineClamp === "none" &&
       clips(style.overflowY) &&
       el.scrollHeight > el.clientHeight + 1;
-    if (!clipsX && !clipsY) continue;
-    if (el.clientWidth <= 1 || el.clientHeight <= 1) continue;
+    if (!clipsX && !clipsY) {
+      continue;
+    }
+    if (el.clientWidth <= 1 || el.clientHeight <= 1) {
+      continue;
+    }
     if (found.some(outer => outer.contains(el)) || !el.innerText.trim()) {
       continue;
     }
@@ -88,7 +94,9 @@ export async function reflowProblems(page, label) {
     await page.evaluate(tag => {
       tag.parentNode?.removeChild(tag);
     }, style);
-    if (!reflow) measurement.overflow = 0;
+    if (!reflow) {
+      measurement.overflow = 0;
+    }
     return formatReflow(`${label} ${at}, text spacing`, measurement);
   };
 
@@ -102,6 +110,8 @@ export async function reflowProblems(page, label) {
     ...formatReflow(`${label} ${at}`, await page.evaluate(measure)),
     ...(await withSpacing(at, true))
   );
-  if (viewport) await page.setViewportSize(viewport);
+  if (viewport) {
+    await page.setViewportSize(viewport);
+  }
   return problems;
 }

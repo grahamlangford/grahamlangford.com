@@ -165,7 +165,9 @@ async function main() {
 
   if (problems.length > 0) {
     console.error(`Blocked by the CSP (${String(problems.length)}):`);
-    for (const line of problems) console.error(`  ${line}`);
+    for (const line of problems) {
+      console.error(`  ${line}`);
+    }
     process.exit(1);
   }
   console.log(
@@ -176,4 +178,6 @@ async function main() {
   }
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+}

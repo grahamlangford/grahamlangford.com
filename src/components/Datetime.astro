@@ -1,5 +1,5 @@
 ---
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import { getPostDates } from "@/utils/getPostDates";
 
 type Props = {
@@ -18,7 +18,7 @@ const {
   timezone: postTimezone,
 } = Astro.props;
 
-const t = useTranslations(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 
 const { published, updated } = getPostDates({
   pubDatetime,

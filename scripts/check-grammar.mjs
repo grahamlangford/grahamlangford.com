@@ -84,7 +84,10 @@ function blockOf(body, node) {
   let source = body.slice(offset, endOf(node));
   /** @type {[number, number][]} */
   const blanks = [];
-  /** @param {number} from @param {number} to */
+  /**
+   * @param {number} from
+   * @param {number} to
+   */
   const blank = (from, to) => {
     const [a, b] = [from - offset, to - offset];
     blanks.push([a, b]);
@@ -115,7 +118,9 @@ function blockOf(body, node) {
   strip(node);
   // A callout marker (rehype-callouts' `> [!note]`) is syntax, not a sentence.
   const marker = /^\[![\w-]+\][-+]?/.exec(source);
-  if (marker) blank(offset, offset + marker[0].length);
+  if (marker) {
+    blank(offset, offset + marker[0].length);
+  }
   // Leading blanks from a stripped tag would read as an indented code block.
   const lead = source.length - source.trimStart().length;
   return {
@@ -137,11 +142,11 @@ export function position(text, offset) {
   return { line: before.length, column: (before.at(-1)?.length ?? 0) + 1 };
 }
 
-/** @param {string} dir */
-function contentFiles(dir) {
-  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+/** @param {string} directory */
+function contentFiles(directory) {
+  return readdirSync(directory, { recursive: true, encoding: "utf8" })
     .filter(path => /\.mdx?$/.test(path))
-    .map(path => join(dir, path))
+    .map(path => join(directory, path))
     .sort();
 }
 
@@ -167,7 +172,9 @@ export async function lintText(linter, text, mdx) {
   for (const { offset, source, blanks } of proseBlocks(text, mdx)) {
     for (const lint of await linter.lint(source)) {
       const { start, end } = lint.span();
-      if (blanks.some(([a, b]) => start < b && a < end)) continue;
+      if (blanks.some(([a, b]) => start < b && a < end)) {
+        continue;
+      }
       found.push({
         offset: offset + start,
         text: source.slice(start, end),
@@ -195,10 +202,14 @@ async function main() {
 
   if (problems.length > 0) {
     console.error(`Grammar problems (${String(problems.length)}):`);
-    for (const problem of problems) console.error(`  ${problem}`);
+    for (const problem of problems) {
+      console.error(`  ${problem}`);
+    }
     process.exit(1);
   }
   console.log(`No grammar problems (${String(files.length)} files).`);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+}

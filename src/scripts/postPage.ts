@@ -32,12 +32,16 @@ function updateScrollProgress() {
 function addHeadingLinks() {
   const icon =
     document.querySelector<HTMLTemplateElement>("#heading-link-icon");
-  if (!icon) return;
+  if (!icon) {
+    return;
+  }
   const headings = Array.from(
     document.querySelectorAll<HTMLElement>("#article :is(h2, h3, h4, h5, h6)")
   );
   for (const heading of headings) {
-    if (heading.classList.contains("sr-only") || !heading.id) continue;
+    if (heading.classList.contains("sr-only") || !heading.id) {
+      continue;
+    }
     // Beside the heading, not inside, so the link stays out of its accessible name.
     const style = getComputedStyle(heading);
     const wrapper = document.createElement("div");
@@ -113,7 +117,9 @@ function initLightbox(article: HTMLElement) {
   requestAnimationFrame(() => {
     const images = Array.from(article.querySelectorAll("img"));
     for (const image of images) {
-      if (image.closest("a")) continue;
+      if (image.closest("a")) {
+        continue;
+      }
       image.setAttribute("role", "button");
       image.setAttribute("tabindex", "0");
       image.setAttribute("aria-haspopup", "dialog");
@@ -125,7 +131,9 @@ function initLightbox(article: HTMLElement) {
   });
 
   function open(src: string, alt: string, trigger: HTMLElement) {
-    if (overlay) return;
+    if (overlay) {
+      return;
+    }
     lastFocused = trigger;
 
     const dialog = document.createElement("div");
@@ -154,8 +162,10 @@ function initLightbox(article: HTMLElement) {
       "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
 
     dialog.append(closeButton, image);
-    dialog.addEventListener("click", e => {
-      if (e.target === dialog && currentScale <= 1) close();
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog && currentScale <= 1) {
+        close();
+      }
     });
 
     let currentScale = 1;
@@ -186,7 +196,9 @@ function initLightbox(article: HTMLElement) {
 
     // Keep the zoomed image from being panned past its edges.
     function clampTranslate() {
-      if (!overlay) return;
+      if (!overlay) {
+        return;
+      }
       const maxX = Math.max(
         0,
         (image.clientWidth - dialog.clientWidth / currentScale) / 2
@@ -201,8 +213,8 @@ function initLightbox(article: HTMLElement) {
 
     dialog.addEventListener(
       "touchstart",
-      e => {
-        const t = e.touches;
+      event => {
+        const t = event.touches;
         const a = t[0];
         const b = t[1];
         if (t.length === 2 && a && b) {
@@ -215,7 +227,7 @@ function initLightbox(article: HTMLElement) {
         } else if (t.length === 1 && a) {
           const now = Date.now();
           if (now - lastTapTime < 300) {
-            e.preventDefault();
+            event.preventDefault();
             if (currentScale > 1) {
               resetTransform();
             } else {
@@ -247,12 +259,12 @@ function initLightbox(article: HTMLElement) {
 
     dialog.addEventListener(
       "touchmove",
-      e => {
-        const t = e.touches;
+      event => {
+        const t = event.touches;
         const a = t[0];
         const b = t[1];
         if (t.length === 2 && a && b) {
-          e.preventDefault();
+          event.preventDefault();
           const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
           const oldScale = currentScale;
           currentScale = Math.min(
@@ -272,7 +284,7 @@ function initLightbox(article: HTMLElement) {
           applyTransform();
         } else if (t.length === 1 && a) {
           if (currentScale > 1) {
-            e.preventDefault();
+            event.preventDefault();
             image.setAttribute("data-zoom", "drag");
             translateX =
               panStartTranslateX + (a.clientX - panStartX) / currentScale;
@@ -281,41 +293,45 @@ function initLightbox(article: HTMLElement) {
             clampTranslate();
             applyTransform();
           } else {
-            e.preventDefault();
+            event.preventDefault();
           }
         }
       },
       { passive: false }
     );
 
-    dialog.addEventListener("touchend", e => {
-      if (e.touches.length === 0) {
+    dialog.addEventListener("touchend", event => {
+      if (event.touches.length === 0) {
         if (currentScale > 1) {
           image.setAttribute("data-zoom", "in");
         } else {
           image.removeAttribute("data-zoom");
         }
-        if (currentScale <= 1.05) resetTransform();
+        if (currentScale <= 1.05) {
+          resetTransform();
+        }
       }
     });
 
-    dialog.addEventListener("touchcancel", e => {
-      if (e.touches.length === 0) {
+    dialog.addEventListener("touchcancel", event => {
+      if (event.touches.length === 0) {
         if (currentScale > 1) {
           image.setAttribute("data-zoom", "in");
         } else {
           image.removeAttribute("data-zoom");
         }
-        if (currentScale <= 1.05) resetTransform();
+        if (currentScale <= 1.05) {
+          resetTransform();
+        }
       }
     });
 
     dialog.addEventListener(
       "wheel",
-      e => {
-        e.preventDefault();
+      event => {
+        event.preventDefault();
         const oldScale = currentScale;
-        const delta = -e.deltaY * 0.001;
+        const delta = -event.deltaY * 0.001;
         currentScale = Math.min(4, Math.max(1, currentScale * (1 + delta)));
 
         if (currentScale <= 1.05) {
@@ -326,9 +342,11 @@ function initLightbox(article: HTMLElement) {
           const ox = dialog.clientWidth / 2;
           const oy = dialog.clientHeight / 2;
           translateX =
-            (e.clientX - ox) * (1 / currentScale - 1 / oldScale) + translateX;
+            (event.clientX - ox) * (1 / currentScale - 1 / oldScale) +
+            translateX;
           translateY =
-            (e.clientY - oy) * (1 / currentScale - 1 / oldScale) + translateY;
+            (event.clientY - oy) * (1 / currentScale - 1 / oldScale) +
+            translateY;
           clampTranslate();
           applyTransform();
         }
@@ -340,30 +358,38 @@ function initLightbox(article: HTMLElement) {
     let mouseStartX = 0;
     let mouseStartY = 0;
 
-    dialog.addEventListener("mousedown", e => {
-      if (e.button !== 0 || currentScale <= 1) return;
-      if (e.target instanceof Element && e.target.closest("button")) return;
+    dialog.addEventListener("mousedown", event => {
+      if (event.button !== 0 || currentScale <= 1) {
+        return;
+      }
+      if (event.target instanceof Element && event.target.closest("button")) {
+        return;
+      }
       isMouseDown = true;
-      mouseStartX = e.clientX;
-      mouseStartY = e.clientY;
+      mouseStartX = event.clientX;
+      mouseStartY = event.clientY;
       panStartTranslateX = translateX;
       panStartTranslateY = translateY;
       image.setAttribute("data-zoom", "drag");
-      e.preventDefault();
+      event.preventDefault();
     });
 
-    function onMouseMove(e: MouseEvent) {
-      if (!isMouseDown || !overlay) return;
+    function onMouseMove(event: MouseEvent) {
+      if (!isMouseDown || !overlay) {
+        return;
+      }
       translateX =
-        panStartTranslateX + (e.clientX - mouseStartX) / currentScale;
+        panStartTranslateX + (event.clientX - mouseStartX) / currentScale;
       translateY =
-        panStartTranslateY + (e.clientY - mouseStartY) / currentScale;
+        panStartTranslateY + (event.clientY - mouseStartY) / currentScale;
       clampTranslate();
       applyTransform();
     }
 
     function onMouseUp() {
-      if (!isMouseDown) return;
+      if (!isMouseDown) {
+        return;
+      }
       isMouseDown = false;
       if (currentScale > 1) {
         image.setAttribute("data-zoom", "in");
@@ -388,7 +414,9 @@ function initLightbox(article: HTMLElement) {
   }
 
   function close() {
-    if (!overlay) return;
+    if (!overlay) {
+      return;
+    }
     const el = overlay;
     overlay = null;
     el.classList.add("pointer-events-none");
@@ -412,35 +440,42 @@ function initLightbox(article: HTMLElement) {
     el.classList.remove("opacity-100");
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape") {
       close();
-    } else if (e.key === "Tab") {
-      trapFocus(e);
+    } else if (event.key === "Tab") {
+      trapFocus(event);
     }
   }
 
   // Keep keyboard focus inside the open dialog.
-  function trapFocus(e: KeyboardEvent) {
-    if (!overlay) return;
+  function trapFocus(event: KeyboardEvent) {
+    if (!overlay) {
+      return;
+    }
     const focusables = overlay.querySelectorAll<HTMLElement>(
       'a[href], button, [tabindex]:not([tabindex="-1"])'
     );
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
-    if (!first || !last) return;
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
+    if (!first || !last) {
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
       first.focus();
     }
   }
 
-  function triggerFromEvent(e: Event) {
-    const image = e.target instanceof Element ? e.target.closest("img") : null;
-    if (!image || !article.contains(image) || image.closest("a")) return null;
+  function triggerFromEvent(event: Event) {
+    const image =
+      event.target instanceof Element ? event.target.closest("img") : null;
+    if (!image || !article.contains(image) || image.closest("a")) {
+      return null;
+    }
     return image;
   }
 
@@ -448,18 +483,28 @@ function initLightbox(article: HTMLElement) {
     open(image.currentSrc || image.src, image.alt, image);
   }
 
-  article.addEventListener("click", e => {
-    const image = triggerFromEvent(e);
-    if (!image) return;
-    e.preventDefault();
+  article.addEventListener("click", event => {
+    const image = triggerFromEvent(event);
+    if (!image) {
+      return;
+    }
+    event.preventDefault();
     activate(image);
   });
 
-  article.addEventListener("keydown", e => {
-    if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
-    const image = triggerFromEvent(e);
-    if (!image) return;
-    e.preventDefault();
+  article.addEventListener("keydown", event => {
+    if (
+      event.key !== "Enter" &&
+      event.key !== " " &&
+      event.key !== "Spacebar"
+    ) {
+      return;
+    }
+    const image = triggerFromEvent(event);
+    if (!image) {
+      return;
+    }
+    event.preventDefault();
     activate(image);
   });
 
@@ -474,7 +519,9 @@ function initPostPage() {
 
   // Astro runs this module once, then this reruns on every navigation: do nothing off a post page.
   const article = document.getElementById("article");
-  if (!article) return;
+  if (!article) {
+    return;
+  }
 
   createProgressBar();
   const stopScrollProgress = updateScrollProgress();

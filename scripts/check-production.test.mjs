@@ -35,11 +35,18 @@ const RSS_WITH_POST = `<rss><channel><item><title>A</title><link>${SITE}/posts/a
  * @returns {FakePage}
  */
 function defaultPage(isWww, pathname) {
-  if (isWww) return { status: 301, headers: { location: `${SITE}/` } };
-  if (pathname === "/production-check-")
+  if (isWww) {
+    return { status: 301, headers: { location: `${SITE}/` } };
+  }
+  if (pathname === "/production-check-") {
     return { status: 404, headers: SECURE };
-  if (pathname === "/rss.xml") return { body: RSS_WITH_POST };
-  if (pathname === SECURITY_TXT) return SECURITY_TXT_PAGE;
+  }
+  if (pathname === "/rss.xml") {
+    return { body: RSS_WITH_POST };
+  }
+  if (pathname === SECURITY_TXT) {
+    return SECURITY_TXT_PAGE;
+  }
   return { headers: SECURE };
 }
 
@@ -60,7 +67,9 @@ function site(overrides = {}) {
       overrides[url] ??
       (isWww ? undefined : overrides[pathname]) ??
       defaultPage(isWww, pathname);
-    if (page instanceof Error) return Promise.reject(page);
+    if (page instanceof Error) {
+      return Promise.reject(page);
+    }
     const body = page.body ?? "";
     return Promise.resolve({
       status: page.status ?? 200,
