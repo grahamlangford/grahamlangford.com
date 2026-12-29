@@ -1,5 +1,4 @@
-/* The panel for posts and standalone pages. Matches the post list cards (Card.astro);
-   paper keeps the plain layout. */
+/* Post and standalone-page panel, matching the list cards (Card.astro); paper stays plain. */
 @media screen {
   .post-card {
     --post-card-pad: 1rem;
