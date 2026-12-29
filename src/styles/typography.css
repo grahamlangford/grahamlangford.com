@@ -1,6 +1,32 @@
 @plugin "@tailwindcss/typography";
 
 @layer base {
+  /* ===== Markdown-style heading markers ===== */
+  :is(.app-prose :is(h1, h2, h3, h4, h5, h6), .heading-marker)::before {
+    @apply text-accent me-[0.4em];
+    /* Empty alt text keeps the decorative marker out of the heading's name. */
+    content: var(--heading-marker) / "";
+  }
+
+  h1 {
+    --heading-marker: "#";
+  }
+  h2 {
+    --heading-marker: "##";
+  }
+  h3 {
+    --heading-marker: "###";
+  }
+  h4 {
+    --heading-marker: "####";
+  }
+  h5 {
+    --heading-marker: "#####";
+  }
+  h6 {
+    --heading-marker: "######";
+  }
+
   /* ===== Override default Tailwind Typography styles ===== */
   .app-prose {
     @apply prose;
