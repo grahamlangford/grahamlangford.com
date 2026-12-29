@@ -1,18 +1,14 @@
 ---
 type Props = {
   pageTitle: string | [string, string];
-  pageDesc?: string;
 };
 
-const { pageTitle, pageDesc } = Astro.props;
+const { pageTitle } = Astro.props;
 ---
 
 <main id="main-content" class="app-layout pb-4">
-  <hgroup class="mb-6">
-    <h1 class="heading-marker text-2xl font-semibold sm:text-3xl">
-      {pageTitle}
-    </h1>
-    {pageDesc && <p class="mt-2 italic">{pageDesc}</p>}
-  </hgroup>
+  <h1 class="heading-marker mb-6 text-2xl font-semibold sm:text-3xl">
+    {pageTitle}
+  </h1>
   <slot />
 </main>

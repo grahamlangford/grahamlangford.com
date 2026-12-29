@@ -131,16 +131,6 @@ const ogImage = ogImageUrl
         <span class="text-muted-foreground" data-pagefind-ignore>
           {minRead}
         </span>
-        <span
-          aria-hidden="true"
-          class:list={[
-            "text-muted-foreground max-sm:hidden print:hidden",
-            { hidden: !config.features.editPost.enabled || hideEditPost },
-          ]}
-        >
-          |
-        </span>
-        <EditPost {hideEditPost} {post} class="max-sm:hidden" />
       </div>
 
       <div class="post-body mt-6 print:mt-8">
@@ -176,7 +166,7 @@ const ogImage = ogImageUrl
             <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
           ))}
         </ul>
-        <EditPost class="flex-none sm:hidden" {hideEditPost} {post} />
+        <EditPost class="flex-none" {hideEditPost} {post} />
       </div>
 
       <ShareLinks />
