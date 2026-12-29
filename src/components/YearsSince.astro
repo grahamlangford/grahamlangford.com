@@ -17,7 +17,9 @@ const { since } = Astro.props;
       "[data-years-since]"
     )) {
       const since = el.dataset["yearsSince"];
-      if (since) el.textContent = String(yearsSince(since));
+      if (since) {
+        el.textContent = String(yearsSince(since));
+      }
     }
   });
 </script>

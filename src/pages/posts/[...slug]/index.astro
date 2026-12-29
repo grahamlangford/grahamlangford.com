@@ -8,11 +8,11 @@ import Datetime from "@/components/Datetime.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
-import { slugifyStr } from "@/utils/slugify";
+import { slugifyString } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
 import { readingMinutes } from "@/utils/readingMinutes";
-import { useTranslations } from "@/i18n";
-import { tplStr } from "@/i18n/format";
+import { getTranslations } from "@/i18n";
+import { fillTemplate } from "@/i18n/format";
 import EditPost from "./_components/EditPost.astro";
 import ShareLinks from "./_components/ShareLinks.astro";
 import BackToTopButton from "./_components/BackToTopButton.astro";
@@ -73,7 +73,7 @@ const {
 } = post.data;
 
 const { Content, headings } = await render(post);
-const minRead = tplStr(useTranslations(locale).post.minRead, {
+const minRead = fillTemplate(getTranslations(locale).post.minRead, {
   minutes: readingMinutes(post.body ?? ""),
 });
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
@@ -163,7 +163,7 @@ const ogImage = ogImageUrl
       <div class="mt-4 mb-8 flex items-start justify-between gap-4 sm:my-0">
         <ul class="flex flex-wrap gap-4">
           {tags.map(tag => (
-            <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
+            <Tag tag={slugifyString(tag)} tagName={tag} size="sm" />
           ))}
         </ul>
         <EditPost class="flex-none" {hideEditPost} {post} />

@@ -1,4 +1,4 @@
-import { slugifyStr } from "./slugify";
+import { slugifyString } from "./slugify";
 
 /**
  * Produce a valid CSS <custom-ident> for view-transition-name.
@@ -6,8 +6,8 @@ import { slugifyStr } from "./slugify";
  * Non-ASCII chars are hex-encoded, ASCII special chars (:, /, etc.)
  * are replaced with hyphens to keep the browser from ignoring the name.
  */
-export const toTransitionName = (str: string): string => {
-  const base = slugifyStr(str.replaceAll(".", "-"));
+export const toTransitionName = (text: string): string => {
+  const base = slugifyString(text.replaceAll(".", "-"));
   let result = base
     // encode non-ASCII chars (Chinese, Japanese, etc.)
     .replace(
@@ -20,7 +20,11 @@ export const toTransitionName = (str: string): string => {
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
   // CSS ident must not start with a digit
-  if (/^\d/.test(result)) result = "p-" + result;
-  if (!result) result = "post";
+  if (/^\d/.test(result)) {
+    result = "p-" + result;
+  }
+  if (!result) {
+    result = "post";
+  }
   return result;
 };

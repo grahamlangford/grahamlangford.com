@@ -1,14 +1,14 @@
 ---
 import type { MarkdownHeading } from "astro";
 import IconArrowNarrowUp from "@/assets/icons/IconArrowNarrowUp.svg";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import TocList from "./TocList.astro";
 
 type Props = { headings: MarkdownHeading[] };
 
 const { headings } = Astro.props;
-const t = useTranslations(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 const label = t.post.tableOfContents;
 const items = buildTocTree(headings);
 ---
@@ -44,7 +44,9 @@ const items = buildTocTree(headings);
         "[data-toc-nav] a[href^='#']"
       )
     );
-    if (!links.length) return;
+    if (!links.length) {
+      return;
+    }
 
     const headings = [
       ...new Set(links.map(link => decodeURIComponent(link.hash.slice(1)))),
@@ -65,19 +67,28 @@ const items = buildTocTree(headings);
 
       let current: HTMLElement | null = null;
       for (const heading of headings) {
-        if (heading.getBoundingClientRect().top > READING_LINE) break;
+        if (heading.getBoundingClientRect().top > READING_LINE) {
+          break;
+        }
         current = heading;
       }
-      if (atBottom) current = headings[headings.length - 1] ?? current;
+      if (atBottom) {
+        current = headings[headings.length - 1] ?? current;
+      }
 
       const id = current?.id ?? null;
-      if (id === activeId) return;
+      if (id === activeId) {
+        return;
+      }
       activeId = id;
 
       for (const link of links) {
         const isActive = decodeURIComponent(link.hash.slice(1)) === id;
-        if (isActive) link.setAttribute("aria-current", "true");
-        else link.removeAttribute("aria-current");
+        if (isActive) {
+          link.setAttribute("aria-current", "true");
+        } else {
+          link.removeAttribute("aria-current");
+        }
 
         // Keep the active item in view when the TOC itself scrolls.
         const list = link.closest<HTMLElement>(
@@ -94,7 +105,9 @@ const items = buildTocTree(headings);
     }
 
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame) {
+        frame = requestAnimationFrame(update);
+      }
     };
 
     const backToTop = document.querySelector(".toc-side [data-back-to-top]");

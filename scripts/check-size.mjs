@@ -40,15 +40,15 @@ export function attributesOf(tag) {
 
 /**
  * Whether a <link> loads script or style as the page opens.
- * @param {string} rel space-padded, lowercased
+ * @param {string} relation space-padded, lowercased
  * @param {string | undefined} as
  */
-function linkKind(rel, as) {
-  const preload = rel.includes(" preload ");
-  if (rel.includes(" modulepreload ") || (preload && as === "script")) {
+function linkKind(relation, as) {
+  const preload = relation.includes(" preload ");
+  if (relation.includes(" modulepreload ") || (preload && as === "script")) {
     return "js";
   }
-  if (rel.includes(" stylesheet ") || (preload && as === "style")) {
+  if (relation.includes(" stylesheet ") || (preload && as === "style")) {
     return "css";
   }
   return undefined;
@@ -70,20 +70,26 @@ export function assetsIn(html) {
   );
   for (const [tag] of markup.matchAll(/<[a-z](?:[^>"]|"[^"]*")*>/gi)) {
     const attrs = attributesOf(tag);
-    const rel = ` ${attrs.get("rel") ?? ""} `.toLowerCase();
+    const relation = ` ${attrs.get("rel") ?? ""} `.toLowerCase();
     const as = attrs.get("as")?.toLowerCase();
     const href = attrs.get("href");
     if (/^<script\b/i.test(tag)) {
       const src = attrs.get("src");
-      if (src) found.js.push(src);
+      if (src) {
+        found.js.push(src);
+      }
     } else if (/^<astro-island\b/i.test(tag)) {
       // component-url, renderer-url, before-hydration-url, and any to come.
       for (const [name, url] of attrs) {
-        if (name.endsWith("-url") && url) found.js.push(url);
+        if (name.endsWith("-url") && url) {
+          found.js.push(url);
+        }
       }
     } else if (/^<link\b/i.test(tag) && href) {
-      const kind = linkKind(rel, as);
-      if (kind) found[kind].push(href);
+      const kind = linkKind(relation, as);
+      if (kind) {
+        found[kind].push(href);
+      }
     }
   }
   found.inline.js = inlineScripts(html).map(({ body }) => body);
@@ -128,7 +134,9 @@ export function sitePath(url, page) {
  * @param {string} code
  */
 function jsImports(path, code) {
-  if (!/\.m?js$/.test(path)) return [];
+  if (!/\.m?js$/.test(path)) {
+    return [];
+  }
   let specs;
   try {
     specs = importsIn(code);
@@ -136,7 +144,9 @@ function jsImports(path, code) {
     throw new Error(`${path} can't be parsed as JavaScript`, { cause: error });
   }
   return specs.map(spec => {
-    if (/^\.{0,2}\//.test(spec)) return sitePath(spec, path);
+    if (/^\.{0,2}\//.test(spec)) {
+      return sitePath(spec, path);
+    }
     throw new Error(`${path} imports ${spec}, which this check can't follow`);
   });
 }
@@ -179,7 +189,9 @@ function bytesOf(read, entries) {
   for (const path of seen) {
     const file = read(path);
     total += file.bytes;
-    for (const next of file.imports) seen.add(next);
+    for (const next of file.imports) {
+      seen.add(next);
+    }
   }
   return total;
 }
@@ -235,7 +247,9 @@ export function checkSize(
     recursive: true,
     withFileTypes: true,
   })) {
-    if (!entry.isFile() || !entry.name.endsWith(".html")) continue;
+    if (!entry.isFile() || !entry.name.endsWith(".html")) {
+      continue;
+    }
     const file = join(entry.parentPath, entry.name);
     const label = pageLabel(relative(dist, file));
     const assets = assetsIn(readFileSync(file, "utf8"));
@@ -277,15 +291,21 @@ export function entryProblems(sizes, pageBudgets, budgets, allPages) {
   return Object.entries(pageBudgets).flatMap(([label, entry]) => {
     const where = `PAGE_BUDGETS["${label}"]`;
     const problems = [];
-    if (!entry.reason.trim()) problems.push(`${where} needs a reason`);
+    if (!entry.reason.trim()) {
+      problems.push(`${where} needs a reason`);
+    }
     const size = measured.get(label);
     if (!size) {
-      if (allPages) problems.push(`${where} names a page that isn't built`);
+      if (allPages) {
+        problems.push(`${where} names a page that isn't built`);
+      }
       return problems;
     }
     for (const kind of /** @type {const} */ (["js", "css"])) {
       const limit = entry[kind];
-      if (limit === undefined) continue;
+      if (limit === undefined) {
+        continue;
+      }
       if (size[kind] <= budgets[kind]) {
         problems.push(
           `${where}.${kind} isn't needed: the page uses ${String(size[kind])}, within the site-wide ${String(budgets[kind])}; delete it`
@@ -333,16 +353,22 @@ if (import.meta.main) {
   }
   if (problems.length > 0) {
     console.error(`Over budget (${String(problems.length)}):`);
-    for (const line of problems) console.error(`  ${line}`);
+    for (const line of problems) {
+      console.error(`  ${line}`);
+    }
     console.error(FIX);
   }
   if (entryProblems.length > 0) {
     console.error(
       `PAGE_BUDGETS entries to fix (${String(entryProblems.length)}):`
     );
-    for (const line of entryProblems) console.error(`  ${line}`);
+    for (const line of entryProblems) {
+      console.error(`  ${line}`);
+    }
   }
-  if (problems.length > 0 || entryProblems.length > 0) process.exit(1);
+  if (problems.length > 0 || entryProblems.length > 0) {
+    process.exit(1);
+  }
   console.log(
     `Every page within budget (${String(sizes.length)} pages). Closest, gzipped: ${tightest(sizes).join("; ")}.`
   );

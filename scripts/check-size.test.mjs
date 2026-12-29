@@ -383,7 +383,10 @@ test("names a chunk it can't parse", () => {
   );
 });
 
-/** @param {string} label @param {number} js */
+/**
+ * @param {string} label
+ * @param {number} js
+ */
 const measured = (label, js) => ({
   label,
   js,
@@ -454,6 +457,7 @@ test("an entry for a page within the site-wide budget should go", () => {
 });
 
 test("every PAGE_BUDGETS entry has a reason", () => {
-  for (const entry of Object.values(PAGE_BUDGETS))
+  for (const entry of Object.values(PAGE_BUDGETS)) {
     assert.ok(entry.reason.trim());
+  }
 });

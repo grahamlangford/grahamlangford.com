@@ -12,9 +12,12 @@ const project =
     parsed
   );
 const types = project.reference_types;
-const repoPath = types.find(type => type.name === "repo-path");
-assert.ok(repoPath);
-const pattern = new RegExp(repoPath.references.replace("(?P<", "(?<"), "u");
+const repositoryPath = types.find(type => type.name === "repo-path");
+assert.ok(repositoryPath);
+const pattern = new RegExp(
+  repositoryPath.references.replace("(?P<", "(?<"),
+  "u"
+);
 
 test("the repo-path pattern matches every tracked file", () => {
   const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
@@ -27,12 +30,14 @@ test("the repo-path pattern matches every tracked file", () => {
 });
 
 test("the repo-path pattern matches every tracked top-level directory", () => {
-  const dirs = execFileSync("git", ["ls-files"], { encoding: "utf8" })
+  const directories = execFileSync("git", ["ls-files"], { encoding: "utf8" })
     .split("\n")
     .filter(file => file.includes("/"))
     .map(file => `${file.slice(0, file.indexOf("/"))}/`);
   assert.deepEqual(
-    [...new Set(dirs)].filter(dir => !pattern.test(`\`${dir}\``)),
+    [...new Set(directories)].filter(
+      directory => !pattern.test(`\`${directory}\``)
+    ),
     []
   );
 });

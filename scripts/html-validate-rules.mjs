@@ -38,8 +38,12 @@ export function decodeEntities(text) {
      * @param {string | undefined} name
      */
     (whole, dec, hex, name) => {
-      if (dec !== undefined) return fromCode(Number(dec));
-      if (hex !== undefined) return fromCode(Number.parseInt(hex, 16));
+      if (dec !== undefined) {
+        return fromCode(Number(dec));
+      }
+      if (hex !== undefined) {
+        return fromCode(Number.parseInt(hex, 16));
+      }
       return NAMED[String(name)] ?? whole;
     }
   );
@@ -72,7 +76,9 @@ class LongTitle extends Rule {
   setup() {
     this.on("tag:end", event => {
       const node = event.previous;
-      if (node.tagName !== "title") return;
+      if (node.tagName !== "title") {
+        return;
+      }
       // UTF-16 length, as the built-in rule counts.
       const { length } = decodeEntities(node.textContent);
       if (length > this.options.maxlength) {

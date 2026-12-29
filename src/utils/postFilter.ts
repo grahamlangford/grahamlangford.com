@@ -23,9 +23,15 @@ dayjs.extend(timezone);
  * timezone, so the byline shows that day.
  */
 export function postFilter({ data }: CollectionEntry<"posts">) {
-  if (INCLUDE_UNPUBLISHED) return true;
-  if (data.draft) return false;
-  if (import.meta.env.DEV) return true;
+  if (INCLUDE_UNPUBLISHED) {
+    return true;
+  }
+  if (data.draft) {
+    return false;
+  }
+  if (import.meta.env.DEV) {
+    return true;
+  }
 
   const tz = resolveTimezone(data.timezone ?? config.site.timezone);
   const publishDay = dayjs(data.pubDatetime).tz(tz).startOf("day");

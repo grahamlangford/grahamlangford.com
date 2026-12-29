@@ -10,8 +10,8 @@ const icons = import.meta.glob<{
 
 const items = await Promise.all(
   socials.map(async ({ name, url, linkTitle }) => {
-    const mod = await icons[`/src/assets/icons/socials/${name}.svg`]?.();
-    const Icon = mod?.default;
+    const svgModule = await icons[`/src/assets/icons/socials/${name}.svg`]?.();
+    const Icon = svgModule?.default;
     const title =
       linkTitle ??
       (url.startsWith("mailto:") || name === "mail"

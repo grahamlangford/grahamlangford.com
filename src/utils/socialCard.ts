@@ -45,9 +45,11 @@ async function loadFont(
   if (path === undefined) {
     throw new Error(`Cannot find ${cssVariable} ${weight} woff font.`);
   }
-  const res = await fetch(experimental_getFontFileURL(path, url));
-  if (!res.ok) throw new Error(`Font fetch failed (${res.status}): ${path}`);
-  return res.arrayBuffer();
+  const response = await fetch(experimental_getFontFileURL(path, url));
+  if (!response.ok) {
+    throw new Error(`Font fetch failed (${response.status}): ${path}`);
+  }
+  return response.arrayBuffer();
 }
 
 function truncate(text: string, max: number) {
@@ -180,6 +182,7 @@ export async function renderCard(node: Node, url: URL): Promise<Response> {
     loadFont("--font-mona-sans", 700, url),
     loadFont("--font-monaspace-neon", 400, url),
   ]);
+  // eslint-disable-next-line promise/prefer-await-to-then -- clears a failed load so the next card retries; awaited below
   fontsPromise.catch(() => {
     fontsPromise = undefined;
   });

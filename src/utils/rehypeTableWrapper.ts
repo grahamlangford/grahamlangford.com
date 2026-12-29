@@ -12,9 +12,12 @@ import type {} from "mdast-util-mdx-jsx";
  */
 export const rehypeTableWrapper: RehypePlugin = () => tree => {
   const wrap = (node: Root | RootContent) => {
-    if (!("children" in node)) return;
-    if (node.type === "mdxJsxFlowElement" && node.name === "ResponsiveTable")
+    if (!("children" in node)) {
       return;
+    }
+    if (node.type === "mdxJsxFlowElement" && node.name === "ResponsiveTable") {
+      return;
+    }
 
     node.children = node.children.map((child): typeof child => {
       if (child.type === "element" && child.tagName === "table") {

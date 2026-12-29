@@ -8,7 +8,9 @@ import { checkLinks, urlsIn } from "./check-links.mjs";
 /** @type {string[]} */
 const roots = [];
 after(() => {
-  for (const root of roots) rmSync(root, { recursive: true });
+  for (const root of roots) {
+    rmSync(root, { recursive: true });
+  }
 });
 
 /**

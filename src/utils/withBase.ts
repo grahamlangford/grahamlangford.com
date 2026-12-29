@@ -8,8 +8,12 @@ const baseRoot = base === "" ? "/" : `${base}/`;
  */
 export function stripLocale(pathname: string, locale: string): string {
   const prefix = `/${locale}`;
-  if (pathname === prefix) return "/";
-  if (pathname.startsWith(`${prefix}/`)) return pathname.slice(prefix.length);
+  if (pathname === prefix) {
+    return "/";
+  }
+  if (pathname.startsWith(`${prefix}/`)) {
+    return pathname.slice(prefix.length);
+  }
   return pathname;
 }
 

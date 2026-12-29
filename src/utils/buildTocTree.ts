@@ -17,9 +17,13 @@ export function buildTocTree(headings: Heading[], maxDepth = 3): TocItem[] {
   const stack: TocItem[] = [];
 
   for (const { depth, slug, text } of headings) {
-    if (depth < 2 || depth > maxDepth) continue;
+    if (depth < 2 || depth > maxDepth) {
+      continue;
+    }
     const item: TocItem = { depth, slug, text, children: [] };
-    while ((stack.at(-1)?.depth ?? 0) >= depth) stack.pop();
+    while ((stack.at(-1)?.depth ?? 0) >= depth) {
+      stack.pop();
+    }
     (stack.at(-1)?.children ?? root).push(item);
     stack.push(item);
   }

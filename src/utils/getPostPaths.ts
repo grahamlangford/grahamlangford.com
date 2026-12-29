@@ -1,6 +1,6 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { BLOG_PATH } from "@/content.config";
-import { slugifyStr } from "./slugify";
+import { slugifyString } from "./slugify";
 import config from "@/config";
 
 function getPostPathSegments(filePath: string | undefined): string[] {
@@ -11,7 +11,7 @@ function getPostPathSegments(filePath: string | undefined): string[] {
       .filter(path => path !== "")
       .filter(path => !path.startsWith("_"))
       .slice(0, -1)
-      .map(segment => slugifyStr(segment)) ?? []
+      .map(segment => slugifyString(segment)) ?? []
   );
 }
 

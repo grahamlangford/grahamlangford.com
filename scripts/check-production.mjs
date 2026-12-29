@@ -52,7 +52,9 @@ async function get(url) {
  * @returns {string}
  */
 function describe(error) {
-  if (!(error instanceof Error)) return String(error);
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
   // Node's fetch says only "fetch failed" and keeps the reason (DNS, TLS) in cause.
   return error.cause === undefined
     ? error.message
@@ -150,7 +152,9 @@ export async function checkProduction(site = SITE, fetchPage = get) {
     checked.push(url);
     try {
       const reply = await fetchPage(url);
-      if (reply.status === status) return reply;
+      if (reply.status === status) {
+        return reply;
+      }
       failures.push(`${url}: HTTP ${reply.status}, expected ${status}`);
     } catch (error) {
       failures.push(`${url}: ${describe(error)}`);
@@ -165,12 +169,15 @@ export async function checkProduction(site = SITE, fetchPage = get) {
    */
   const page = async (path, status = 200) => {
     const reply = await expect(path, status);
-    if (!reply) return undefined;
+    if (!reply) {
+      return undefined;
+    }
     const label = new URL(path, site).pathname;
     for (const [name, want] of expected) {
       const value = reply.headers.get(name);
-      if (value === null) failures.push(`${label}: missing ${name}`);
-      else if (value.replace(HASH, "") !== want) {
+      if (value === null) {
+        failures.push(`${label}: missing ${name}`);
+      } else if (value.replace(HASH, "") !== want) {
         failures.push(`${label}: ${name} is "${value}", expected "${want}"`);
       }
     }
@@ -188,8 +195,9 @@ export async function checkProduction(site = SITE, fetchPage = get) {
       return undefined;
     });
     const post = feed === undefined ? undefined : firstPostLink(feed);
-    if (post) await page(post);
-    else if (feed !== undefined) {
+    if (post) {
+      await page(post);
+    } else if (feed !== undefined) {
       // A post is published, so an empty feed means the feed broke.
       failures.push(`${feedUrl}: no post with a <link> in its first item`);
     }
@@ -198,7 +206,9 @@ export async function checkProduction(site = SITE, fetchPage = get) {
   await expect("/sitemap-index.xml", 200);
 
   const securityTxt = await page(SECURITY_TXT);
-  if (securityTxt) failures.push(...(await securityTxtFailures(securityTxt)));
+  if (securityTxt) {
+    failures.push(...(await securityTxtFailures(securityTxt)));
+  }
 
   await page(`/production-check-${Date.now()}/`, 404);
 
@@ -225,7 +235,9 @@ if (import.meta.main) {
   const { failures, checked } = await checkProduction();
   if (failures.length > 0) {
     console.error(`Production check failed (${failures.length}):`);
-    for (const line of failures) console.error(`  ${line}`);
+    for (const line of failures) {
+      console.error(`  ${line}`);
+    }
     process.exit(1);
   }
   console.log(`Production is healthy (${checked.length} URLs checked).`);

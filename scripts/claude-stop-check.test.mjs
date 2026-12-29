@@ -71,7 +71,9 @@ const HOOK = join(import.meta.dirname, "claude-stop-check.mjs");
 /** @type {string[]} */
 const roots = [];
 after(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 /**
@@ -82,7 +84,7 @@ function git(cwd, ...args) {
   return spawnSync("git", args, { cwd, encoding: "utf8" }).stdout;
 }
 
-function makeRepo() {
+function makeRepository() {
   const root = mkdtempSync(join(tmpdir(), "stop-check-"));
   roots.push(root);
   git(root, "init", "-q");
@@ -161,7 +163,7 @@ function stop(
 }
 
 test("blocks a failing tree, then gives up after the retries", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   const first = stop(root, { fail: true });
   assert.equal(first.code, 2);
   assert.match(first.stderr, /astro check failed:\nastro broke/);
@@ -175,7 +177,7 @@ test("blocks a failing tree, then gives up after the retries", () => {
 });
 
 test("a new turn restarts the retry count", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   stop(root, { fail: true });
   stop(root, { fail: true, retry: true });
   assert.equal(stop(root, { fail: true }).code, 2);
@@ -184,7 +186,7 @@ test("a new turn restarts the retry count", () => {
 });
 
 test("skips a tree that already passed, and rechecks after an edit", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   assert.deepEqual([stop(root).code, stop(root).calls], [0, 0]);
   writeFileSync(join(root, "b.ts"), "export const b = 1;\n");
   const edited = stop(root);
@@ -193,7 +195,7 @@ test("skips a tree that already passed, and rechecks after an edit", () => {
 });
 
 test("fails open when it can't run the checks", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   const garbled = stop(root, { fail: true, stdin: "not json" });
   assert.deepEqual([garbled.code, garbled.calls], [0, 0]);
   assert.match(garbled.stdout, /unreadable hook input/);
@@ -211,7 +213,7 @@ test("each tool blocks on its own, and ESLint runs after astro check", () => {
     ["prettier", "Prettier (fix with pnpm format) failed"],
   ];
   for (const [tool, header] of cases) {
-    const result = stop(makeRepo(), { fail: tool });
+    const result = stop(makeRepository(), { fail: tool });
     assert.equal(result.code, 2, tool);
     assert.equal(result.stderr.split(" failed:").length - 1, 1, tool);
     assert.ok(result.stderr.includes(header), tool);
@@ -223,14 +225,14 @@ test("each tool blocks on its own, and ESLint runs after astro check", () => {
 });
 
 test("leaves the real index alone", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   writeFileSync(join(root, "b.ts"), "export const b = 1;\n");
   stop(root);
   assert.equal(git(root, "diff", "--cached", "--name-only"), "");
   assert.match(git(root, "status", "--porcelain"), /^\?\? b\.ts$/m);
-  const gitDir = join(root, ".git");
+  const gitDirectory = join(root, ".git");
   assert.deepEqual(
-    readdirSync(gitDir).filter(name =>
+    readdirSync(gitDirectory).filter(name =>
       name.startsWith("claude-stop-check-index")
     ),
     [],
@@ -239,20 +241,20 @@ test("leaves the real index alone", () => {
 });
 
 test("caps each tool's report at 80 lines", () => {
-  const result = stop(makeRepo(), { fail: "eslint", lines: 100 });
+  const result = stop(makeRepository(), { fail: "eslint", lines: 100 });
   const section = result.stderr.slice(result.stderr.indexOf("ESLint failed:"));
   assert.equal(section.trimEnd().split("\n").length, 82);
   assert.match(section, /… 20 more lines\s*$/);
 });
 
 test("blocks when a tool can't be run at all", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   chmodSync(join(root, "node_modules", ".bin", "eslint"), 0o644);
   assert.equal(stop(root).code, 2);
 });
 
 test("shares the pass stamp across sessions, but not the retry count", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   assert.equal(stop(root, { session: "s1" }).code, 0);
   assert.equal(stop(root, { session: "s2" }).calls, 0);
   writeFileSync(join(root, "b.ts"), "export const b = 1;\n");
@@ -263,19 +265,19 @@ test("shares the pass stamp across sessions, but not the retry count", () => {
 });
 
 test("stays out of directories that aren't this project's repo", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   const outside = mkdtempSync(join(tmpdir(), "no-git-"));
   roots.push(outside);
   const result = stop(root, { fail: true, cwd: outside });
   assert.deepEqual([result.code, result.stderr, result.calls], [0, "", 0]);
-  const nested = makeRepo();
+  const nested = makeRepository();
   const foreign = stop(root, { fail: true, cwd: nested });
   assert.deepEqual([foreign.code, foreign.calls], [0, 0]);
 });
 
 test("refuses a planted .git file that points at the project", () => {
-  const root = makeRepo();
-  const planted = makeRepo();
+  const root = makeRepository();
+  const planted = makeRepository();
   rmSync(join(planted, ".git"), { recursive: true });
   writeFileSync(join(planted, ".git"), `gitdir: ${join(root, ".git")}\n`);
   const result = stop(planted, { fail: true });
@@ -283,7 +285,7 @@ test("refuses a planted .git file that points at the project", () => {
 });
 
 test("checks a linked worktree of the project", () => {
-  const root = makeRepo();
+  const root = makeRepository();
   const worktree = join(mkdtempSync(join(tmpdir(), "stop-wt-")), "wt");
   roots.push(worktree);
   git(root, "worktree", "add", "-q", worktree);

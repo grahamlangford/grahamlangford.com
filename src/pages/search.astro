@@ -7,7 +7,7 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import { getAssetPath } from "@/utils/withBase";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
@@ -20,7 +20,7 @@ if (config.features.search !== "pagefind" && notFoundUrl) {
 
 const pagefindBundlePath = getAssetPath("pagefind/");
 
-const t = useTranslations(locale);
+const t = getTranslations(locale);
 ---
 
 <Layout title={`${t.pages.searchTitle} | ${config.site.title}`}>
@@ -45,14 +45,19 @@ const t = useTranslations(locale);
     const pageFindSearch: HTMLElement | null =
       document.querySelector("#pagefind-search");
 
-    if (!pageFindSearch) return;
+    if (!pageFindSearch) {
+      return;
+    }
 
     const bundlePath = pageFindSearch?.dataset?.bundlePath;
-    if (!bundlePath) return;
+    if (!bundlePath) {
+      return;
+    }
 
     const params = new URLSearchParams(window.location.search);
 
-    const onIdle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
+    const onIdle =
+      window.requestIdleCallback || (callback => setTimeout(callback, 1));
 
     onIdle(async () => {
       // @ts-expect-error — Missing types for @pagefind/default-ui package.
@@ -99,8 +104,8 @@ const t = useTranslations(locale);
       searchInput?.addEventListener("input", resetSearchParam);
       clearButton?.addEventListener("click", resetSearchParam);
 
-      function resetSearchParam(e: Event) {
-        if ((e.target as HTMLInputElement)?.value.trim() === "") {
+      function resetSearchParam(event: Event) {
+        if ((event.target as HTMLInputElement)?.value.trim() === "") {
           history.replaceState(history.state, "", window.location.pathname);
         }
       }
@@ -111,7 +116,9 @@ const t = useTranslations(locale);
     const pagefindSearch = document.querySelector("#pagefind-search");
 
     // if pagefind search form already exists, don't initialize search component
-    if (pagefindSearch && pagefindSearch.querySelector("form")) return;
+    if (pagefindSearch && pagefindSearch.querySelector("form")) {
+      return;
+    }
 
     initSearch();
   });

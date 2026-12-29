@@ -8,7 +8,7 @@ import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
-import { useTranslations } from "@/i18n";
+import { getTranslations } from "@/i18n";
 import config from "@/config";
 
 const { site, features } = config;
@@ -16,7 +16,7 @@ const { site, features } = config;
 const wordmark = "graham";
 
 const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
+const t = getTranslations(locale);
 
 // Strip the base prefix so isActive comparisons work regardless of deploy subdirectory.
 // e.g. with base "/blog": "/blog/posts/slug" → "/posts/slug"
@@ -167,51 +167,58 @@ const ariaCurrent = (path: string) =>
 
 <script>
   function toggleNav() {
-    const menuBtn = document.querySelector<HTMLButtonElement>("#menu-btn");
+    const menuButton = document.querySelector<HTMLButtonElement>("#menu-btn");
     const menuItems = document.querySelector("#menu-items");
     const menuIcon = document.querySelector("#menu-icon");
     const closeIcon = document.querySelector("#close-icon");
 
-    if (!menuBtn || !menuItems || !menuIcon || !closeIcon) return;
+    if (!menuButton || !menuItems || !menuIcon || !closeIcon) {
+      return;
+    }
 
-    const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
-    const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
+    const openLabel = menuButton.dataset.labelOpen ?? "Open menu";
+    const closeLabel = menuButton.dataset.labelClose ?? "Close menu";
 
-    const isOpen = () => menuBtn.getAttribute("aria-expanded") === "true";
+    const isOpen = () => menuButton.getAttribute("aria-expanded") === "true";
 
     const setOpen = (open: boolean) => {
-      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
-      menuBtn.setAttribute("aria-label", open ? closeLabel : openLabel);
+      menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+      menuButton.setAttribute("aria-label", open ? closeLabel : openLabel);
       menuItems.classList.toggle("hidden", !open);
       menuItems.classList.toggle("grid", open);
       menuIcon.classList.toggle("hidden", open);
       closeIcon.classList.toggle("hidden", !open);
     };
 
-    menuBtn.addEventListener("click", () => {
+    menuButton.addEventListener("click", () => {
       setOpen(!isOpen());
     });
 
-    menuBtn.closest("nav")?.addEventListener("keydown", e => {
-      if (e.key !== "Escape" || !isOpen()) return;
+    menuButton.closest("nav")?.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !isOpen()) {
+        return;
+      }
       setOpen(false);
-      menuBtn.focus();
+      menuButton.focus();
     });
   }
 
   function handleSkipToContent() {
     const skipLink = document.getElementById("skip-to-content");
-    if (!skipLink) return;
-    skipLink.addEventListener("click", e => {
+    if (!skipLink) {
+      return;
+    }
+    skipLink.addEventListener("click", event => {
       if (
-        e.defaultPrevented ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.shiftKey ||
-        e.button !== 0
-      )
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.button !== 0
+      ) {
         return;
-      e.preventDefault();
+      }
+      event.preventDefault();
       const target = document.getElementById("main-content");
       if (target) {
         target.setAttribute("tabindex", "-1");

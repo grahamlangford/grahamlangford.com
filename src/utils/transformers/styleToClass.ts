@@ -15,18 +15,26 @@ const CLASSES = new Map([
 export const transformerStyleToClass = (): ShikiTransformer => ({
   root(root) {
     const visit = (node: Node) => {
-      if (node.type !== "element") return;
+      if (node.type !== "element") {
+        return;
+      }
       const { style } = node.properties;
       if (typeof style === "string") {
         const kept: string[] = [];
         for (const declaration of style.split(";")) {
           const key = declaration.replaceAll(/\s/g, "");
           const name = CLASSES.get(key);
-          if (name) this.addClassToHast(node, name);
-          else if (key) kept.push(declaration.trim());
+          if (name) {
+            this.addClassToHast(node, name);
+          } else if (key) {
+            kept.push(declaration.trim());
+          }
         }
-        if (kept.length > 0) node.properties.style = kept.join(";");
-        else delete node.properties.style;
+        if (kept.length > 0) {
+          node.properties.style = kept.join(";");
+        } else {
+          delete node.properties.style;
+        }
       }
       node.children.forEach(visit);
     };
