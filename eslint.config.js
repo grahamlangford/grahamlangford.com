@@ -10,6 +10,7 @@ import typescriptJs from "@grahamlangford/eslint-config/typescript-js";
 import { defineConfig } from "eslint/config";
 
 // Order matters: a later preset's options replace an earlier one's.
+// No tests preset: it turns off type-safety, raw-HTML, and size rules that the tests here pass.
 export default defineConfig(
   // .claude/worktrees holds other agent sessions' checkouts.
   {
@@ -34,12 +35,22 @@ export default defineConfig(
   security,
   opinionated,
   { files: scriptFiles, extends: [node] },
-  // Not on tool config files, where the preset would allow console.
+  // scripts/** only: this preset would also allow console in tool config files.
   { files: ["scripts/**"], extends: [scripts] },
   typescriptJs,
-  // The tests preset is left out: it turns off type-safety, raw-HTML, and size
-  // rules that the tests here pass.
-  // The react preset's ban, which doesn't cover .astro files.
+  // Stricter options than the presets set for these rules.
+  {
+    rules: {
+      "max-lines": ["error", 800],
+      "@typescript-eslint/no-explicit-any": ["error", { fixToUnknown: true }],
+      // Spelled out: a bare "error" would keep the preset's options.
+      "@eslint-community/eslint-comments/require-description": [
+        "error",
+        { ignore: [] },
+      ],
+    },
+  },
+  // The react preset's raw-HTML ban skips .astro files, so repeat it here.
   {
     files: ["**/*.astro"],
     rules: {
