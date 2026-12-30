@@ -91,7 +91,8 @@ export default defineConfig({
       provider: fontProviders.fontsource(),
       fallbacks: ["monospace"],
       weights: [400, 700],
-      styles: ["normal", "italic"],
+      // Fontsource has no italic files for this font since 6.0; asking for one fails the build.
+      styles: ["normal"],
       formats: ["woff2", "woff"],
     },
   ],
