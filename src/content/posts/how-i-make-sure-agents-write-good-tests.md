@@ -20,20 +20,18 @@ I was completely opposed to it then, and I still am. The feature was poorly conc
 
 An agent can weaken an old test so it passes, or it can write a new one that passes without the code it's meant to test. I'll call the second kind a hollow test. A green run looks the same either way, so I check each kind separately:
 
-|          | On the old code | On the new code                        |
-| -------- | --------------- | -------------------------------------- |
-| New test | Has to fail     | Has to pass                            |
-| Old test | Already passes  | Has to pass, or the agent says why not |
+|          | On the old code | On the new code                      |
+| -------- | --------------- | ------------------------------------ |
+| New test | Must fail       | Must pass                            |
+| Old test | Already passes  | Must pass, or the agent says why not |
 
 Recent studies found few weakened tests. [Chris Gou compared public PRs](https://dev.to/chrisships/coding-agents-weaken-tests-about-as-rarely-as-people-do-513) from July and August 2026 and found that 0.3% of the agents' PRs weakened a test without giving a reason, compared with 0.5% of people's. That difference is too small to mean much. Gou built a CI tool "to catch agents cheating on tests" and says of that idea, "The data doesn't back that up." [Gustavo Pinto looked for weakened tests](https://arxiv.org/abs/2612.22284) in eight repos at one company and "found no evidence of it", but the keyword search would only catch "the loud cases but not the silent ones".
 
 That doesn't match what I saw in 2025, but it's closer to what I see today. I noticed it a lot more before I switched to Claude and improved our guidance, test infrastructure, and reviewer agents. Both studies also looked at code that had already been submitted, so they wouldn't count a weakened test that someone caught before then.
 
-<!-- grammar-ignore-next -->
+Hollow tests are quite common. Pinto's paper describes a project where tests ran every line of some files, but no test could "detect a single fault" in them. [A June 2026 preprint by Banik, Chowdhury, and Shamim](https://arxiv.org/abs/2606.18168) looked at the lines agents added to tests and judged that 80.2% of the changes had weak checks or no explicit ones, though it didn't compare them with people's tests. [A July 2026 preprint by Jhanglani et al.](https://arxiv.org/abs/2607.12068) is more optimistic: in the Python tests it studied, about 85% of agents' assertions were strong, compared with 88% of people's. But the authors warn that their tool couldn't read a common style of Python assertion in the human-written tests, which they say invalidates a direct comparison.
 
-Hollow tests are still quite common. Pinto's paper describes a project where tests ran every line of some files, but no test could "detect a single fault" in them. [A June 2026 preprint by Banik, Chowdhury, and Shamim](https://arxiv.org/abs/2606.18168) looked at the lines agents added to tests and judged that 80.2% of the changes had weak checks or no explicit ones, though it didn't compare them with people's tests. [Another, by Jhanglani et al.](https://arxiv.org/abs/2607.12068), is more optimistic: in the Python tests it studied, about 85% of agents' assertions were strong, compared with 88% of people's. But the authors warn that their tool couldn't read a common style of Python assertion in the human-written tests, which they say invalidates a direct comparison.
-
-## A new test has to fail without the change
+## A new test must fail without the change
 
 One of my [reviewer agents](/posts/why-my-agents-dont-review-their-own-code/) only looks at tests. Its instructions start with the question it has to answer:
 
@@ -72,7 +70,7 @@ The PR's test used an ID like the first one. It has both letters and digits, so 
 
 The first version of that reviewer removed the entire fix and stopped there. If a fix makes four decisions and one test covers one of them, that test fails and the other three look covered too. So in September 2026, I had the reviewer start undoing one decision at a time: remove a single condition, run the tests, put the condition back, and move on to the next. That's how it caught the UUID check, where everything around the deleted line still works.
 
-## An old test has to pass, or the agent has to say why
+## An old test must pass, or the agent must say why
 
 For old tests, I added a CI check in October 2026. It does two things with every PR:
 
@@ -126,7 +124,7 @@ Even with the noise, I think making an agent justify a change to an existing tes
 
 Both the reviewer and the CI check run after the test is written. Three cheaper things come before them.
 
-The rule from September 2025 is still in our main repo, though the wording has changed. Here's the current version, trimmed:
+The rule from September 2025 remains in our main repo, though the wording has changed. Here's the current version, trimmed:
 
 ```text
 When a test fails, don't decide on your own whether the test or the
