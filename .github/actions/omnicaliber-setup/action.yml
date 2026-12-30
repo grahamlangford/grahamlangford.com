@@ -1,0 +1,13 @@
+name: Set up OmniCaliber
+description: Install a release of the OmniCaliber CLI.
+inputs:
+  version:
+    description: CLI version, without the v prefix.
+    required: true
+runs:
+  using: composite
+  steps:
+    # scripts/update-omnicaliber.mjs moves this pin.
+    - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+      with:
+        version: ${{ inputs.version }}

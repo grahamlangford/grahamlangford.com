@@ -56,38 +56,55 @@ pnpm check:omnicaliber
 ## Updating
 
 Releases come out about daily. We take a release once it's 7 days old, the same wait as every
-other dependency (`CLAUDE.md`, Guardrails), so the pin trails the newest release by about a week. The workflow's daily
-`Compare with the newest release` job runs the pinned version and the newest release that's at
-least 7 days old on `main`, and puts the difference in its job summary. It fails while that release
-is newer than the pin, so GitHub's email is the prompt to update. Dependabot ignores the
-OmniCaliber actions, because this routine updates them.
+other dependency (`CLAUDE.md`, Guardrails), so the pin trails the newest release by about a week. Each day, the workflow:
+
+1. Runs the pinned version and the newest release that's at least 7 days old on `main`, and puts
+   the difference in its job summary.
+2. While that release is newer than the pin, opens or refreshes one pull request. It moves
+   `omnicaliber/version` and the pins in `.github/actions/omnicaliber-setup/action.yml` and
+   `.github/actions/omnicaliber-report/action.yml`, and adds a [DOGFOOD.md](./DOGFOOD.md) entry
+   (`scripts/update-omnicaliber.mjs`).
+3. Waits for that pull request's required checks. A green run means it's ready to merge. A red one
+   means a check failed, or the update couldn't be made, and GitHub emails it.
+
+Dependabot ignores the OmniCaliber actions, because this workflow updates them.
 
 The setup action checks each download against the release's `SHA256SUMS`, which
 catches a corrupt download but not a malicious release. OmniCaliber's releases are immutable, so
-assets can't be swapped once published. Both jobs get a read-only token and no
+assets can't be swapped once published. Jobs that run OmniCaliber get a read-only token and no
 secrets, and deploys don't run in Actions. What a malicious release could still reach is the
-Actions cache on `main`, which the required workflows restore their pnpm store from.
+Actions cache on `main`, which the required workflows restore their pnpm store from. The job that opens the pull
+request never runs OmniCaliber.
 
-1. Read the release notes, including **Upgrading from**.
-2. Compare the pinned and newest versions on `main` (the daily job's summary shows the same diff):
+### Before merging
 
-   ```sh
-   install() { uv tool install --reinstall "git+https://github.com/omnicaliber/omnicaliber-pre-commit@v$1"; }
-   install "$(cat omnicaliber/version)"
-   omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/old.json" .
-   install X.Y.Z   # the newest release at least 7 days old
-   omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/new.json" .
-   omnicaliber run-diff "$TMPDIR/old.json" "$TMPDIR/new.json"
-   ```
+1. Read the release notes, including **Upgrading from**, for each release since the pin.
+2. Look into each `new`, `resolved`, `changed`, or `uncertain` finding: is it right, and do the release
+   notes say why? `uncertain` often means a rule is now off by default. To keep it, turn it on in
+   `omnicaliber.json5`. Try any new feature that fits this repo.
+3. If there's something to say, push it to the pull request's [DOGFOOD.md](./DOGFOOD.md) entry. Once
+   the branch has a commit from anyone else, the workflow fails rather than overwrite it with a newer
+   release. "No change here" is worth logging too: it tells @twschiller the release didn't break
+   anything. He reads the log here, in this public repo, so there's nothing to send.
 
-3. Look into each `new`, `resolved`, `changed`, or `uncertain` line: is it right, and do the release
-   notes say why? Try any new feature that fits this repo.
-4. Set `omnicaliber/version`, and move all four `omnicaliber/omnicaliber/...@` pins in
-   `.github/workflows/omnicaliber.yml` to the tag's commit
-   (`gh api repos/omnicaliber/omnicaliber/commits/vX.Y.Z --jq .sha`), with the tag in the comment.
-5. Add an entry to [DOGFOOD.md](./DOGFOOD.md), even when there's nothing to report: "0.15.0: no change
-   here" tells @twschiller the release didn't break anything. He reads the log here, in this public
-   repo, so there's nothing to send.
+To compare two versions locally:
+
+```sh
+install() { uv tool install --reinstall "git+https://github.com/omnicaliber/omnicaliber-pre-commit@v$1"; }
+install "$(cat omnicaliber/version)"
+omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/old.json" .
+install X.Y.Z   # the newest release at least 7 days old
+omnicaliber check --baseline omnicaliber/baseline.json --save-run "$TMPDIR/new.json" .
+omnicaliber run-diff "$TMPDIR/old.json" "$TMPDIR/new.json"
+```
+
+### The GitHub App
+
+Checks don't start by themselves on a pull request opened with Actions' built-in token, so the workflow uses a
+GitHub App installed on this repo only, with read and write access to contents and pull requests.
+The `omnicaliber-update` environment allows only `main`, and holds its client ID (the
+`UPDATE_APP_CLIENT_ID` variable) and private key (the `UPDATE_APP_PRIVATE_KEY` secret). The App
+can't edit `.github/workflows/`, which is why the pins are in local actions.
 
 ## Reading a run
 
