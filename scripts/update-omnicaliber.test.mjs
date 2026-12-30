@@ -23,6 +23,7 @@ import {
 
 const finished = { command: { outcome: "succeeded" }, completion: "complete" };
 const SHA = "a".repeat(40);
+const RUN_URL = "https://example.com/run";
 // Sets the script's clock to the evening of December 30 in Chicago, already the 31st in UTC.
 const LATE_EVENING = `data:text/javascript,${encodeURIComponent(
   'import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T03:00:00Z") });'
@@ -187,13 +188,13 @@ test("puts the versions, differences, and links in the pull request body", () =>
     from: "0.14.0",
     version: "0.16.0",
     summary: "Same.",
-    runUrl: "https://example.com/run",
+    runUrl: RUN_URL,
   });
   for (const text of [
     "from 0.14.0 to 0.16.0",
     "\nSame.\n",
     "/releases/tag/v0.16.0",
-    "https://example.com/run",
+    `](${RUN_URL})`,
   ]) {
     assert.ok(body.includes(text), text);
   }
@@ -221,7 +222,7 @@ test("updates this repo's files, or none of them", () => {
         NEWEST_SHA: SHA,
         RUN_DIFF: join(directory, "diff.json"),
         PR_BODY: join(directory, "body.md"),
-        RUN_URL: "https://example.com/run",
+        RUN_URL,
         ...environment,
       },
     });
@@ -257,7 +258,7 @@ test("updates this repo's files, or none of them", () => {
     const body = read("body.md");
     assert.ok(body.includes(`from ${pinned} to 9.8.7`));
     assert.ok(body.includes(`No change here since ${pinned} `));
-    assert.ok(body.includes("https://example.com/run"));
+    assert.ok(body.includes(`](${RUN_URL})`));
   } finally {
     rmSync(directory, { recursive: true });
   }
