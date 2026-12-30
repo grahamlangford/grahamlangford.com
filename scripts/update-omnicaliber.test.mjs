@@ -23,6 +23,10 @@ import {
 
 const finished = { command: { outcome: "succeeded" }, completion: "complete" };
 const SHA = "a".repeat(40);
+// Sets the script's clock to the evening of December 30 in Chicago, already the 31st in UTC.
+const LATE_EVENING = `data:text/javascript,${encodeURIComponent(
+  'import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T03:00:00Z") });'
+)}`;
 const dash = { rule_id: "omnicaliber/no-em-dash" };
 const sync = { rule_id: "omnicaliber/sync" };
 
@@ -205,9 +209,10 @@ test("updates this repo's files, or none of them", () => {
   ];
   /** @param {string} file */
   const read = file => readFileSync(join(directory, file), "utf8");
+  const script = resolve("scripts/update-omnicaliber.mjs");
   /** @param {Record<string, string>} [environment] */
   const run = environment =>
-    spawnSync(process.execPath, [resolve("scripts/update-omnicaliber.mjs")], {
+    spawnSync(process.execPath, ["--import", LATE_EVENING, script], {
       cwd: directory,
       encoding: "utf8",
       env: {
@@ -228,7 +233,9 @@ test("updates this repo's files, or none of them", () => {
 
     const refused = /not a release and its commit/;
     assert.match(run({ NEWEST_SHA: "main" }).stderr, refused);
+    assert.match(run({ NEWEST_SHA: `${SHA}a` }).stderr, refused);
     assert.match(run({ NEWEST: "null" }).stderr, refused);
+    assert.match(run({ NEWEST: "9.8.7-rc.1" }).stderr, refused);
     const log = read("omnicaliber/DOGFOOD.md");
     writeFileSync(join(directory, "omnicaliber/DOGFOOD.md"), "# Log\n");
     assert.match(run().stderr, /has no entries/);
@@ -244,7 +251,7 @@ test("updates this repo's files, or none of them", () => {
     }
     assert.match(
       read("omnicaliber/DOGFOOD.md"),
-      /^## 9\.8\.7 \(\d{4}-\d\d-\d\d\): automatic update\n\nNo change here since/m
+      /^## 9\.8\.7 \(2026-12-30\): automatic update\n\nNo change here since/m
     );
     assert.equal(read("omnicaliber/version"), "9.8.7\n");
     const body = read("body.md");

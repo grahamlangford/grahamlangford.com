@@ -25,6 +25,7 @@ const RELEASES = "https://github.com/omnicaliber/omnicaliber/releases";
  * }} RunDiff
  */
 
+// Leaves out rule_scope, which run-diff lists for every linked file.
 const COVERAGE = new Map([
   ["rule_added", "files it now checks"],
   ["rule_removed", "files it no longer checks"],

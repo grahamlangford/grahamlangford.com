@@ -32,8 +32,8 @@ while true; do
     exit 1
   fi
   results=$(gh api "$repo/commits/$sha/check-runs?per_page=100" | jq --argjson required "$required" '
-    [.check_runs[] | {name, result: (if .status == "completed" then .conclusion else "pending" end)}] as $runs
-    | [$required[] as $name | ($runs | map(select(.name == $name)) | first) // {name: $name, result: "pending"}]') || { sleep 20; continue; }
+    [.check_runs[] | {id, name, result: (if .status == "completed" then .conclusion else "pending" end)}] as $runs
+    | [$required[] as $name | ($runs | map(select(.name == $name)) | max_by(.id)) // {name: $name, result: "pending"}]') || { sleep 20; continue; }
   failed=$(jq -r '[.[] | select(.result | IN("success", "neutral", "skipped", "pending") | not) | .name] | join(", ")' <<< "$results")
   if [[ -n "$failed" ]]; then
     head=$(gh api "$repo/pulls/$NUMBER" | jq -r .head.sha) || { sleep 20; continue; }

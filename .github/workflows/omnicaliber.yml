@@ -108,7 +108,7 @@ jobs:
         with:
           version: ${{ needs.versions.outputs.pinned }}
       - name: Check with the pinned version
-        # Exit code 1 means it found something, which is fine here.
+        # omnicaliber exits 1 when it has findings.
         run: omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/pinned.json" . || [[ $? == 1 ]]
       - uses: ./.github/actions/omnicaliber-setup
         with:
@@ -139,7 +139,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # A green run means the PR can merge, or already did. Never runs OmniCaliber: this job can push.
+  # A green run means the PR can merge, or someone merged or closed it. Never runs OmniCaliber: this job can push.
   update:
     name: Open the update pull request
     needs: [versions, compare]

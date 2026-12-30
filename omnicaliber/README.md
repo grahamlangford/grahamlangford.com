@@ -65,7 +65,8 @@ other dependency (`CLAUDE.md`, Guardrails), so the pin trails the newest release
    `.github/actions/omnicaliber-report/action.yml`, and adds a [DOGFOOD.md](./DOGFOOD.md) entry
    (`scripts/update-omnicaliber.mjs`, `scripts/open-omnicaliber-pr.sh`).
 4. Waits until that pull request can merge: no conflict with `main`, and every required check
-   passed (`scripts/wait-for-pr.sh`). If that doesn't happen, the run fails and GitHub emails it.
+   passed (`scripts/wait-for-pr.sh`). It stops early if someone merges or closes it. Otherwise the
+   run fails, and GitHub emails it. If a required check failed by chance, re-run that check.
 
 Dependabot ignores the OmniCaliber actions, because this workflow updates them.
 

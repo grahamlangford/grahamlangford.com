@@ -91,6 +91,7 @@ function runScript(script, answersFor) {
       output: readFileSync(join(directory, "output"), "utf8"),
       remote: remoteLog(directory),
       tip: remoteGit(directory, "rev-parse", BRANCH),
+      emails: remoteGit(directory, "log", "-1", "--format=%ae %ce", BRANCH),
       changed: remoteGit(directory, "diff", "--name-only", "main", BRANCH),
     };
   } finally {
@@ -197,15 +198,25 @@ const untouched = ["Someone: Earlier", "Someone: Base"];
 const older = { title: "Update OmniCaliber to 9.8.6", mergeable: true };
 
 test("opens the first pull request", () => {
-  const { status, text, remote, calls, output, tip, changed } = openScript({});
+  const { status, text, calls, output, ...pushed } = openScript({});
   assert.equal(status, 0, text);
-  assert.deepEqual(remote, rebuilt);
-  assert.equal(changed, ".github/actions/action.yml\nomnicaliber/version");
+  assert.deepEqual(pushed.remote, rebuilt);
+  assert.equal(
+    pushed.changed,
+    ".github/actions/action.yml\nomnicaliber/version"
+  );
+  // GitHub links a commit to the bot, so it counts as the bot's, only by this address.
+  const email = "1+updates[bot]@users.noreply.github.com";
+  assert.equal(pushed.emails, `${email} ${email}`);
   assert.match(
     calls,
-    /\/pulls -f title=Update OmniCaliber to 9\.8\.7 -F body=@/
+    /pulls\?state=open&base=main&head=o:omnicaliber-update$/m
   );
-  assert.equal(output, `number=7\nsha=${tip}\n`);
+  assert.match(
+    calls,
+    /\/pulls -f title=Update OmniCaliber to 9\.8\.7 -F body=@\S+ -f head=omnicaliber-update -f base=main$/m
+  );
+  assert.equal(output, `number=7\nsha=${pushed.tip}\n`);
 });
 
 test("refreshes the open pull request for a newer release", () => {
@@ -215,7 +226,10 @@ test("refreshes the open pull request for a newer release", () => {
   });
   assert.equal(status, 0, text);
   assert.deepEqual(remote, rebuilt);
-  assert.match(calls, /--method PATCH repos\/o\/r\/pulls\/7 .* -F body=@/);
+  assert.match(
+    calls,
+    /--method PATCH repos\/o\/r\/pulls\/7 -f title=Update OmniCaliber to 9\.8\.7 -F body=@/
+  );
   assert.equal(output, `number=7\nsha=${tip}\n`);
 });
 
@@ -287,12 +301,14 @@ const RULES = [
   },
 ];
 
-/** @param {{ rules?: object[], pull?: unknown[], checks: object[][] }} options */
+/** @param {{ rules?: object[], pull?: unknown[], checks: (object[] | string)[] }} options */
 function waitScript({ rules = RULES, pull, checks }) {
   return runScript("scripts/wait-for-pr.sh", () => ({
     rules: [rules],
     pull: pull ?? [{ head: { sha: "a" }, mergeable: true }],
-    checks: checks.map(runs => ({ check_runs: runs })),
+    checks: checks.map(runs =>
+      typeof runs === "string" ? runs : { check_runs: runs }
+    ),
   }));
 }
 const passed = [check("Build", "success"), check("ESLint", "success")];
@@ -328,12 +344,33 @@ test("doesn't judge the commit from before the push", () => {
   assert.doesNotMatch(calls, /commits\/before\//);
 });
 
-test("retries after GitHub fails to answer", () => {
-  const { status, text } = waitScript({
-    pull: ["fail", { head: { sha: "a" }, mergeable: true }],
+test("moves on when someone pushed before it first looked", () => {
+  const { status, text, calls } = waitScript({
+    pull: [{ head: { sha: "b" }, mergeable: true }],
     checks: [passed],
   });
   assert.equal(status, 0, text);
+  assert.match(calls, /commits\/b\/check-runs/);
+});
+
+test("retries after GitHub fails to answer", () => {
+  const { status, text } = waitScript({
+    pull: ["fail", { head: { sha: "a" }, mergeable: true }],
+    checks: ["fail", passed],
+  });
+  assert.equal(status, 0, text);
+});
+
+test("goes by the newest run of a check, in whatever order they come", () => {
+  const runs = [
+    { ...check("Build", "failure"), id: 1 },
+    { ...check("Build", "success"), id: 2 },
+  ];
+  for (const builds of [runs, runs.toReversed()]) {
+    const checks = [[...builds, check("ESLint", "success")]];
+    const { status, text } = waitScript({ checks });
+    assert.equal(status, 0, text);
+  }
 });
 
 test("fails when a required check does", () => {

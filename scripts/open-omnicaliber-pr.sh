@@ -18,7 +18,7 @@ number=$(gh api "$repo/pulls?state=open&base=main&head=$GITHUB_REPOSITORY_OWNER:
 if [[ -n "$number" ]]; then
   for _ in 1 2 3 4 5; do
     pull=$(gh api "$repo/pulls/$number")
-    # GitHub works this out in the background, and answers null until it has.
+    # GitHub computes mergeable in the background; it's null until then.
     mergeable=$(jq -r .mergeable <<< "$pull")
     [[ "$mergeable" == null ]] || break
     sleep 3
