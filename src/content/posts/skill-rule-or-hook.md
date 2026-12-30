@@ -2,6 +2,7 @@
 title: "Skill, rule, or hook?"
 description: "In June 2026, we implemented a skill to keep AI-written code comments short, but the agents' comments still ran long. I now determine whether to use a skill or another tool based on the type of task and the cost to me when an agent skips it."
 pubDatetime: 2026-12-29T13:38:00-06:00
+modDatetime: 2026-12-30T15:34:00-06:00
 draft: false
 tags:
   - skills
@@ -63,7 +64,7 @@ Recently, I wanted agents to tell me when a task looked like it should become a 
 
 It rarely fires. In a rough search of my sessions since then, only about 1 in 40 had a suggestion. I often start a prompt by invoking an existing skill, so there probably aren't many tasks left that should become one. Agents may also be skipping the rule, and I didn't check how often.
 
-Even so, it paid off while I was writing this post. An agent had just moved the tests for some of our skills to a new model, and it pointed out that we'd have to repeat that work with every model release and that no skill covered it. I'm building one now.
+Even so, it paid off while I was writing this post. An agent had just moved the tests for some of our skills to a new model, and it pointed out that we'd have to repeat that work with every model release and that no skill covered it. I've since built one.
 
 Anthropic [recommends a hook](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) for an "every time X, always do Y" instruction that should happen reliably. But a hook is more complex and takes more maintenance, and a missed suggestion costs me almost nothing, so I prefer to leave this one as a rule.
 
@@ -77,11 +78,11 @@ It's important to keep rules few and current. The October study tested a one-sen
 
 At the end of August, one of my agents opened a GitHub issue I didn't want, about work another agent was already doing. I wrote a rule against opening one unless I asked, but agents skipped it anyway. Now a hook asks me before an agent opens an issue. I told that story in [Rules my agents ignored until hooks enforced them](/posts/rules-my-agents-ignored-until-hooks-enforced-them/). While I said I no longer rely on `CLAUDE.md` to hold a rule, I still use one when a skip costs as little as a missed suggestion.
 
-A hook can also hold an action until something else has happened. One of mine blocks an agent from opening a PR until a reviewer agent has read the change.
+A hook can also hold an action until something else has happened. One of mine blocks an agent from opening a PR until a reviewer agent has been spawned to read the change.
 
 ## A mistake a linter can catch becomes a lint rule
 
-If a lint rule can handle it, it shouldn't be an instruction at all. For example, we have a rule that flags a React effect with no cleanup function. The author either adds one or writes down why the effect is safe without it. The linter checks for it every time, which saves the tokens an instruction would use. It takes less maintenance than a hook, which is the only other way to be certain the check happens on every run.
+If a lint rule can handle it, it shouldn't be an instruction at all. For example, we have a rule that flags a React effect with no cleanup function. The author either adds one or writes down why the effect is safe without it. The linter checks for it every time, which saves the tokens an instruction would use. It takes less maintenance than a hook, which is the only other way to be certain the check happens on every run. But even a hook can [quit before it checks anything](/posts/a-broken-check-could-silently-skip-my-ai-reviews/#my-hooks-had-the-same-gap-but-not-on-my-machine), and the agent carries on as if it had passed.
 
 A hook linting an agent's edits before its turn ends ensures the mistake gets fixed before a reviewer ever sees it. [The linter is the cheapest reviewer](/posts/the-linter-is-the-cheapest-reviewer/) covers how I write those.
 

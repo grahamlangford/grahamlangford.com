@@ -2,7 +2,7 @@
 title: "Rules my agents ignored until hooks enforced them"
 description: "When one of my agents made a mistake, I wrote a rule to prevent it. Each rule was guidance an agent could skip, and agents kept skipping it until a hook enforced it."
 pubDatetime: 2026-12-21T13:30:00-06:00
-modDatetime: 2026-12-29T15:30:00-06:00
+modDatetime: 2026-12-30T15:34:00-06:00
 draft: false
 tags:
   - hooks
@@ -45,11 +45,11 @@ Damon McMillan's [May 2026 preprint](https://arxiv.org/abs/2605.10039) tested wh
 
 ## The rules became hooks
 
-So I turned to hooks. The review step went first. In late August, it became two hooks: one records that a reviewer agent ran on the branch, and the other blocks opening a PR without that record. In late November, with the success of the original hooks, I added two more. One asks me before an agent opens an issue. The other asks me before an agent edits a file on `main`.
+So I turned to hooks. The review step went first. In late August, it became two hooks: one records that a reviewer agent was spawned on the branch, and the other blocks opening a PR without that record. In late November, with the success of the original hooks, I added two more. One asks me before an agent opens an issue. The other asks me before an agent edits a file on `main`.
 
 Worktrees brought a problem of their own, and another hook handles it. Each of my worktrees borrows the main checkout's `node_modules` through a symlink, so an install inside one follows the link and empties the main checkout's packages. Because nothing errors until the next build there, the hook blocks that install before it runs.
 
-Hooks run whether or not the agent follows the rule, but they aren't perfect. The hook that guards `main` only watches the agent's file-editing tools, so an agent that skips the worktree can still change a file on `main` with a shell command.
+Hooks run whether or not the agent follows the rule, but they aren't perfect. The hook that guards `main` only watches the agent's file-editing tools, so an agent that skips the worktree can still change a file on `main` with a shell command. Even when a hook does start, it can [quit before it checks anything](/posts/a-broken-check-could-silently-skip-my-ai-reviews/#my-hooks-had-the-same-gap-but-not-on-my-machine), and the agent carries on as if the hook had approved the call.
 
 ## Hooks have bugs too
 
@@ -57,4 +57,4 @@ Just this month, the review hooks blocked one of my PRs. My agent's session had 
 
 ## I reach for a hook instead
 
-Each rule in this post was guidance an agent could skip, and agents kept skipping it until a hook enforced it. Hooks have gaps and bugs of their own, but they run every time. I no longer rely on `CLAUDE.md` to hold a rule. When I need an agent to stop doing something, I reach for a hook instead.
+Each rule in this post was guidance an agent could skip, and agents kept skipping it until a hook enforced it. Hooks have gaps and bugs of their own, but they run every time. I no longer rely on `CLAUDE.md` to hold a rule. When I first published this, I left out an exception: I still use a rule when [a skip costs me little](/posts/skill-rule-or-hook/#a-rule-is-enough-when-a-skip-costs-little). When I need an agent to stop doing something, I reach for a hook instead.
