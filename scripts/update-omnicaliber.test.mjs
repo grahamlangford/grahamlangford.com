@@ -226,9 +226,9 @@ test("updates this repo's files, or none of them", () => {
     }
     writeFileSync(join(directory, "diff.json"), JSON.stringify(diffOf()));
 
-    for (const bad of [{ NEWEST_SHA: "main" }, { NEWEST: "null" }]) {
-      assert.match(run(bad).stderr, /not a release and its commit/);
-    }
+    const refused = /not a release and its commit/;
+    assert.match(run({ NEWEST_SHA: "main" }).stderr, refused);
+    assert.match(run({ NEWEST: "null" }).stderr, refused);
     const log = read("omnicaliber/DOGFOOD.md");
     writeFileSync(join(directory, "omnicaliber/DOGFOOD.md"), "# Log\n");
     assert.match(run().stderr, /has no entries/);
