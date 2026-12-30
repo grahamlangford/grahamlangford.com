@@ -20,11 +20,16 @@ In August, I added a second skill that has the agent measure its description bef
 
 I'd always noticed that agent-written PR descriptions ran long, but I didn't make it a priority until teammates started complaining.
 
-In June 2026, during an engineering meeting focused on AI enablement, one of the topics raised concerned code comments: AI-generated comments were way too long. PR descriptions had the same problem.
+In June 2026, during an engineering meeting focused on AI enablement, one of the topics raised concerned code comments: [AI-generated comments were way too long](/posts/skill-rule-or-hook/#some-tasks-need-a-combination). PR descriptions had the same problem.
+
+On July 2, I wrote a `pr-writing` skill for our main repo. It named the patterns that made descriptions long. Here are four of them, trimmed:
 
 <!-- grammar-ignore-next -->
 
-On July 2, I wrote a `pr-writing` skill for our main repo. It named the patterns that made descriptions long: openers like "This PR implements…", file-by-file change logs, narration of how the work went, and adjectives like "comprehensive" and "robust". I linked it from the repo's agent instructions.
+> - Throat-clearing openers — "This PR implements…", "In this change, we…" …
+> - File-by-file / line-by-line change logs — "In `foo.ts` I changed X; in `bar.ts` I added Y." …
+> - Process narration — "First I…, then I…, finally I…" …
+> - Marketing adjectives — comprehensive, robust, seamless, powerful …
 
 Four days later, I added length budgets because the guidance was, as I put it in that PR, "principled, not enforced".
 
@@ -77,7 +82,7 @@ Then measure the text you are about to post (character counts, headings, bold
 pseudo-headings), tighten it, and re-run this command.
 ```
 
-The hook fails open on purpose. If it can't read its input, it lets the call through. I would rather let the call through than have the agent get stuck.
+The hook [fails open on purpose](/posts/a-broken-check-could-silently-skip-my-ai-reviews/#id-still-let-the-call-through). If it can't read its input, it lets the call through. I would rather let the call through than have the agent get stuck.
 
 On September 1, I halved the budget for "What does this PR do?" to 600 characters.
 

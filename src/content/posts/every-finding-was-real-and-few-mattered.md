@@ -1,7 +1,8 @@
 ---
 title: "Every finding was real, and few of them mattered"
-description: "Before I opened the PR for my blog's security.txt, it went through four rounds of review by my reviewer agents, and every finding they raised was real. The change more than doubled, and when I questioned its daily check, the agent that wrote it admitted the date validation was more than the file needs, so I had it take most of that code back out."
+description: "Before I opened the PR for my blog's security.txt, it went through four rounds of review by my reviewer agents, and every finding they raised was real. The change more than doubled, and when I questioned its daily check, the agent that wrote it admitted the date validation was more than the file needs, so I had it remove most of that code."
 pubDatetime: 2026-12-22T15:28:00-06:00
+modDatetime: 2026-12-30T15:34:00-06:00
 draft: false
 tags:
   - reviewer-agents
@@ -10,7 +11,7 @@ tags:
 
 <!-- grammar-ignore-next -->
 
-In December 2026, Cloudflare flagged my blog's domain for missing a `security.txt`, the small file that tells security researchers how to reach you. The fix was a four-line file, plus a step in my site's daily production check that fails when the file is about to expire, so the failure email doubles as my yearly renewal reminder. Before I opened the PR, it went through four rounds of review by my reviewer agents. Every finding they raised was real, and by the end the change had more than doubled. Then I questioned the daily check. The agent that wrote it defended the schedule but admitted the date validation was "more than a file you edit once a year needs", so I had it take most of that code back out.
+Earlier this month, Cloudflare flagged my blog's domain for missing a `security.txt`, the small file that tells security researchers how to reach you. The fix was a four-line file, plus a step in my site's daily production check that fails when the file is about to expire, so the failure email doubles as my yearly renewal reminder. Before I opened the PR, it went through four rounds of review by my reviewer agents. Every finding they raised was real, and by the end the change had more than doubled. Then I questioned the daily check. The agent that wrote it defended the schedule but admitted the date validation was "more than a file you edit once a year needs", so I had it remove most of that code.
 
 ## The reviewers catch what I'd have missed
 
@@ -44,7 +45,7 @@ Seven of the branch's ten commits answered review findings. My reviewer agents c
 
 <!-- grammar-ignore-next -->
 
-My pre-PR review loop gates on confidence. Each reviewer scores how sure it is that a finding is real, and my agent fixes anything at or above the gate. So a real edge case in a file I edit once a year gets the same fix as a real bug in a payment flow. When Anthropic launched Code Review, they reported that ["less than 1% of findings are marked incorrect"](https://claude.com/blog/code-review). None of my reviewer agents were wrong on this PR either, and nothing in the gate asks whether a fix is worth its code.
+My pre-PR review loop gates on confidence. Each reviewer scores how sure it is that a finding is real, and my agent fixes anything at or above the gate. So a real edge case in a file I edit once a year gets the same fix as a real bug in a payment flow. When Anthropic launched Code Review, they reported that ["less than 1% of findings are marked incorrect"](https://claude.com/resources/articles/code-review). None of my reviewer agents were wrong on this PR either, but my general reviewer's instructions say that its score "grades whether the finding is real, not how much it matters."
 
 ## My agent fixed what nobody required
 
@@ -52,13 +53,17 @@ My pre-PR review loop gates on confidence. Each reviewer scores how sure it is t
 
 The misstep here is my agent's: it broke a limit I'd already written into my review loop. My review loop lets an agent fix a finding below the gate in one narrow case:
 
-> Fixing one anyway is fine when it is obviously right and the fix is a line — say so when you hand back, because it was your call and not the threshold's.
+<!-- grammar-ignore-next -->
+
+> Fixing one anyway is fine when it is obviously right and the fix is a line …
 
 In the first round, my general reviewer made three suggestions below its gate, including requiring a strict RFC 3339 date in the file's `Expires` field. The agent made all three anyway, about 30 lines across three files, well past "a line". The later rounds of date validation were built on that choice. The loop's three-round cap stopped and asked me, because the trailing-spaces finding landed on the `Contact` matcher a round-two fix had already changed. I told it to fix that and run another round.
 
 Two days later, the same thing happened while I was building a skill that helps me pick my next blog post, whose script parses the backlog table. Rounds two and three of the review added 86 net lines, including wording and test fixes. Some findings were real bugs, such as a post idea with an already-written outline being reported as out of step with its draft. Others cleared the gate too, but they were inputs I'll probably never write, like an escaped `\|` at the end of a status cell or a quoted URL in a draft's front matter. My agent covered most of those with a single compact test instead of a separate test for each, which kept the diff smaller. My review loop should have asked me whether they needed to be covered at all.
 
 Anthropic's own prompting guide warns against this. Its sample prompt for keeping changes small says ["Don't add error handling, fallbacks, or validation for scenarios that can't happen."](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#overeagerness) My reviewer agents asked for inputs that could technically happen, and my agent added code for nearly all of them.
+
+Imbue [saw a related problem](https://imbue.com/blog/2026-04-29-how-ai-code-review-can-make-correct-code-worse) in an experiment published in April 2026. One agent reviewed code that another had written, and a third fixed what the review found. On average, the review and fixes didn't significantly change the test scores. But the weaker of the two models they used for fixing sometimes changed more than the review asked for. When they tried this on 15 tasks whose code already passed every test, the extra changes broke one of them. Letting the weaker model skip some of the findings, with instructions like "Address the issue when confident", reduced the extra changes.
 
 ## Where I put a human back in the loop
 
@@ -84,7 +89,7 @@ The second rule is the one that puts me back in the loop. The agent watching an 
 
 > A second finding on one construct says the mechanism is the defect, and each patch to it hands the next reviewer one more input to find.
 
-It names three options: replace the mechanism, split it into its own PR, or accept the gap and say what covers it. That was a month before `security.txt`, and neither rule covers what happened there: nobody was hiding a change, and this stop only watches a PR once it's open. The pre-PR loop has its own stop, the one that asked me about the `Contact` matcher, and it waited until round three.
+It gives me three options: "Replace the mechanism", "Split it out" into its own PR, or "Accept the gap" and say what covers it. That was a month before `security.txt`, and neither rule covers what happened there: nobody was hiding a change, and this stop only watches a PR once it's open. The pre-PR loop has its own stop, the one that asked me about the `Contact` matcher, and it waited until round three.
 
 ## Human review moved to what's worth fixing
 
