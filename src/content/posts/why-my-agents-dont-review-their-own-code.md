@@ -2,7 +2,7 @@
 title: "Why my agents don't review their own code"
 description: "Before one of my agents opened a PR, each subsequent round of fresh reviewer agents found real defects in the fixes from the previous round. The authoring agent made all of those mistakes, and only a fresh reviewer caught them."
 pubDatetime: 2026-12-19T09:30:00-06:00
-modDatetime: 2026-12-29T15:30:00-06:00
+modDatetime: 2026-12-30T07:54:00-06:00
 draft: false
 tags:
   - reviewer-agents
@@ -16,7 +16,7 @@ In September 2026, one of my agents was cutting how many tokens my reviewer agen
 
 In June 2026, I moved PR review out of the main session and into its own agent, with its own context window. Before that, the authoring agent also reviewed its own code, with everything it had told itself along the way still in context.
 
-By late August, I was spawning a fresh reviewer every round. The design notes for my `review-before-pr` skill give the reason:
+By late August, I was spawning a fresh reviewer every round. A lot had been slipping through, both when the authoring agent reviewed its own code and when the same separate reviewer went over it more than once. The design notes for my `review-before-pr` skill give the reason:
 
 <!-- grammar-ignore-next -->
 
@@ -24,7 +24,7 @@ By late August, I was spawning a fresh reviewer every round. The design notes fo
 
 Anthropic [recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
 
-One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant, though, and so was its lead over a fresh subagent that also got the original request.
+One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant. It scored higher than a fresh subagent that also got the original request, which I found interesting, but that lead wasn't significant either. Knowing less hasn't helped my reviewers so far, and the general reviewer still gets the change's intent and acceptance criteria.
 
 Each of my reviewers sets its own model and effort level. If it inherited the session's settings, a session set to low effort would get a shallower review without anyone deciding that.
 

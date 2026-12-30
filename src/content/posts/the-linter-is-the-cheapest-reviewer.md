@@ -2,7 +2,7 @@
 title: "The linter is the cheapest reviewer"
 description: "When a review or a bug ticket catches an AI agent's mistake that a linter could have caught, I turn it into a rule. Less than a week after an automated reviewer flagged one in late September 2026, my lint-rule sweep had turned it into a rule, and the rule found two more places in our code with the same bug."
 pubDatetime: 2026-12-18T13:45:00-06:00
-modDatetime: 2026-12-29T15:30:00-06:00
+modDatetime: 2026-12-30T07:54:00-06:00
 draft: false
 tags:
   - guardrails
@@ -138,6 +138,8 @@ I haven't caught an agent doing it, but I wanted the check in place before one d
 Since these rules landed, reviewers rarely flag the mistakes they catch. I've added a hook that lints and type-checks an agent's edits before its turn ends. Now those mistakes get fixed before a reviewer ever sees them.
 
 That frees reviewers to focus on what a rule can't catch. Rules do have limits: in [an article on sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html), Böckeler wonders whether static analysis "can also lead to a false sense of security and an illusion of quality."
+
+I agree, and lint rules aren't my only check. I use them wherever I can because static analysis is deterministic and cheap, but every PR still gets AI reviews, and I review [anything above low risk](/posts/every-finding-was-real-and-few-mattered/).
 
 The set of rules will never be finished. But every time we add a rule, I see code quality go up, even with the same models.
 
