@@ -11,7 +11,7 @@ runs:
   using: composite
   steps:
     # scripts/update-omnicaliber.mjs moves this pin.
-    - uses: omnicaliber/omnicaliber/github@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+    - uses: omnicaliber/omnicaliber/github@214fa269b8bdcdee148eb2e4fe70db0b6fc7a56b # v0.16.0
       with:
         # Annotations need no write permission.
         reporter: github-annotations

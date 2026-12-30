@@ -10,6 +10,18 @@ Each feature request and ergonomics point gets a short bold title, then one-line
 happens **today**, a concrete **example** from this repo, the **problem** it causes where that isn't
 obvious, and the **ask**.
 
+## 0.16.0 (2026-12-30): automatic update
+
+0.16.0 turns `omnicaliber/no-em-dash` off by default, which explains every difference below. We
+turned it back on in `omnicaliber.json5`, and it reports the same 9 findings as 0.14.0.
+
+Differences from 0.14.0, recorded by the workflow before that change:
+
+| Rule | Difference | Count |
+| ---- | ---------- | ----: |
+| `omnicaliber/no-em-dash` | files it no longer checks | 119 |
+| `omnicaliber/no-em-dash` | uncertain findings | 9 |
+
 ## 0.14.0 (2026-12-22): first setup
 
 Set up with CLI 0.14.0 on macOS (aarch64) and the GitHub setup and reporting actions at
