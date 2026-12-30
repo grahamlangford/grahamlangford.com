@@ -25,7 +25,7 @@ if [[ -n "$number" ]]; then
   done
   if [[ "$mergeable" != false && "$(jq -r .title <<< "$pull")" == "$title" ]]; then
     echo "Pull request $number already has this update."
-    echo "number=$number" >> "$GITHUB_OUTPUT"
+    { echo "number=$number"; echo "sha=$(jq -r .head.sha <<< "$pull")"; } >> "$GITHUB_OUTPUT"
     exit 0
   fi
 fi
@@ -35,9 +35,10 @@ if [[ "$others" != 0 ]]; then
   exit 1
 fi
 
+id=$(gh api "users/$BOT" | jq -e .id)
 gh auth setup-git
 git config user.name "$BOT"
-git config user.email "$(gh api "users/$BOT" | jq .id)+$BOT@users.noreply.github.com"
+git config user.email "$id+$BOT@users.noreply.github.com"
 git switch --quiet --create "$BRANCH"
 git add omnicaliber .github/actions
 git commit --quiet --message "$title"
@@ -47,4 +48,4 @@ if [[ -n "$number" ]]; then
 else
   number=$(gh api "$repo/pulls" -f title="$title" -F body=@"$PR_BODY" -f head="$BRANCH" -f base=main | jq .number)
 fi
-echo "number=$number" >> "$GITHUB_OUTPUT"
+{ echo "number=$number"; echo "sha=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"

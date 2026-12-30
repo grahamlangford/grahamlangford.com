@@ -139,7 +139,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # A green run means the PR is ready to merge. Never runs OmniCaliber: this job can push.
+  # A green run means the PR can merge, or already did. Never runs OmniCaliber: this job can push.
   update:
     name: Open the update pull request
     needs: [versions, compare]
@@ -199,4 +199,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
         run: bash scripts/wait-for-pr.sh

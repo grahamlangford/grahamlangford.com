@@ -18,6 +18,7 @@ const BRANCH = "omnicaliber-update";
 const TITLE = "Update OmniCaliber to 9.8.7";
 
 // Answers each request with the first line of its file, dropping that line while more are left.
+// The answer "fail" stands for an error.
 const GH = `#!/usr/bin/env bash
 echo "$*" >> "$STUB/calls"
 case "$*" in
@@ -33,11 +34,13 @@ case "$*" in
   *check-runs*) file=checks ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
-head -1 "$STUB/$file"
+answer=$(head -1 "$STUB/$file")
 if [[ $(wc -l < "$STUB/$file") -gt 1 ]]; then
   rest=$(tail -n +2 "$STUB/$file")
   echo "$rest" > "$STUB/$file"
 fi
+[[ "$answer" != '"fail"' ]] || exit 1
+echo "$answer"
 `;
 
 /**
@@ -78,6 +81,7 @@ function runScript(script, answersFor) {
         NEWEST: "9.8.7",
         PR_BODY: join(directory, "body.md"),
         NUMBER: "7",
+        SHA: "a",
       },
     });
     return {
@@ -86,6 +90,8 @@ function runScript(script, answersFor) {
       calls: readFileSync(join(directory, "calls"), "utf8"),
       output: readFileSync(join(directory, "output"), "utf8"),
       remote: remoteLog(directory),
+      tip: remoteGit(directory, "rev-parse", BRANCH),
+      changed: remoteGit(directory, "diff", "--name-only", "main", BRANCH),
     };
   } finally {
     rmSync(directory, { recursive: true });
@@ -107,18 +113,22 @@ function git(cwd, ...args) {
   }).trim();
 }
 
-/** @param {string} directory */
-function remoteLog(directory) {
+/** @type {(directory: string, ...args: string[]) => string} */
+function remoteGit(directory, ...args) {
   try {
-    const log = ["log", "--format=%an: %s", BRANCH];
-    return git(join(directory, "remote.git"), ...log).split("\n");
+    return git(join(directory, "remote.git"), ...args);
   } catch {
-    return [];
+    return "";
   }
 }
 
+/** @param {string} directory */
+function remoteLog(directory) {
+  return remoteGit(directory, "log", "--format=%an: %s", BRANCH).split("\n");
+}
+
 /**
- * A clone with an update ready to commit, and a remote whose update branch has one commit.
+ * A clone with an update ready to commit. With `branch`, the remote's update branch has one commit.
  * @param {string} directory
  * @param {{ branch: boolean }} options
  */
@@ -148,6 +158,7 @@ function scratchRepository(directory, { branch }) {
     git(directory, "reset", "--quiet", "--hard", "HEAD~1");
   }
   writeFileSync(join(directory, "omnicaliber/version"), "9.8.7\n");
+  writeFileSync(join(directory, ".github/actions/action.yml"), "moved\n");
   return tip;
 }
 
@@ -175,7 +186,7 @@ function openScript({ tip, author = BOT, committer = BOT, pulls = [] }) {
       refs: [refs],
       compare: [{ commits: [commit] }],
       open: [pulls.length === 0 ? [] : [{ number: 7 }]],
-      pull: pulls,
+      pull: pulls.map(pull => ({ ...pull, head: { sha: "head" } })),
       created: [{ number: 7 }],
       patched: [{}],
     };
@@ -186,42 +197,48 @@ const untouched = ["Someone: Earlier", "Someone: Base"];
 const older = { title: "Update OmniCaliber to 9.8.6", mergeable: true };
 
 test("opens the first pull request", () => {
-  const { status, text, remote, calls, output } = openScript({});
+  const { status, text, remote, calls, output, tip, changed } = openScript({});
   assert.equal(status, 0, text);
   assert.deepEqual(remote, rebuilt);
-  assert.match(calls, /\/pulls -f title=Update OmniCaliber to 9\.8\.7/);
-  assert.equal(output, "number=7\n");
+  assert.equal(changed, ".github/actions/action.yml\nomnicaliber/version");
+  assert.match(
+    calls,
+    /\/pulls -f title=Update OmniCaliber to 9\.8\.7 -F body=@/
+  );
+  assert.equal(output, `number=7\nsha=${tip}\n`);
 });
 
 test("refreshes the open pull request for a newer release", () => {
-  const { status, text, remote, calls, output } = openScript({
+  const { status, text, remote, calls, output, tip } = openScript({
     tip: "",
     pulls: [older],
   });
   assert.equal(status, 0, text);
   assert.deepEqual(remote, rebuilt);
-  assert.match(calls, /--method PATCH repos\/o\/r\/pulls\/7/);
-  assert.equal(output, "number=7\n");
+  assert.match(calls, /--method PATCH repos\/o\/r\/pulls\/7 .* -F body=@/);
+  assert.equal(output, `number=7\nsha=${tip}\n`);
 });
 
 test("leaves a pull request alone that already has the update", () => {
-  const { status, text, remote, output } = openScript({
-    tip: "",
-    author: "someone",
-    pulls: [
-      { title: TITLE, mergeable: null },
-      { title: TITLE, mergeable: true },
-    ],
-  });
-  assert.equal(status, 0, text);
-  assert.deepEqual(remote, untouched);
-  assert.equal(output, "number=7\n");
+  for (const mergeable of [true, null]) {
+    const { status, text, remote, output } = openScript({
+      tip: "",
+      author: "someone",
+      pulls: [{ title: TITLE, mergeable }],
+    });
+    assert.equal(status, 0, text);
+    assert.deepEqual(remote, untouched);
+    assert.equal(output, "number=7\nsha=head\n");
+  }
 });
 
 test("rebuilds its own pull request when it conflicts with main", () => {
   const { status, text, remote } = openScript({
     tip: "",
-    pulls: [{ title: TITLE, mergeable: false }],
+    pulls: [
+      { title: TITLE, mergeable: null },
+      { title: TITLE, mergeable: false },
+    ],
   });
   assert.equal(status, 0, text);
   assert.deepEqual(remote, rebuilt);
@@ -245,11 +262,12 @@ test("never overwrites someone else's commits", () => {
 });
 
 test("fails rather than overwrite a commit pushed after it looked", () => {
-  const { status, remote } = openScript({
+  const { status, text, remote } = openScript({
     tip: "0123456789".repeat(4),
     pulls: [older],
   });
   assert.notEqual(status, 0);
+  assert.match(text, /stale info/);
   assert.deepEqual(remote, untouched);
 });
 
@@ -260,6 +278,7 @@ const check = (name, conclusion) => ({
   conclusion,
 });
 const RULES = [
+  { type: "deletion" },
   {
     type: "required_status_checks",
     parameters: {
@@ -268,7 +287,7 @@ const RULES = [
   },
 ];
 
-/** @param {{ rules?: object[], pull?: object[], checks: object[][] }} options */
+/** @param {{ rules?: object[], pull?: unknown[], checks: object[][] }} options */
 function waitScript({ rules = RULES, pull, checks }) {
   return runScript("scripts/wait-for-pr.sh", () => ({
     rules: [rules],
@@ -288,6 +307,33 @@ test("waits for every required check, ignoring the others", () => {
   });
   assert.equal(status, 0, text);
   assert.equal(calls.match(/check-runs/g)?.length, 3);
+});
+
+test("counts a skipped or neutral check as passed", () => {
+  const { status, text } = waitScript({
+    checks: [[check("Build", "skipped"), check("ESLint", "neutral")]],
+  });
+  assert.equal(status, 0, text);
+});
+
+test("doesn't judge the commit from before the push", () => {
+  const { status, text, calls } = waitScript({
+    pull: [
+      { head: { sha: "before" }, mergeable: true },
+      { head: { sha: "a" }, mergeable: true },
+    ],
+    checks: [passed],
+  });
+  assert.equal(status, 0, text);
+  assert.doesNotMatch(calls, /commits\/before\//);
+});
+
+test("retries after GitHub fails to answer", () => {
+  const { status, text } = waitScript({
+    pull: ["fail", { head: { sha: "a" }, mergeable: true }],
+    checks: [passed],
+  });
+  assert.equal(status, 0, text);
 });
 
 test("fails when a required check does", () => {
@@ -335,5 +381,7 @@ test("stops waiting once the pull request is merged or closed", () => {
 });
 
 test("fails when main requires no checks", () => {
-  assert.equal(waitScript({ rules: [], checks: [[]] }).status, 1);
+  const { status, text } = waitScript({ rules: [], checks: [[]] });
+  assert.equal(status, 1);
+  assert.match(text, /requires no checks/);
 });

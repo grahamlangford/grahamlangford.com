@@ -1,6 +1,7 @@
 // Moves this repo to another OmniCaliber release; see omnicaliber/README.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const VERSION_FILE = "omnicaliber/version";
 const LOG_FILE = "omnicaliber/DOGFOOD.md";
@@ -13,23 +14,42 @@ const RELEASES = "https://github.com/omnicaliber/omnicaliber/releases";
 /**
  * The parts of `omnicaliber run-diff --output-format json` this script reads.
  * @typedef {{ rule_id: string }} Finding
+ * @typedef {{ kind: string, rule?: string, old?: unknown[], new?: unknown[] }} Coverage
  * @typedef {{ command: { outcome: string }, completion: string }} Run
  * @typedef {{
  *   old: Run,
  *   new: Run,
  *   counts: { unchanged: number },
  *   findings: { state: string, old: Finding[], new: Finding[] }[],
- *   coverage: { kind: string, rule?: string }[],
+ *   coverage: Coverage[],
  * }} RunDiff
  */
 
-// The other kind, a changed scope, is reported for every linked file on every run.
 const COVERAGE = new Map([
   ["rule_added", "files it now checks"],
   ["rule_removed", "files it no longer checks"],
   ["artifact_added", "files now read"],
   ["artifact_removed", "files no longer read"],
+  ["artifact_scope", "files read differently"],
+  ["file_sets", "change in file sets"],
 ]);
+
+/**
+ * Whether an entry says something changed: run-diff also lists some that are the same in both runs.
+ * @param {Coverage} entry
+ */
+function isChange({ kind, old: before = [], new: after = [] }) {
+  if (kind === "artifact_scope") {
+    // A rule that starts skipping a file gets a rule_removed entry too.
+    const withoutSkips = [before, after].map(gaps =>
+      gaps.filter(
+        gap => !(typeof gap === "object" && gap !== null && "skipped" in gap)
+      )
+    );
+    return !isDeepStrictEqual(withoutSkips[0], withoutSkips[1]);
+  }
+  return kind !== "file_sets" || !isDeepStrictEqual(before, after);
+}
 
 /**
  * The diff comes from a job that ran the new release, so its text isn't trusted in Markdown.
@@ -57,9 +77,10 @@ export function changesByRule(diff) {
       add(plainName(rule), `${plainName(state)} findings`, count);
     }
   }
-  for (const { kind, rule } of diff.coverage) {
+  for (const entry of diff.coverage) {
+    const { kind, rule } = entry;
     const difference = COVERAGE.get(kind);
-    if (difference !== undefined) {
+    if (difference !== undefined && isChange(entry)) {
       add(rule === undefined ? "every rule" : plainName(rule), difference, 1);
     }
   }
@@ -138,6 +159,12 @@ To say more in \`${LOG_FILE}\`, push to this branch. The workflow won't overwrit
 `;
 }
 
+/** @param {Date} date */
+export function chicagoDate(date) {
+  const format = { timeZone: "America/Chicago" };
+  return new Intl.DateTimeFormat("en-CA", format).format(date);
+}
+
 /** @param {string} name */
 function requiredEnvironment(name) {
   const value = process.env[name];
@@ -159,10 +186,7 @@ function main() {
     readFileSync(requiredEnvironment("RUN_DIFF"), "utf8")
   );
   const summary = summarize(/** @type {RunDiff} */ (parsed), from);
-  const date = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Chicago",
-  }).format(new Date());
-
+  const date = chicagoDate(new Date());
   const runUrl = requiredEnvironment("RUN_URL");
   const log = readFileSync(LOG_FILE, "utf8");
   /** @type {[string, string][]} */

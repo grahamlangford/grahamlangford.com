@@ -3,7 +3,8 @@
 Feedback for @twschiller, OmniCaliber's author, from running OmniCaliber on this blog: a small Astro site whose `CLAUDE.md`
 restates a lot of facts from its code. He reads it here, in this public repo. It's also the list
 of rough spots to check before working around one. Newest entry first. Each entry names the CLI version, and
-sorts what we saw into what it found, bugs, feature requests, ergonomics, and timings.
+sorts what we saw into what it found, bugs, feature requests, ergonomics, and timings. An entry marked
+"automatic update" has only the differences the workflow recorded, until someone adds to it.
 
 Each feature request and ergonomics point gets a short bold title, then one-line bullets: what
 happens **today**, a concrete **example** from this repo, the **problem** it causes where that isn't

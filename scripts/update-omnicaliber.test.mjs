@@ -13,6 +13,7 @@ import { test } from "node:test";
 import {
   addEntry,
   changesByRule,
+  chicagoDate,
   movePin,
   pullRequestBody,
   summarize,
@@ -47,9 +48,11 @@ test("counts differences by rule and kind, leaving out unchanged findings", () =
     { state: "uncertain", old: [dash], new: [] },
     { state: "uncertain", old: [dash], new: [] },
     { state: "unchanged", old: [dash], new: [dash] },
+    { state: "changed", old: [sync], new: [sync] },
   ];
   assert.deepEqual(changesByRule(diffOf({ findings })), [
     { rule: dash.rule_id, difference: "uncertain findings", count: 2 },
+    { rule: sync.rule_id, difference: "changed findings", count: 1 },
     { rule: sync.rule_id, difference: "new findings", count: 2 },
     { rule: sync.rule_id, difference: "resolved findings", count: 1 },
   ]);
@@ -61,24 +64,49 @@ test("reports a rule that starts or stops running, even with no findings", () =>
     { kind: "rule_removed", rule: sync.rule_id },
     { kind: "rule_added", rule: dash.rule_id },
     { kind: "artifact_removed" },
+    { kind: "artifact_added" },
     { kind: "rule_scope", rule: sync.rule_id },
   ];
   assert.deepEqual(changesByRule(diffOf({ coverage })), [
     { rule: "every rule", difference: "files no longer read", count: 1 },
+    { rule: "every rule", difference: "files now read", count: 1 },
     { rule: dash.rule_id, difference: "files it now checks", count: 1 },
     { rule: sync.rule_id, difference: "files it no longer checks", count: 2 },
   ]);
 });
 
+test("reports text and file sets read differently, not ones that match", () => {
+  const unread = { unread: { line: 3 } };
+  const skipped = { skipped: { rule: sync.rule_id } };
+  const coverage = [
+    { kind: "artifact_scope", old: [skipped], new: [unread] },
+    { kind: "artifact_scope", old: [unread], new: [unread, skipped] },
+    { kind: "file_sets", old: [{ members: 2 }], new: [{ members: 1 }] },
+    { kind: "file_sets", old: [{ members: 2 }], new: [{ members: 2 }] },
+  ];
+  assert.deepEqual(changesByRule(diffOf({ coverage })), [
+    { rule: "every rule", difference: "change in file sets", count: 1 },
+    { rule: "every rule", difference: "files read differently", count: 1 },
+  ]);
+});
+
+test("dates entries in Chicago", () => {
+  assert.equal(chicagoDate(new Date("2026-12-31T03:00:00Z")), "2026-12-30");
+});
+
 test("summarizes the differences in a table", () => {
-  const findings = [{ state: "uncertain", old: [dash], new: [] }];
+  const findings = [
+    { state: "uncertain", old: [dash], new: [] },
+    { state: "new", old: [], new: [sync] },
+  ];
   assert.equal(
     summarize(diffOf({ findings }), "0.14.0"),
     `Differences from 0.14.0, recorded by the workflow and not reviewed:
 
 | Rule | Difference | Count |
 | ---- | ---------- | ----: |
-| \`omnicaliber/no-em-dash\` | uncertain findings | 1 |`
+| \`omnicaliber/no-em-dash\` | uncertain findings | 1 |
+| \`omnicaliber/sync\` | new findings | 1 |`
   );
 });
 
@@ -177,40 +205,52 @@ test("updates this repo's files, or none of them", () => {
   ];
   /** @param {string} file */
   const read = file => readFileSync(join(directory, file), "utf8");
-  /** @param {string} sha */
-  const run = sha =>
+  /** @param {Record<string, string>} [environment] */
+  const run = environment =>
     spawnSync(process.execPath, [resolve("scripts/update-omnicaliber.mjs")], {
       cwd: directory,
+      encoding: "utf8",
       env: {
         ...process.env,
         NEWEST: "9.8.7",
-        NEWEST_SHA: sha,
+        NEWEST_SHA: SHA,
         RUN_DIFF: join(directory, "diff.json"),
         PR_BODY: join(directory, "body.md"),
         RUN_URL: "https://example.com/run",
+        ...environment,
       },
-    }).status;
+    });
   try {
     for (const file of files) {
       cpSync(file, join(directory, file));
     }
     writeFileSync(join(directory, "diff.json"), JSON.stringify(diffOf()));
 
-    assert.notEqual(run("main"), 0);
+    for (const bad of [{ NEWEST_SHA: "main" }, { NEWEST: "null" }]) {
+      assert.match(run(bad).stderr, /not a release and its commit/);
+    }
+    const log = read("omnicaliber/DOGFOOD.md");
+    writeFileSync(join(directory, "omnicaliber/DOGFOOD.md"), "# Log\n");
+    assert.match(run().stderr, /has no entries/);
+    writeFileSync(join(directory, "omnicaliber/DOGFOOD.md"), log);
     for (const file of files) {
       assert.equal(read(file), readFileSync(file, "utf8"), file);
     }
 
-    assert.equal(run(SHA), 0);
+    const pinned = read("omnicaliber/version").trim();
+    assert.equal(run().status, 0);
     for (const action of files.slice(0, 2)) {
       assert.ok(read(action).includes(`@${SHA} # v9.8.7\n`), action);
     }
     assert.match(
       read("omnicaliber/DOGFOOD.md"),
-      /^## 9\.8\.7 \(\d{4}-\d\d-\d\d\)/m
+      /^## 9\.8\.7 \(\d{4}-\d\d-\d\d\): automatic update\n\nNo change here since/m
     );
     assert.equal(read("omnicaliber/version"), "9.8.7\n");
-    assert.match(read("body.md"), /No change here since/);
+    const body = read("body.md");
+    assert.ok(body.includes(`from ${pinned} to 9.8.7`));
+    assert.ok(body.includes(`No change here since ${pinned} `));
+    assert.ok(body.includes("https://example.com/run"));
   } finally {
     rmSync(directory, { recursive: true });
   }
