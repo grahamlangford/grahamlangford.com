@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - id: version
         run: echo "version=$(cat omnicaliber/version)" >> "$GITHUB_OUTPUT"
-      - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+      - uses: ./.github/actions/omnicaliber-setup
         with:
           version: ${{ steps.version.outputs.version }}
       - name: Check
@@ -49,10 +49,8 @@ jobs:
           omnicaliber check "${args[@]}" . > "$RUNNER_TEMP/findings.sarif" || status=$?
           echo "omnicaliber $(omnicaliber --version | cut -d' ' -f2), exit $status, $(awk "BEGIN { printf \"%.2f\", $EPOCHREALTIME - $start }") s" | tee "$RUNNER_TEMP/timing.txt"
           echo "exit-code=$status" >> "$GITHUB_OUTPUT"
-      - uses: omnicaliber/omnicaliber/github@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+      - uses: ./.github/actions/omnicaliber-report
         with:
-          # Annotations need no write permission.
-          reporter: github-annotations
           report: ${{ runner.temp }}/findings.sarif
           lint-exit-code: ${{ steps.check.outputs.exit-code }}
       - if: ${{ !cancelled() }}
@@ -65,14 +63,17 @@ jobs:
             ${{ runner.temp }}/timing.txt
           retention-days: 30
 
-  # Fails while a release 7 days old or more is newer than the pin; see omnicaliber/README.md.
-  newest:
-    name: Compare with the newest release
+  versions:
+    name: Find the newest release
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      pinned: ${{ steps.versions.outputs.pinned }}
+      newest: ${{ steps.versions.outputs.newest }}
+      update: ${{ steps.versions.outputs.update }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,32 +89,46 @@ jobs:
           update=false
           if [[ -n "$newest" && "$(printf '%s\n%s\n' "$pinned" "$newest" | sort -V | tail -1)" != "$pinned" ]]; then update=true; fi
           { echo "pinned=$pinned"; echo "newest=$newest"; echo "update=$update"; } >> "$GITHUB_OUTPUT"
-      - uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+
+  # Runs a release nobody here has tried yet, so it gets no secrets, a read-only token, and no say
+  # in which version the next job pins.
+  compare:
+    name: Compare with the newest release
+    needs: versions
+    if: needs.versions.outputs.update == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: ${{ steps.versions.outputs.pinned }}
+          persist-credentials: false
+      - uses: ./.github/actions/omnicaliber-setup
+        with:
+          version: ${{ needs.versions.outputs.pinned }}
       - name: Check with the pinned version
-        run: omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/pinned.json" . || true
-      - if: steps.versions.outputs.update == 'true'
-        uses: omnicaliber/omnicaliber/github/setup@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+        # omnicaliber exits 1 when it has findings.
+        run: omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/pinned.json" . || [[ $? == 1 ]]
+      - uses: ./.github/actions/omnicaliber-setup
         with:
-          version: ${{ steps.versions.outputs.newest }}
-      - if: steps.versions.outputs.update == 'true'
-        name: Check with the newest release, and compare
+          version: ${{ needs.versions.outputs.newest }}
+      - name: Check with the newest release, and compare
         shell: bash
         env:
-          PINNED: ${{ steps.versions.outputs.pinned }}
-          NEWEST: ${{ steps.versions.outputs.newest }}
+          PINNED: ${{ needs.versions.outputs.pinned }}
+          NEWEST: ${{ needs.versions.outputs.newest }}
         run: |
           omnicaliber --version
-          omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/newest.json" . || true
-          omnicaliber run-diff --output-format json "$RUNNER_TEMP/pinned.json" "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/run-diff.json" || true
+          omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/newest.json" . || [[ $? == 1 ]]
+          omnicaliber run-diff --output-format json "$RUNNER_TEMP/pinned.json" "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/run-diff.json"
           {
             echo "## OmniCaliber $NEWEST is out (pinned: $PINNED)"
             echo
             echo "Release notes: https://github.com/omnicaliber/omnicaliber/releases/tag/v$NEWEST"
             echo
             echo '```text'
-            omnicaliber run-diff "$RUNNER_TEMP/pinned.json" "$RUNNER_TEMP/newest.json" 2>&1 || true
+            omnicaliber run-diff "$RUNNER_TEMP/pinned.json" "$RUNNER_TEMP/newest.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() }}
@@ -123,10 +138,66 @@ jobs:
           path: ${{ runner.temp }}/*.json
           if-no-files-found: ignore
           retention-days: 30
-      - if: steps.versions.outputs.update == 'true'
+
+  # A green run means the PR can merge, or someone merged or closed it. Never runs OmniCaliber: this job can push.
+  update:
+    name: Open the update pull request
+    needs: [versions, compare]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Holds the GitHub App's key, and allows only main.
+    environment: omnicaliber-update
+    concurrency:
+      group: omnicaliber-update
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    env:
+      BRANCH: omnicaliber-update
+      NEWEST: ${{ needs.versions.outputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: omnicaliber-compare
+          path: ${{ runner.temp }}/compare
+      - name: Update the pins and the log
         env:
-          PINNED: ${{ steps.versions.outputs.pinned }}
-          NEWEST: ${{ steps.versions.outputs.newest }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_DIFF: ${{ runner.temp }}/compare/run-diff.json
+          PR_BODY: ${{ runner.temp }}/body.md
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          echo "::error::OmniCaliber $NEWEST is out; omnicaliber/version pins $PINNED. Update it as omnicaliber/README.md describes."
-          exit 1
+          NEWEST_SHA=$(gh api "repos/omnicaliber/omnicaliber/commits/v$NEWEST" --jq .sha)
+          export NEWEST_SHA
+          node scripts/update-omnicaliber.mjs
+      # Checks wouldn't start by themselves on a pull request opened with the built-in token.
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open or refresh the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          PR_BODY: ${{ runner.temp }}/body.md
+        run: bash scripts/open-omnicaliber-pr.sh
+      - name: Wait until it can merge
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: bash scripts/wait-for-pr.sh

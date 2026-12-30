@@ -1,0 +1,19 @@
+name: Report OmniCaliber findings
+description: Annotate the run with a SARIF report's findings, and fail if the check did.
+inputs:
+  report:
+    description: Path to the SARIF report.
+    required: true
+  lint-exit-code:
+    description: Exit code of the omnicaliber check that wrote the report.
+    required: true
+runs:
+  using: composite
+  steps:
+    # scripts/update-omnicaliber.mjs moves this pin.
+    - uses: omnicaliber/omnicaliber/github@1384e86bf0f95cad8df8d04781dc29cee9b2df5d # v0.14.0
+      with:
+        # Annotations need no write permission.
+        reporter: github-annotations
+        report: ${{ inputs.report }}
+        lint-exit-code: ${{ inputs.lint-exit-code }}
