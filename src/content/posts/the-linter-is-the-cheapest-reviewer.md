@@ -139,7 +139,7 @@ Since these rules landed, reviewers rarely flag the mistakes they catch. I've ad
 
 That frees reviewers to focus on what a rule can't catch. Rules do have limits: in [an article on sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html), Böckeler wonders whether static analysis "can also lead to a false sense of security and an illusion of quality."
 
-I agree, and lint rules aren't my only check. I use them wherever I can because static analysis is deterministic and cheap, but every PR still gets AI reviews, and I review [anything above low risk](/posts/every-finding-was-real-and-few-mattered/).
+I agree, which is why lint rules aren't my only check. I use them wherever I can because static analysis is deterministic and cheap, but every PR still gets AI reviews, and I review [anything above low risk](/posts/every-finding-was-real-and-few-mattered/).
 
 The set of rules will never be finished. But every time we add a rule, I see code quality go up, even with the same models.
 
