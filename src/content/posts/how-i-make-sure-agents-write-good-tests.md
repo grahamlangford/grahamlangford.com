@@ -136,7 +136,7 @@ intended behavior.
    the implementation delete 3?"
 ```
 
-There's one exception. If the agent's own change broke the test, it can update the test without asking, but only when it can quote the requirement that changed the behavior.
+There's one exception that matters here. If the agent's own change broke the test, it can update the test without asking, but only when it can quote the requirement that changed the behavior.
 
 We have a testing skill that covers how we expect tests to be written. Here's one line from it: "Expected values come from outside the code under test: a literal, a worked example or the spec." An agent that computes the expected value the same way the code does has written a test that agrees with the code, including bugs.
 
