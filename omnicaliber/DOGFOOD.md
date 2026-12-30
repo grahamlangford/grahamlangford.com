@@ -12,7 +12,10 @@ obvious, and the **ask**.
 
 ## 0.16.0 (2026-12-30): automatic update
 
-Differences from 0.14.0, recorded by the workflow and not reviewed:
+0.16.0 turns `omnicaliber/no-em-dash` off by default, which explains every difference below. We
+turned it back on in `omnicaliber.json5`, and it reports the same 9 findings as 0.14.0.
+
+Differences from 0.14.0, recorded by the workflow before that change:
 
 | Rule | Difference | Count |
 | ---- | ---------- | ----: |

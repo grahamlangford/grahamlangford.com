@@ -14,5 +14,6 @@
     "omnicaliber/references-exist": { "enabled": true },
     "omnicaliber/heading-increment": { "enabled": true },
     "omnicaliber/repeated-sentence": { "enabled": true },
+    "omnicaliber/no-em-dash": { "enabled": true },
   },
 }
