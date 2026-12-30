@@ -12,6 +12,10 @@ fi
 while true; do
   # Read each time: a push to the branch cancels the old commit's checks.
   pull=$(gh api "$repo/pulls/$NUMBER")
+  if [[ "$(jq -r .state <<< "$pull")" == closed ]]; then
+    echo "Pull request $NUMBER was merged or closed."
+    exit 0
+  fi
   sha=$(jq -r .head.sha <<< "$pull")
   mergeable=$(jq -r .mergeable <<< "$pull")
   if [[ "$mergeable" == false ]]; then

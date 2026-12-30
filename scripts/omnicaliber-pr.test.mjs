@@ -122,7 +122,7 @@ function remoteLog(directory) {
  * @param {string} directory
  * @param {{ branch: boolean }} options
  */
-function scratchRepo(directory, { branch }) {
+function scratchRepository(directory, { branch }) {
   git(directory, "init", "--quiet", "--bare", "remote.git");
   git(directory, "init", "--quiet", "--initial-branch=main");
   git(directory, "remote", "add", "origin", join(directory, "remote.git"));
@@ -161,7 +161,7 @@ function scratchRepo(directory, { branch }) {
  */
 function openScript({ tip, author = BOT, committer = BOT, pulls = [] }) {
   return runScript("scripts/open-omnicaliber-pr.sh", directory => {
-    const real = scratchRepo(directory, { branch: tip !== undefined });
+    const real = scratchRepository(directory, { branch: tip !== undefined });
     const ref = `refs/heads/${BRANCH}`;
     const refs = [
       { ref: `${ref}-2`, object: { sha: "other" } },
@@ -320,6 +320,18 @@ test("follows a push that cancels the checks it was watching", () => {
   });
   assert.equal(status, 0, text);
   assert.match(calls, /commits\/b\/check-runs/);
+});
+
+test("stops waiting once the pull request is merged or closed", () => {
+  const { status, text } = waitScript({
+    pull: [
+      { state: "open", head: { sha: "a" }, mergeable: true },
+      { state: "closed", head: { sha: "a" }, mergeable: null },
+    ],
+    checks: [[]],
+  });
+  assert.equal(status, 0, text);
+  assert.match(text, /merged or closed/);
 });
 
 test("fails when main requires no checks", () => {
