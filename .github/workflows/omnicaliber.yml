@@ -63,15 +63,15 @@ jobs:
             ${{ runner.temp }}/timing.txt
           retention-days: 30
 
-  # Runs a release nobody here has tried yet, so it gets no secrets and a read-only token.
-  newest:
-    name: Compare with the newest release
+  versions:
+    name: Find the newest release
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
+      pinned: ${{ steps.versions.outputs.pinned }}
       newest: ${{ steps.versions.outputs.newest }}
       update: ${{ steps.versions.outputs.update }}
     steps:
@@ -89,22 +89,35 @@ jobs:
           update=false
           if [[ -n "$newest" && "$(printf '%s\n%s\n' "$pinned" "$newest" | sort -V | tail -1)" != "$pinned" ]]; then update=true; fi
           { echo "pinned=$pinned"; echo "newest=$newest"; echo "update=$update"; } >> "$GITHUB_OUTPUT"
+
+  # Runs a release nobody here has tried yet, so it gets no secrets, a read-only token, and no say
+  # in which version the next job pins.
+  compare:
+    name: Compare with the newest release
+    needs: versions
+    if: needs.versions.outputs.update == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/omnicaliber-setup
         with:
-          version: ${{ steps.versions.outputs.pinned }}
+          version: ${{ needs.versions.outputs.pinned }}
       - name: Check with the pinned version
         # Exit code 1 means it found something, which is fine here.
         run: omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/pinned.json" . || [[ $? == 1 ]]
-      - if: steps.versions.outputs.update == 'true'
-        uses: ./.github/actions/omnicaliber-setup
+      - uses: ./.github/actions/omnicaliber-setup
         with:
-          version: ${{ steps.versions.outputs.newest }}
-      - if: steps.versions.outputs.update == 'true'
-        name: Check with the newest release, and compare
+          version: ${{ needs.versions.outputs.newest }}
+      - name: Check with the newest release, and compare
         shell: bash
         env:
-          PINNED: ${{ steps.versions.outputs.pinned }}
-          NEWEST: ${{ steps.versions.outputs.newest }}
+          PINNED: ${{ needs.versions.outputs.pinned }}
+          NEWEST: ${{ needs.versions.outputs.newest }}
         run: |
           omnicaliber --version
           omnicaliber check --baseline omnicaliber/baseline.json --save-run "$RUNNER_TEMP/newest.json" . || [[ $? == 1 ]]
@@ -126,22 +139,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # Opens or refreshes one pull request, then waits for its required checks, so a green run
-  # means it's ready to merge. Never runs OmniCaliber: this job can push.
+  # A green run means the PR is ready to merge. Never runs OmniCaliber: this job can push.
   update:
     name: Open the update pull request
-    needs: newest
-    if: needs.newest.outputs.update == 'true' && github.ref == 'refs/heads/main'
+    needs: [versions, compare]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Holds the GitHub App's key, and allows only main.
     environment: omnicaliber-update
+    concurrency:
+      group: omnicaliber-update
     permissions:
       checks: read
       contents: read
+      pull-requests: read
     env:
       BRANCH: omnicaliber-update
-      NEWEST: ${{ needs.newest.outputs.newest }}
+      NEWEST: ${{ needs.versions.outputs.newest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -178,54 +193,10 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
           PR_BODY: ${{ runner.temp }}/body.md
-        run: |
-          title="Update OmniCaliber to $NEWEST"
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0] // empty')
-          number=$(jq -r '.number // empty' <<< "$open")
-          if [[ -n "$number" && "$(jq -r .title <<< "$open")" == "$title" ]]; then
-            echo "Pull request $number already has this update."
-            echo "sha=$(jq -r .head.sha <<< "$open")" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ -n "$number" ]]; then
-            others=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number/commits?per_page=100" | jq --arg bot "$BOT" '[.[] | select(.author.login != $bot)] | length')
-            if [[ "$others" != 0 ]]; then
-              echo "::error::Pull request $number has commits from someone else, so it wasn't moved to $NEWEST. Merge or close it."
-              exit 1
-            fi
-          fi
-          gh auth setup-git
-          git config user.name "$BOT"
-          git config user.email "$(gh api "users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
-          git switch --create "$BRANCH"
-          git add omnicaliber .github/actions
-          git commit --message "$title"
-          remote=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
-          git push --force-with-lease="$BRANCH:$remote" origin "$BRANCH"
-          if [[ -n "$number" ]]; then
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="$title" -F body=@"$PR_BODY" --jq .html_url
-          else
-            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -F body=@"$PR_BODY" -f head="$BRANCH" -f base=main --jq .html_url
-          fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Wait for the required checks
+        run: bash scripts/open-omnicaliber-pr.sh
+      - name: Wait until it can merge
         timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.pr.outputs.sha }}
-        run: |
-          required=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks").parameters.required_status_checks[].context]')
-          [[ "$(jq length <<< "$required")" -gt 0 ]]
-          while true; do
-            checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" | jq --argjson required "$required" '
-              [.check_runs[] | {name, result: (if .status == "completed" then .conclusion else "pending" end)}] as $runs
-              | [$required[] as $name | ($runs | map(select(.name == $name)) | first) // {name: $name, result: "pending"}]')
-            failed=$(jq -r '[.[] | select(.result | IN("success", "neutral", "skipped", "pending") | not) | .name] | join(", ")' <<< "$checks")
-            if [[ -n "$failed" ]]; then
-              echo "::error::The update pull request failed: $failed"
-              exit 1
-            fi
-            if jq -e 'all(.result != "pending")' <<< "$checks" > /dev/null; then break; fi
-            sleep 20
-          done
-          echo "Every required check passed."
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: bash scripts/wait-for-pr.sh

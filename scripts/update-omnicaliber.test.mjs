@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import {
   addEntry,
@@ -9,83 +18,200 @@ import {
   summarize,
 } from "./update-omnicaliber.mjs";
 
+/** @typedef {Parameters<typeof summarize>[0]} RunDiff */
+
 const finished = { command: { outcome: "succeeded" }, completion: "complete" };
 const SHA = "a".repeat(40);
 const dash = { rule_id: "omnicaliber/no-em-dash" };
 const sync = { rule_id: "omnicaliber/sync" };
 
-/** @param {{ state: string, old: { rule_id: string }[], new: { rule_id: string }[] }[]} findings */
-function diffOf(findings) {
-  return { old: finished, new: finished, counts: { unchanged: 9 }, findings };
+/**
+ * @param {Partial<RunDiff>} [parts]
+ * @returns {RunDiff}
+ */
+function diffOf(parts) {
+  return {
+    old: finished,
+    new: finished,
+    counts: { unchanged: 9 },
+    findings: [],
+    coverage: [],
+    ...parts,
+  };
 }
 
 test("counts differences by rule and kind, leaving out unchanged findings", () => {
-  const diff = diffOf([
-    { state: "new", old: [], new: [sync] },
+  const findings = [
+    { state: "resolved", old: [sync], new: [] },
+    { state: "new", old: [], new: [sync, sync] },
     { state: "uncertain", old: [dash], new: [] },
     { state: "uncertain", old: [dash], new: [] },
     { state: "unchanged", old: [dash], new: [dash] },
+  ];
+  assert.deepEqual(changesByRule(diffOf({ findings })), [
+    { rule: dash.rule_id, difference: "uncertain findings", count: 2 },
+    { rule: sync.rule_id, difference: "new findings", count: 2 },
+    { rule: sync.rule_id, difference: "resolved findings", count: 1 },
   ]);
-  assert.deepEqual(changesByRule(diff), [
-    { rule: "omnicaliber/no-em-dash", state: "uncertain", count: 2 },
-    { rule: "omnicaliber/sync", state: "new", count: 1 },
+});
+
+test("reports a rule that starts or stops running, even with no findings", () => {
+  const coverage = [
+    { kind: "rule_removed", rule: sync.rule_id },
+    { kind: "rule_removed", rule: sync.rule_id },
+    { kind: "rule_added", rule: dash.rule_id },
+    { kind: "artifact_removed" },
+    { kind: "rule_scope", rule: sync.rule_id },
+  ];
+  assert.deepEqual(changesByRule(diffOf({ coverage })), [
+    { rule: "every rule", difference: "files no longer read", count: 1 },
+    { rule: dash.rule_id, difference: "files it now checks", count: 1 },
+    { rule: sync.rule_id, difference: "files it no longer checks", count: 2 },
   ]);
-  assert.ok(
-    summarize(diff, "0.14.0").includes(
-      "| `omnicaliber/no-em-dash` | uncertain | 2 |"
-    )
+});
+
+test("summarizes the differences in a table", () => {
+  const findings = [{ state: "uncertain", old: [dash], new: [] }];
+  assert.equal(
+    summarize(diffOf({ findings }), "0.14.0"),
+    `Differences from 0.14.0, recorded by the workflow and not reviewed:
+
+| Rule | Difference | Count |
+| ---- | ---------- | ----: |
+| \`omnicaliber/no-em-dash\` | uncertain findings | 1 |`
   );
 });
 
 test("says so when nothing changed", () => {
   assert.equal(
-    summarize(diffOf([]), "0.14.0"),
+    summarize(diffOf(), "0.14.0"),
     "No change here since 0.14.0 (9 findings)."
   );
 });
 
-test("refuses a run that didn't finish", () => {
-  const crashed = { command: { outcome: "failed" }, completion: "partial" };
-  assert.throws(() => summarize({ ...diffOf([]), new: crashed }, "0.14.0"));
+test("refuses a run that didn't finish, old or new", () => {
+  for (const run of [
+    { command: { outcome: "failed" }, completion: "complete" },
+    { command: { outcome: "succeeded" }, completion: "partial" },
+  ]) {
+    for (const parts of [{ old: run }, { new: run }]) {
+      assert.throws(() => summarize(diffOf(parts), "0.14.0"), /didn't finish/);
+    }
+  }
 });
 
-test("keeps Markdown in a rule name out of the log", () => {
-  const diff = diffOf([
-    { state: "new", old: [], new: [{ rule_id: "x` @someone [a](b)" }] },
-  ]);
-  assert.equal(changesByRule(diff)[0]?.rule, "unrecognized");
+test("keeps the diff's own text out of the log", () => {
+  for (const text of ["@someone omnicaliber", "a|b", "x`", "x".repeat(81)]) {
+    const [finding, coverage] = changesByRule(
+      diffOf({
+        findings: [{ state: text, old: [], new: [{ rule_id: text }] }],
+        coverage: [{ kind: "rule_added", rule: text }],
+      })
+    );
+    assert.equal(finding?.rule, "unrecognized", text);
+    assert.equal(coverage?.rule, "unrecognized", text);
+    const differences = [finding.difference, coverage.difference].sort();
+    assert.deepEqual(differences, [
+      "files it now checks",
+      "unrecognized findings",
+    ]);
+  }
+  /** @type {unknown} */
+  const counts = { unchanged: "9\n\n@someone [a](b)" };
+  const diff = diffOf({ counts: /** @type {RunDiff["counts"]} */ (counts) });
+  assert.throws(() => summarize(diff, "0.14.0"), /isn't a number/);
 });
 
 test("adds the entry above the newest one", () => {
-  const log = "# Log\n\nIntro.\n\n## 0.14.0: first\n\nText.\n";
+  const intro = "# Log\n\nEntries start with ## and a version.\n\n";
+  const entries = "## 0.14.0: second\n\nText.\n\n## 0.13.0: first\n\nText.\n";
   assert.equal(
-    addEntry(log, { version: "0.16.0", date: "2026-12-30", summary: "Same." }),
-    "# Log\n\nIntro.\n\n## 0.16.0 (2026-12-30): automatic update\n\nSame.\n\n## 0.14.0: first\n\nText.\n"
+    addEntry(intro + entries, {
+      version: "0.16.0",
+      date: "2026-12-30",
+      summary: "Same.",
+    }),
+    `${intro}## 0.16.0 (2026-12-30): automatic update\n\nSame.\n\n${entries}`
   );
   assert.throws(() =>
     addEntry("# Log\n", { version: "0.16.0", date: "", summary: "" })
   );
 });
 
-test("moves the one pin in each of the repo's OmniCaliber actions", () => {
-  for (const name of ["setup", "report"]) {
-    const file = `.github/actions/omnicaliber-${name}/action.yml`;
-    const moved = movePin(readFileSync(file, "utf8"), {
-      version: "9.8.7",
-      sha: SHA,
-    });
-    assert.ok(moved.includes(`@${SHA} # v9.8.7\n`), file);
+test("moves a pin, and refuses none, two, or one it can't read", () => {
+  const release = { version: "9.8.7", sha: SHA };
+  const pin = `- uses: omnicaliber/omnicaliber/github@${"b".repeat(40)} # v0.14.0`;
+  assert.equal(
+    movePin(`${pin}\n  with:\n`, release),
+    `- uses: omnicaliber/omnicaliber/github@${SHA} # v9.8.7\n  with:\n`
+  );
+  for (const action of ["steps: []", `${pin}\n${pin}\n`, `${pin}-rc.1\n`]) {
+    assert.throws(() => movePin(action, release), /exactly one/);
   }
-  assert.throws(() => movePin("steps: []", { version: "9.8.7", sha: SHA }));
 });
 
-test("links the release notes and the run in the pull request body", () => {
+test("puts the versions, differences, and links in the pull request body", () => {
   const body = pullRequestBody({
     from: "0.14.0",
     version: "0.16.0",
     summary: "Same.",
     runUrl: "https://example.com/run",
   });
-  assert.ok(body.includes("/releases/tag/v0.16.0"));
-  assert.ok(body.includes("https://example.com/run"));
+  for (const text of [
+    "from 0.14.0 to 0.16.0",
+    "\nSame.\n",
+    "/releases/tag/v0.16.0",
+    "https://example.com/run",
+  ]) {
+    assert.ok(body.includes(text), text);
+  }
+});
+
+test("updates this repo's files, or none of them", () => {
+  const directory = mkdtempSync(join(tmpdir(), "update-omnicaliber-"));
+  const files = [
+    ".github/actions/omnicaliber-setup/action.yml",
+    ".github/actions/omnicaliber-report/action.yml",
+    "omnicaliber/DOGFOOD.md",
+    "omnicaliber/version",
+  ];
+  /** @param {string} file */
+  const read = file => readFileSync(join(directory, file), "utf8");
+  /** @param {string} sha */
+  const run = sha =>
+    spawnSync(process.execPath, [resolve("scripts/update-omnicaliber.mjs")], {
+      cwd: directory,
+      env: {
+        ...process.env,
+        NEWEST: "9.8.7",
+        NEWEST_SHA: sha,
+        RUN_DIFF: join(directory, "diff.json"),
+        PR_BODY: join(directory, "body.md"),
+        RUN_URL: "https://example.com/run",
+      },
+    }).status;
+  try {
+    for (const file of files) {
+      cpSync(file, join(directory, file));
+    }
+    writeFileSync(join(directory, "diff.json"), JSON.stringify(diffOf()));
+
+    assert.notEqual(run("main"), 0);
+    for (const file of files) {
+      assert.equal(read(file), readFileSync(file, "utf8"), file);
+    }
+
+    assert.equal(run(SHA), 0);
+    for (const action of files.slice(0, 2)) {
+      assert.ok(read(action).includes(`@${SHA} # v9.8.7\n`), action);
+    }
+    assert.match(
+      read("omnicaliber/DOGFOOD.md"),
+      /^## 9\.8\.7 \(\d{4}-\d\d-\d\d\)/m
+    );
+    assert.equal(read("omnicaliber/version"), "9.8.7\n");
+    assert.match(read("body.md"), /No change here since/);
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
 });

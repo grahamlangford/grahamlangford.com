@@ -1,5 +1,4 @@
-// Moves this repo to another OmniCaliber release: the version, the actions' pins, and a DOGFOOD.md
-// entry. Run by .github/workflows/omnicaliber.yml; see omnicaliber/README.md.
+// Moves this repo to another OmniCaliber release; see omnicaliber/README.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -20,8 +19,17 @@ const RELEASES = "https://github.com/omnicaliber/omnicaliber/releases";
  *   new: Run,
  *   counts: { unchanged: number },
  *   findings: { state: string, old: Finding[], new: Finding[] }[],
+ *   coverage: { kind: string, rule?: string }[],
  * }} RunDiff
  */
+
+// The other kind, a changed scope, is reported for every linked file on every run.
+const COVERAGE = new Map([
+  ["rule_added", "files it now checks"],
+  ["rule_removed", "files it no longer checks"],
+  ["artifact_added", "files now read"],
+  ["artifact_removed", "files no longer read"],
+]);
 
 /**
  * The diff comes from a job that ran the new release, so its text isn't trusted in Markdown.
@@ -33,21 +41,31 @@ function plainName(text) {
 
 /** @param {RunDiff} diff */
 export function changesByRule(diff) {
-  /** @type {Map<string, { rule: string, state: string, count: number }>} */
+  /** @type {Map<string, { rule: string, difference: string, count: number }>} */
   const rows = new Map();
-  for (const { state, old: before, new: after } of diff.findings) {
-    if (state === "unchanged") {
-      continue;
-    }
-    const rule = plainName((after[0] ?? before[0])?.rule_id ?? "");
-    const label = plainName(state);
-    const key = `${rule} ${label}`;
-    const row = rows.get(key) ?? { rule, state: label, count: 0 };
-    row.count += 1;
+  /** @type {(rule: string, difference: string, count: number) => void} */
+  const add = (rule, difference, count) => {
+    const key = `${rule} ${difference}`;
+    const row = rows.get(key) ?? { rule, difference, count: 0 };
+    row.count += count;
     rows.set(key, row);
+  };
+  for (const { state, old: before, new: after } of diff.findings) {
+    if (state !== "unchanged") {
+      const rule = (after[0] ?? before[0])?.rule_id ?? "";
+      const count = Math.max(before.length, after.length);
+      add(plainName(rule), `${plainName(state)} findings`, count);
+    }
+  }
+  for (const { kind, rule } of diff.coverage) {
+    const difference = COVERAGE.get(kind);
+    if (difference !== undefined) {
+      add(rule === undefined ? "every rule" : plainName(rule), difference, 1);
+    }
   }
   return [...rows.values()].sort(
-    (a, b) => a.rule.localeCompare(b.rule) || a.state.localeCompare(b.state)
+    (a, b) =>
+      a.rule.localeCompare(b.rule) || a.difference.localeCompare(b.difference)
   );
 }
 
@@ -61,17 +79,22 @@ export function summarize(diff, from) {
       throw new Error("one of the compared runs didn't finish");
     }
   }
+  const { unchanged } = diff.counts;
+  if (!Number.isSafeInteger(unchanged)) {
+    throw new Error("the unchanged count isn't a number");
+  }
   const changes = changesByRule(diff);
   if (changes.length === 0) {
-    return `No change here since ${from} (${diff.counts.unchanged} findings).`;
+    return `No change here since ${from} (${unchanged} findings).`;
   }
   return [
     `Differences from ${from}, recorded by the workflow and not reviewed:`,
     "",
-    "| Rule | Difference | Findings |",
-    "| ---- | ---------- | -------: |",
+    "| Rule | Difference | Count |",
+    "| ---- | ---------- | ----: |",
     ...changes.map(
-      ({ rule, state, count }) => `| \`${rule}\` | ${state} | ${count} |`
+      ({ rule, difference, count }) =>
+        `| \`${rule}\` | ${difference} | ${count} |`
     ),
   ].join("\n");
 }
@@ -108,7 +131,7 @@ export function pullRequestBody({ from, version, summary, runUrl }) {
 
 ${summary}
 
-- Release notes: [${version}](${RELEASES}/tag/v${version}), and [any in between](${RELEASES}). Look for rules that are now off by default: their findings show up as \`uncertain\`.
+- Release notes: [${version}](${RELEASES}/tag/v${version}), and [any in between](${RELEASES}).
 - Every difference, line by line: [the run that opened this pull request](${runUrl}).
 
 To say more in \`${LOG_FILE}\`, push to this branch. The workflow won't overwrite your commits.
@@ -140,21 +163,24 @@ function main() {
     timeZone: "America/Chicago",
   }).format(new Date());
 
-  for (const file of ACTION_FILES) {
-    writeFileSync(file, movePin(readFileSync(file, "utf8"), { version, sha }));
-  }
+  const runUrl = requiredEnvironment("RUN_URL");
   const log = readFileSync(LOG_FILE, "utf8");
-  writeFileSync(LOG_FILE, addEntry(log, { version, date, summary }));
-  writeFileSync(VERSION_FILE, `${version}\n`);
-  writeFileSync(
-    requiredEnvironment("PR_BODY"),
-    pullRequestBody({
-      from,
-      version,
-      summary,
-      runUrl: requiredEnvironment("RUN_URL"),
-    })
-  );
+  /** @type {[string, string][]} */
+  const files = [
+    ...ACTION_FILES.map(
+      /** @returns {[string, string]} */
+      file => [file, movePin(readFileSync(file, "utf8"), { version, sha })]
+    ),
+    [LOG_FILE, addEntry(log, { version, date, summary })],
+    [VERSION_FILE, `${version}\n`],
+    [
+      requiredEnvironment("PR_BODY"),
+      pullRequestBody({ from, version, summary, runUrl }),
+    ],
+  ];
+  for (const [file, text] of files) {
+    writeFileSync(file, text);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

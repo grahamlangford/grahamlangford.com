@@ -1,0 +1,327 @@
+// Runs the update workflow's shell scripts against a scratch git remote and a stand-in for gh.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+
+const BOT = "updates[bot]";
+const BRANCH = "omnicaliber-update";
+const TITLE = "Update OmniCaliber to 9.8.7";
+
+// Answers each request with the first line of its file, dropping that line while more are left.
+const GH = `#!/usr/bin/env bash
+echo "$*" >> "$STUB/calls"
+case "$*" in
+  "auth setup-git") exit 0 ;;
+  *matching-refs*) file=refs ;;
+  *compare/*) file=compare ;;
+  *"pulls?state=open"*) file=open ;;
+  *"--method PATCH"*) file=patched ;;
+  *"/pulls -f"*) file=created ;;
+  *"/pulls/7"*) file=pull ;;
+  *users/*) file=user ;;
+  *rules/branches*) file=rules ;;
+  *check-runs*) file=checks ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac
+head -1 "$STUB/$file"
+if [[ $(wc -l < "$STUB/$file") -gt 1 ]]; then
+  rest=$(tail -n +2 "$STUB/$file")
+  echo "$rest" > "$STUB/$file"
+fi
+`;
+
+/**
+ * @param {string} script
+ * @param {(directory: string) => Record<string, unknown[]>} answersFor
+ */
+function runScript(script, answersFor) {
+  const directory = mkdtempSync(join(tmpdir(), "omnicaliber-pr-"));
+  const bin = join(directory, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "gh"), GH);
+  writeFileSync(join(bin, "sleep"), "#!/bin/sh\n");
+  chmodSync(join(bin, "gh"), 0o755);
+  chmodSync(join(bin, "sleep"), 0o755);
+  writeFileSync(join(directory, "body.md"), "Body.\n");
+  writeFileSync(join(directory, "calls"), "");
+  writeFileSync(join(directory, "output"), "");
+  try {
+    const answers = { user: [{ id: 1 }], ...answersFor(directory) };
+    for (const [file, lines] of Object.entries(answers)) {
+      const text = lines.map(line => `${JSON.stringify(line)}\n`).join("");
+      writeFileSync(join(directory, file), text);
+    }
+    const { status, stdout, stderr } = spawnSync("bash", [resolve(script)], {
+      cwd: directory,
+      encoding: "utf8",
+      timeout: 20_000,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env["PATH"] ?? ""}`,
+        HOME: directory,
+        STUB: directory,
+        GITHUB_REPOSITORY: "o/r",
+        GITHUB_REPOSITORY_OWNER: "o",
+        GITHUB_OUTPUT: join(directory, "output"),
+        BOT,
+        BRANCH,
+        NEWEST: "9.8.7",
+        PR_BODY: join(directory, "body.md"),
+        NUMBER: "7",
+      },
+    });
+    return {
+      status,
+      text: stdout + stderr,
+      calls: readFileSync(join(directory, "calls"), "utf8"),
+      output: readFileSync(join(directory, "output"), "utf8"),
+      remote: remoteLog(directory),
+    };
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+}
+
+/** @type {(cwd: string, ...args: string[]) => string} */
+function git(cwd, ...args) {
+  const identity = [
+    "-c",
+    "user.name=Someone",
+    "-c",
+    "user.email=s@example.com",
+  ];
+  return execFileSync("git", [...identity, ...args], {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+}
+
+/** @param {string} directory */
+function remoteLog(directory) {
+  try {
+    const log = ["log", "--format=%an: %s", BRANCH];
+    return git(join(directory, "remote.git"), ...log).split("\n");
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * A clone with an update ready to commit, and a remote whose update branch has one commit.
+ * @param {string} directory
+ * @param {{ branch: boolean }} options
+ */
+function scratchRepo(directory, { branch }) {
+  git(directory, "init", "--quiet", "--bare", "remote.git");
+  git(directory, "init", "--quiet", "--initial-branch=main");
+  git(directory, "remote", "add", "origin", join(directory, "remote.git"));
+  mkdirSync(join(directory, "omnicaliber"));
+  mkdirSync(join(directory, ".github/actions"), { recursive: true });
+  writeFileSync(join(directory, "omnicaliber/version"), "9.8.5\n");
+  writeFileSync(join(directory, ".github/actions/action.yml"), "\n");
+  git(directory, "add", "omnicaliber", ".github");
+  git(directory, "commit", "--quiet", "--message", "Base");
+  git(directory, "push", "--quiet", "origin", "main");
+  let tip = "";
+  if (branch) {
+    git(
+      directory,
+      "commit",
+      "--quiet",
+      "--allow-empty",
+      "--message",
+      "Earlier"
+    );
+    git(directory, "push", "--quiet", "origin", `HEAD:${BRANCH}`);
+    tip = git(directory, "rev-parse", "HEAD");
+    git(directory, "reset", "--quiet", "--hard", "HEAD~1");
+  }
+  writeFileSync(join(directory, "omnicaliber/version"), "9.8.7\n");
+  return tip;
+}
+
+/**
+ * @param {{
+ *   tip?: string,
+ *   author?: string,
+ *   committer?: string,
+ *   pulls?: { title: string, mergeable: boolean | null }[],
+ * }} options
+ */
+function openScript({ tip, author = BOT, committer = BOT, pulls = [] }) {
+  return runScript("scripts/open-omnicaliber-pr.sh", directory => {
+    const real = scratchRepo(directory, { branch: tip !== undefined });
+    const ref = `refs/heads/${BRANCH}`;
+    const refs = [
+      { ref: `${ref}-2`, object: { sha: "other" } },
+      ...(tip === undefined ? [] : [{ ref, object: { sha: tip || real } }]),
+    ];
+    const commit = {
+      author: { login: author },
+      committer: { login: committer },
+    };
+    return {
+      refs: [refs],
+      compare: [{ commits: [commit] }],
+      open: [pulls.length === 0 ? [] : [{ number: 7 }]],
+      pull: pulls,
+      created: [{ number: 7 }],
+      patched: [{}],
+    };
+  });
+}
+const rebuilt = [`${BOT}: ${TITLE}`, "Someone: Base"];
+const untouched = ["Someone: Earlier", "Someone: Base"];
+const older = { title: "Update OmniCaliber to 9.8.6", mergeable: true };
+
+test("opens the first pull request", () => {
+  const { status, text, remote, calls, output } = openScript({});
+  assert.equal(status, 0, text);
+  assert.deepEqual(remote, rebuilt);
+  assert.match(calls, /\/pulls -f title=Update OmniCaliber to 9\.8\.7/);
+  assert.equal(output, "number=7\n");
+});
+
+test("refreshes the open pull request for a newer release", () => {
+  const { status, text, remote, calls, output } = openScript({
+    tip: "",
+    pulls: [older],
+  });
+  assert.equal(status, 0, text);
+  assert.deepEqual(remote, rebuilt);
+  assert.match(calls, /--method PATCH repos\/o\/r\/pulls\/7/);
+  assert.equal(output, "number=7\n");
+});
+
+test("leaves a pull request alone that already has the update", () => {
+  const { status, text, remote, output } = openScript({
+    tip: "",
+    author: "someone",
+    pulls: [
+      { title: TITLE, mergeable: null },
+      { title: TITLE, mergeable: true },
+    ],
+  });
+  assert.equal(status, 0, text);
+  assert.deepEqual(remote, untouched);
+  assert.equal(output, "number=7\n");
+});
+
+test("rebuilds its own pull request when it conflicts with main", () => {
+  const { status, text, remote } = openScript({
+    tip: "",
+    pulls: [{ title: TITLE, mergeable: false }],
+  });
+  assert.equal(status, 0, text);
+  assert.deepEqual(remote, rebuilt);
+});
+
+test("never overwrites someone else's commits", () => {
+  for (const [name, options] of Object.entries({
+    commit: { author: "someone", committer: "someone", pulls: [older] },
+    amended: { committer: "someone", pulls: [older] },
+    "no open pull request": { author: "someone" },
+    conflict: {
+      author: "someone",
+      pulls: [{ title: TITLE, mergeable: false }],
+    },
+  })) {
+    const { status, text, remote } = openScript({ tip: "", ...options });
+    assert.equal(status, 1, name);
+    assert.match(text, /commits from someone else/, name);
+    assert.deepEqual(remote, untouched, name);
+  }
+});
+
+test("fails rather than overwrite a commit pushed after it looked", () => {
+  const { status, remote } = openScript({
+    tip: "0123456789".repeat(4),
+    pulls: [older],
+  });
+  assert.notEqual(status, 0);
+  assert.deepEqual(remote, untouched);
+});
+
+/** @type {(name: string, conclusion: string | null) => object} */
+const check = (name, conclusion) => ({
+  name,
+  status: conclusion === null ? "in_progress" : "completed",
+  conclusion,
+});
+const RULES = [
+  {
+    type: "required_status_checks",
+    parameters: {
+      required_status_checks: [{ context: "Build" }, { context: "ESLint" }],
+    },
+  },
+];
+
+/** @param {{ rules?: object[], pull?: object[], checks: object[][] }} options */
+function waitScript({ rules = RULES, pull, checks }) {
+  return runScript("scripts/wait-for-pr.sh", () => ({
+    rules: [rules],
+    pull: pull ?? [{ head: { sha: "a" }, mergeable: true }],
+    checks: checks.map(runs => ({ check_runs: runs })),
+  }));
+}
+const passed = [check("Build", "success"), check("ESLint", "success")];
+
+test("waits for every required check, ignoring the others", () => {
+  const { status, text, calls } = waitScript({
+    checks: [
+      [check("Build", "success")],
+      [check("Build", "success"), check("ESLint", null)],
+      [...passed, check("Optional", "failure")],
+    ],
+  });
+  assert.equal(status, 0, text);
+  assert.equal(calls.match(/check-runs/g)?.length, 3);
+});
+
+test("fails when a required check does", () => {
+  const { status, text } = waitScript({
+    checks: [[check("Build", "failure"), check("ESLint", null)]],
+  });
+  assert.equal(status, 1);
+  assert.match(text, /failed: Build/);
+});
+
+test("waits for GitHub to work out a conflict, and fails on one", () => {
+  const { status, text } = waitScript({
+    pull: [
+      { head: { sha: "a" }, mergeable: null },
+      { head: { sha: "a" }, mergeable: false },
+    ],
+    checks: [passed],
+  });
+  assert.equal(status, 1);
+  assert.match(text, /conflicts with main/);
+});
+
+test("follows a push that cancels the checks it was watching", () => {
+  const { status, text, calls } = waitScript({
+    pull: [
+      { head: { sha: "a" }, mergeable: true },
+      { head: { sha: "b" }, mergeable: true },
+    ],
+    checks: [[check("Build", "cancelled")], passed],
+  });
+  assert.equal(status, 0, text);
+  assert.match(calls, /commits\/b\/check-runs/);
+});
+
+test("fails when main requires no checks", () => {
+  assert.equal(waitScript({ rules: [], checks: [[]] }).status, 1);
+});
