@@ -24,7 +24,7 @@ By late August, I was spawning a fresh reviewer every round. A lot had been slip
 
 Anthropic [recommends a subagent](https://claude.com/resources/articles/subagents-in-claude-code) for an unbiased review because it "doesn't inherit the assumptions, context, or blind spots from the primary conversation."
 
-One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant. It scored higher than a fresh subagent that also got the original request, which I found interesting, but that lead wasn't significant either. Knowing less hasn't helped my reviewers so far, and the general reviewer still gets the change's intent and acceptance criteria.
+One study is less clear-cut. In [a preprint revised in October 2026](https://arxiv.org/abs/2603.12123), an AI reviewer in a fresh session that saw only the finished work was better at finding planted errors than a second review in the session that wrote it. Its lead over a single review in that session was too small to be significant. It scored higher than a fresh subagent that also got the original request, but that lead wasn't significant either. I found that result interesting, because leaving out the request hasn't worked better in my experience so far. The general reviewer still gets the change's intent and acceptance criteria.
 
 Each of my reviewers sets its own model and effort level. If it inherited the session's settings, a session set to low effort would get a shallower review without anyone deciding that.
 
