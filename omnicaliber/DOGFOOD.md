@@ -10,6 +10,10 @@ Each feature request and ergonomics point gets a short bold title, then one-line
 happens **today**, a concrete **example** from this repo, the **problem** it causes where that isn't
 obvious, and the **ask**.
 
+## 0.19.0 (2027-01-01): automatic update
+
+No change here since 0.16.0 (13 findings).
+
 ## 0.16.0 (2026-12-30): automatic update
 
 0.16.0 turns `omnicaliber/no-em-dash` off by default, which explains every difference below. We
